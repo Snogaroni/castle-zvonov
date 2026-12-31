@@ -1,4 +1,4 @@
-"""What Castle Zvonov (v0.4 concentric double-wall edition) looks like in the 3D browser preview.
+"""What Castle Zvonov (v0.5 expanded concentric fortress + exterior village) looks like in 3D.
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
@@ -146,6 +146,67 @@ def make_props():
     m.box(-1.8, -5, -52, 1.8, 5, -16, GOLD, FLAT)
 
 
+def _make_outer_building_model(idx, ob):
+    """Build a detailed local-space medieval building clinging to OVAL_OUT (X = outward depth)."""
+    m = model(f"outer_{idx}")
+    hw = ob.width * 0.5
+    d = ob.depth
+    h = ob.h_wall
+    wall_col = {
+        "stone": LIMESTONE,
+        "moss_stone": MOSS_STONE,
+        "dark_stone": CRYPT_GRANITE,
+        "plaster": PLASTER,
+        "wood": OAK,
+    }[ob.wall_mat]
+    wall_pat = PLANKS if ob.wall_mat == "wood" else STONE
+    roof_col = {"slate": SLATE, "dark_slate": DARK_SLATE, "shingle": SHINGLE}[ob.roof_mat]
+    plinth_col = CRYPT_GRANITE if ob.wall_mat == "dark_stone" else MOSS_STONE
+
+    # Grounded stone foundation plinth + main wall volume
+    m.box(-6, -hw, -32, d, hw, 56, plinth_col, STONE)
+    m.box(-6, -hw, 56, d, hw, h, wall_col, wall_pat)
+
+    # Half-timber framing beams on plaster/wood cottages
+    if ob.wall_mat in ("plaster", "wood"):
+        beam = DARK_OAK
+        m.box(d - 2, -hw - 2, 54, d + 4, hw + 2, 64, beam)
+        m.box(d - 2, -hw - 2, h - 10, d + 4, hw + 2, h + 2, beam)
+        for py in (-hw - 2, 0, hw - 6):
+            m.box(d - 2, py, 56, d + 4, py + 8, h, beam)
+        # Side eaves beam
+        for sy in (-hw - 3, hw - 5):
+            m.box(-4, sy, h - 10, d + 3, sy + 8, h, beam)
+
+    # Pitched medieval roof
+    if ob.roof_style == "lean":
+        m.slab(1, -hw - 10, hw + 10, [(-8, h), (d + 14, h), (-8, h + ob.roof_h)], roof_col, ROOFING)
+    elif ob.roof_style == "gable":
+        m.slab(1, -hw - 12, hw + 12, [(-8, h), (d + 14, h), (d * 0.5, h + ob.roof_h)], roof_col, ROOFING)
+    else:  # hip / dovecote spire
+        r_base = max(hw, d * 0.55) * 1.28
+        m.tube(d * 0.5, 0, h, h + ob.roof_h, r_base, 4, roof_col, ROOFING, 4)
+        m.tube(d * 0.5, 0, h + ob.roof_h, h + ob.roof_h + 24, 3, 2, IRON, METAL, 6)
+
+    # Optional stone chimney rising above ridge
+    if ob.chimney:
+        m.box(d * 0.22, hw * 0.35, h - 8, d * 0.48, hw * 0.65, h + ob.roof_h + 44, ASHLAR, STONE)
+        m.box(d * 0.20, hw * 0.32, h + ob.roof_h + 40, d * 0.50, hw * 0.68, h + ob.roof_h + 50, STONE_DARK, STONE)
+
+    # Optional warm amber glowing windows + timber shutters on front face
+    if ob.glow:
+        win_z = min(h - 36, max(84, h * 0.56))
+        win_ys = (-hw * 0.42, hw * 0.42) if ob.width >= 210 else (0,)
+        for wy in win_ys:
+            m.box(d - 1, wy - 14, win_z - 16, d + 4, wy + 14, win_z + 16, DARK_OAK)
+            m.box(d + 1, wy - 9, win_z - 11, d + 5, wy + 9, win_z + 11, TORCH_GLOW, GLOW)
+
+    # Dark oak front door on taller cottages & barbicans
+    if h >= 170:
+        m.box(d - 1, -22, 0, d + 4, 22, 86, DARK_OAK, PLANKS)
+        m.box(d - 2, -26, 84, d + 6, 26, 94, STONE_DARK, STONE)
+
+
 def _merlons_along(world, poly, z_top, h=28, col=ASHLAR):
     """Place angled crenellated merlons along a wall trapezoid [in0, out0, out1, in1]."""
     p0, q0, q1, p1 = poly
@@ -175,13 +236,12 @@ def _round_tower(world, cx, cy, z1, z2, r=92, roof_h=160, col=LIMESTONE, roof_co
 
 
 def _archway(world, d, z_top=336, col=ASHLAR):
-    clear_top = 368 if d.z == 208 else d.z + 216
+    clear_top = 368 if d.z == 208 else min(z_top - 24, d.z + 216)
     if z_top > clear_top:
         world.box(d.x1, d.y1, clear_top, d.x2, d.y2, z_top, col, STONE)
     if d.x2 - d.x1 > d.y2 - d.y1:
         world.box(d.x1 - 12, d.y1 - 8, clear_top - 10, d.x2 + 12, d.y2 + 8, clear_top + 12, STONE_DARK, STONE)
         if d.z == 208:
-            # Cardinal gatehouse cheek piers above inner parapet wall + pitched slate roof
             world.box(d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top, col, STONE)
             world.box(d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top, col, STONE)
             _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
@@ -250,16 +310,16 @@ def scene():
     # ---- Clipped Oval Floors, 360-deg Wall Walk Annulus & Stairs ---------------------------
     floor_solids = []
     zone_cols = {
-        "start_zone": "#7d776b",     # cobbles
-        "stable_zone": "#6f5f4b",    # straw dirt
-        "garden_zone": "#586a3f",    # mossy grass
-        "forge_zone": "#5f5852",     # dark flagstone
-        "ditch_zone": "#555145",     # mossy mud
-        "ward_zone": "#878176",      # courtyard cobbles
-        "hall_zone": "#634c38",      # timber floorboards
-        "wall_zone": "#868278",      # battlement stone
-        "chapel_zone": "#5d644f",    # graveyard moss
-        "crypt_zone": "#4c4f56",     # crypt granite
+        "start_zone": "#7d776b",
+        "stable_zone": "#6f5f4b",
+        "garden_zone": "#586a3f",
+        "forge_zone": "#5f5852",
+        "ditch_zone": "#555145",
+        "ward_zone": "#878176",
+        "hall_zone": "#634c38",
+        "wall_zone": "#868278",
+        "chapel_zone": "#5d644f",
+        "crypt_zone": "#4c4f56",
     }
     for fs in L.FLOOR_SLABS:
         col = "#736e66" if fs.is_stair else zone_cols[fs.zone]
@@ -274,7 +334,7 @@ def scene():
         else:
             poly_floors.append([x1, y1, -32, x2, y2, fs.z, fs.poly])
 
-    # ---- Concentric Double Curtain Walls, Dividers & Keep Building Walls -------------------
+    # ---- Concentric Double Curtain Walls, Connected Dividers & Overhead Archways -----------
     for w in L.WALLS:
         if "Crypt" in w.name:
             col = CRYPT_GRANITE
@@ -282,11 +342,15 @@ def scene():
             col = MOSS_STONE
         elif w.kind in ("curtain", "parapet"):
             col = LIMESTONE
-        elif w.kind == "rail":
-            col = STONE_DARK
+        elif w.kind in ("rail", "arch"):
+            col = STONE_DARK if w.kind == "rail" else ASHLAR
         else:
             col = ASHLAR
         world.slab(2, w.z1, w.z2, w.poly, col, STONE)
+        if w.kind == "arch":
+            # Decorative stone springer molding along underside of overhead archway
+            x1, y1, x2, y2 = L.poly_bbox(w.poly)
+            world.box(x1 - 6, y1 - 6, w.z1 - 8, x2 + 6, y2 + 6, w.z1 + 8, STONE_DARK, STONE)
         if w.name.startswith(("Outer ", "Inner ")):
             _merlons_along(world, w.poly, w.z2, h=28, col=ASHLAR)
         if _is_axis_rect(w.poly):
@@ -296,18 +360,34 @@ def scene():
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             poly_walls.append([x1, y1, w.z1, x2, y2, w.z2, w.poly])
 
-    # ---- 8 Round Stone Bastion Towers anchored on OVAL_OUT ---------------------------------
+    # ---- 8 Round Stone Bastion Towers anchored on expanded OVAL_OUT ------------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
-        col = CRYPT_GRANITE if tx < -1600 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
-        _round_tower(world, tx, ty, -32, z_top, r=92, roof_h=160, col=col, roof_col=SLATE)
+        col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
+        _round_tower(world, tx, ty, -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
 
-    # ---- Doorway Archways & 3 Cardinal Gatehouses ------------------------------------------
+    # ---- 14 Creative Exterior Buildings Clinging to OVAL_OUT -------------------------------
+    for idx, ob in enumerate(L.OUTER_BUILDINGS):
+        _make_outer_building_model(idx, ob)
+        g = L.outer_building_geom(ob)
+        # Anchor point is midpoint of back face on OVAL_OUT
+        ax = (g["bl"][0] + g["br"][0]) * 0.5
+        ay = (g["bl"][1] + g["br"][1]) * 0.5
+        put(f"outer_{idx}", ax, ay, 0, yaw=g["yaw"], bump=False, size=1)
+        # Scatter a few barrels/crates beside exterior workshops
+        if ob.wall_mat in ("wood", "plaster"):
+            nx, ny = g["n"]
+            tx, ty = g["t"]
+            px = ax + nx * (ob.depth + 26) + tx * (ob.width * 0.3)
+            py = ay + ny * (ob.depth + 26) + ty * (ob.width * 0.3)
+            put("barrel" if idx % 2 == 0 else "crate", px, py, -8, yaw=g["yaw"], bump=False)
+
+    # ---- All 19 Doorway Archways & 4 Cardinal Wall Walk Gatehouses -------------------------
     for d in L.DOORS:
-        if d.n in (11, 12, 16):
+        if d.n in (11, 12, 16, 17):
             z_top = 384
-        elif d.n == 14:
+        elif d.n in (14, 19):
             z_top = 352
         elif d.n in (1, 2, 3, 4, 5, 6, 9, 10):
             z_top = 336
@@ -323,12 +403,6 @@ def scene():
     world.box(-120, 180, 280, 120, 194, 316, IRON, METAL)
     world.ball(0, 187, 318, 42, 12, 14, FORGE_GLOW, GLOW)
     boards.append(["castle", 0, 188, 368, 270, 196, 62])
-
-    # Jammed Main Gatehouse arch on south wall of Toll Yard
-    world.box(-96, -518, 64, 96, -506, 256, DARK_OAK, PLANKS)
-    for gx in range(-80, 96, 28):
-        world.box(gx - 3, -510, 64, gx + 3, -502, 256, IRON, METAL)
-    world.box(-108, -526, 256, 108, -500, 282, STONE_DARK, STONE)
     boards.append(["toll", -376, -300, 180, 90, 112, 46])
 
     # ---- Zone Structures & Landmarks -------------------------------------------------------
@@ -445,21 +519,25 @@ def scene():
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
             world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, ASHLAR, STONE)
 
-    # ---- Expanded Medieval Slate & Shingle Rooftops (10 indoor buildings) ------------------
-    # 1. Great Hall North Banquet slate roof
-    _gable_roof_x(world, -208, 720, 976, 1248, 352, 128, SLATE)
+    # Tie Stables Barn side walls together overhead at both ends (zero free-standing panels!)
+    for by in (-960, -608):
+        world.box(800, by, 168, 1120, by + 32, 208, DARK_OAK, PLANKS)
+
+    # ---- Expanded Medieval Slate & Shingle Rooftops (10 connected indoor buildings) --------
+    # 1. Great Hall North Banquet slate roof (continuous to East Keep at X=1184)
+    _gable_roof_x(world, -208, 1200, 976, 1312, 352, 132, SLATE)
     # 2. Great Hall East Keep slate roof
     _gable_roof_y(world, 624, 1184, 240, 1008, 352, 112, SLATE)
-    # 3. Chapel Nave slate roof + ridge cross
-    _gable_roof_x(world, -752, -240, 976, 1248, 352, 120, SLATE)
-    world.box(-500, 1108, 472, -492, 1116, 526, GOLD, METAL)
-    world.box(-516, 1108, 498, -476, 1116, 506, GOLD, METAL)
+    # 3. Chapel Nave slate roof + golden ridge cross
+    _gable_roof_x(world, -656, -240, 976, 1312, 352, 124, SLATE)
+    world.box(-452, 1140, 476, -444, 1148, 530, GOLD, METAL)
+    world.box(-468, 1140, 502, -428, 1148, 510, GOLD, METAL)
     # 4. Chapel West Cloister slate roof
-    _gable_roof_x(world, -1232, -624, 240, 560, 336, 96, SLATE)
+    _gable_roof_x(world, -1296, -624, 240, 560, 336, 96, SLATE)
     # 5. Crypt Mausoleum dark-slate roof + interior vault ribs
-    _gable_roof_y(world, -1712, -1264, -832, 960, 240, 96, DARK_SLATE)
-    for ry in range(-704, 864, 320):
-        world.box(-1696, ry - 20, 216, -1280, ry + 20, 238, CRYPT_GRANITE, STONE)
+    _gable_roof_y(world, -1968, -1328, -960, 1088, 240, 104, DARK_SLATE)
+    for ry in range(-832, 992, 320):
+        world.box(-1952, ry - 20, 216, -1344, ry + 20, 238, CRYPT_GRANITE, STONE)
     # 6. Stables Main Barn shingle roof
     _gable_roof_y(world, 784, 1136, -992, -544, 208, 104, SHINGLE)
     # 7. Stables Coach House shingle roof + corner oak posts
@@ -467,14 +545,14 @@ def scene():
     for px, py in ((768, -216), (1152, -216), (768, 152), (1152, 152)):
         _add_post(px, py, 64, 208, r=8)
     # 8. Forge Foundry Hall slate roof + corner stone piers
-    _gable_roof_x(world, -352, 352, -1024, -672, 208, 100, SLATE)
-    for px, py in ((-344, -1016), (344, -1016), (-344, -680), (344, -680)):
+    _gable_roof_x(world, -352, 352, -1120, -768, 208, 100, SLATE)
+    for px, py in ((-344, -1112), (344, -1112), (-344, -776), (344, -776)):
         _add_post(px, py, 32, 208, r=10, col=STONE_DARK)
-    # 9. Herbary / Apothecary Pavilion shingle roof + corner oak posts
-    _gable_roof_x(world, -1216, -640, -16, 192, 224, 84, SHINGLE)
-    for px, py in ((-1208, -8), (-648, -8), (-1208, 184), (-648, 184)):
+    # 9. Herbary Pavilion shingle roof + corner oak posts
+    _gable_roof_x(world, -1280, -640, -16, 192, 224, 84, SHINGLE)
+    for px, py in ((-1272, -8), (-648, -8), (-1272, 184), (-648, 184)):
         _add_post(px, py, 64, 224, r=8)
-    # 10. Toll Yard South Gatehouse slate roof + corner oak posts
+    # 10. Toll Yard South Gatehouse slate roof + corner stone piers (over Door 18)
     _gable_roof_x(world, -256, 256, -512, -352, 256, 92, SLATE)
     for px, py in ((-248, -360), (248, -360)):
         _add_post(px, py, 64, 256, r=10, col=STONE_DARK)
@@ -506,22 +584,22 @@ def scene():
         ("brazier", -224, 416, 128, 0), ("brazier", 224, 416, 128, 0),
         ("brazier", -224, 800, 128, 0), ("brazier", 224, 800, 128, 0),
         ("banner", 0, 486, 480, 270),
-        ("beehive", -1152, -48, 64, 0), ("beehive", -1152, 8, 64, 0),
+        ("beehive", -1216, -48, 64, 0), ("beehive", -1216, 8, 64, 0),
         ("hay", 880, -960, 64, 0), ("hay", 1040, -960, 64, 0),
         ("brazier", 832, -320, 64, 0),
         ("brazier", -320, -960, 32, 0), ("brazier", 320, -960, 32, 0),
-        ("brazier", 1888, 320, 208, 0), ("brazier", 1888, -200, 208, 0),
-        ("brazier", 0, 1664, 208, 0), ("brazier", -1888, 64, 208, 0),
-        ("brazier", 0, -1536, 208, 0),
-        ("headstone", -1120, 896, 128, 90), ("cross", -1056, 960, 128, 0),
+        ("brazier", 2144, 320, 208, 0), ("brazier", 2144, -200, 208, 0),
+        ("brazier", 0, 1920, 208, 0), ("brazier", -2144, 64, 208, 0),
+        ("brazier", 0, -1792, 208, 0),
+        ("headstone", -1152, 896, 128, 90), ("cross", -1088, 960, 128, 0),
         ("brazier", -1600, 192, 0, 0), ("brazier", -1600, -256, 0, 0),
     ):
         put(name, x, y, z, yaw, bump=False)
 
-    # Outer Bohemian forest ring outside the expanded exterior wall
+    # Outer Bohemian forest ring outside the expanded exterior wall & attached village buildings
     for i in range(60):
         a = i / 60 * 2 * pi
-        rx, ry = 2550 + (i * 197) % 1000, 2250 + (i * 163) % 900
+        rx, ry = 2900 + (i * 197) % 1000, 2600 + (i * 163) % 900
         tx, ty = cos(a) * rx, 64 + sin(a) * ry
         put("pine" if i % 3 else "oak_tree", tx, ty, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
 
@@ -578,28 +656,29 @@ def scene():
     for st in L.STAIRS:
         areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2])
 
-    plan_polys = [[poly, z.colour] for z in L.ZONES for poly in L.ZONE_POLYS[z.key]]
+    plan_polys = [[L.outer_building_geom(ob)["poly"], "#6d5b49" if ob.roof_mat == "shingle" else "#48525e"] for ob in L.OUTER_BUILDINGS]
+    plan_polys += [[poly, z.colour] for z in L.ZONES for poly in L.ZONE_POLYS[z.key]]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
     plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if b.kind == "bell_tower" else "#5c5750"] for b in L.STRUCTURES if b.kind != "hoist_pad"]
 
     gravel = [
         ["line", 200, [[0, -448], [0, 880]]],
-        ["line", 160, [[-1120, -160], [1280, -160]]],
-        ["line", 150, [[-1120, -960], [1024, -960]]],
-        ["line", 140, [[-768, 1344], [640, 1344]]],
+        ["line", 160, [[-1180, -160], [1400, -160]]],
+        ["line", 150, [[-1180, -960], [1024, -960]]],
+        ["line", 140, [[-784, 1520], [1120, 1520]]],
     ]
-    worn = [[0, -128, 220], [0, 608, 240], [-928, -160, 180], [960, -800, 180]]
-    puddles = [[-928, -960, 110], [0, -1184, 100], [180, -288, 72]]
-    lush = [[-1100, -160, 160], [-740, -160, 120], [-1056, 864, 180]]
+    worn = [[0, -128, 220], [0, 608, 240], [-960, -160, 180], [960, -800, 180]]
+    puddles = [[-960, -960, 110], [0, -1248, 100], [180, -288, 72]]
+    lush = [[-1152, -160, 160], [-760, -160, 120], [-1088, 864, 180]]
 
     grass = [
-        [-1216, -512, -640, 192],
-        [-1216, 256, -640, 928],
+        [-1280, -512, -640, 192],
+        [-1280, 256, -640, 928],
     ]
 
-    land_box = [-2500, -2200, 5000, 4500]
-    shadow_box = [-2240, 2240, -1920, 2048, -40, 800]
-    plan_box = [-2240, -1920, 2240, 2048]
+    land_box = [-2900, -2600, 5800, 5300]
+    shadow_box = [-2688, 2688, -2368, 2496, -40, 800]
+    plan_box = [-2688, -2368, 2688, 2496]
 
     start_spot = L.STARTS[0]
     out = {

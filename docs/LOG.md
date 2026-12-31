@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.5 expanded fortress, connected archways & 14 exterior buildings
+
+- **Asked for:** Make the castle feel more connected, expand the outer walls so space isn't scarce, eliminate all free-standing walls (using overhead archways above doors and between walls), and creatively scatter small buildings attached around the outside of the outer wall.
+- **Changed:** Expanded all 4 concentric oval rings in `tools/layout.py` by `+256` (`4,576 × 4,000` outer footprint, `GX=-2560, GY=-2240`), grew to **19 doors** and **12 stairs** (added power-locked West Crypt Gate Door 17 for all 4 cardinal Wall Walk entries, Toll↔Forge Door 18 for a 4-way central hub, and indoor Chapel↔Great Hall Door 19), connected every keep perimeter and Stables barn wall with overhead stone archways (`kind="arch"`) or oak timber beams (zero free-standing walls), and added **14 named medieval exterior buildings** (`OUTER_BUILDINGS`) hugging `OVAL_OUT` between the 8 bastion towers. Updated `tools/scene.py`, `tools/greybox.py` (**949 brushes, 0 problems**, expanded skybox `±2880 × -2560..2688`, 12 updated interior lights), `usermap/scripts/zm/zm_zvonov.gsc` (Doors 17–19 wired), `docs/castle-map.svg`, `docs/LAYOUT.md`, and `docs/castle-3d.html` (`node --check` passed).
+- **Version:** `0.5` (source & `docs/castle-3d.html` ready; not compiled in BO3 Mod Tools yet).
+- **Left over:** Walk `docs/castle-3d.html` (or mobile HTML progress viewer), pull on PC, run `sync.ps1 to-game` → `sync.ps1 build` → `sync.ps1 built-to-game`, and playtest.
+
 ## 31 December 2026: v0.4 concentric double wall, inner ring & expanded rooftops
 
 - **Asked for:** Keep center buildings inside the castle walls with a back-side walkable inner ring, add an exterior oval wall framing a full 360° narrow elevated walkway between the two walls (to tweak/block later), and add more roofed indoor buildings. Also made `Snogaroni/castle-zvonov` public, invited `AlexSteveTrif`, and added `CLAUDE.md` + `.claude/commands/wrap-up.md`.

@@ -95,6 +95,9 @@ function usermap_test_zone_init()
 	zm_zonemgr::add_adjacent_zone( "chapel_zone", "hall_zone", "door_14_open" );
 	zm_zonemgr::add_adjacent_zone( "stable_zone", "hall_zone", "door_15_open" );
 	zm_zonemgr::add_adjacent_zone( "forge_zone", "wall_zone", "door_16_open" );
+	zm_zonemgr::add_adjacent_zone( "crypt_zone", "wall_zone", "door_17_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "forge_zone", "door_18_open" );
+	zm_zonemgr::add_adjacent_zone( "chapel_zone", "hall_zone", "door_19_open" );
 }	
 
 function custom_add_weapons()
