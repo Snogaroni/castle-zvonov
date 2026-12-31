@@ -1,14 +1,14 @@
 # Castle Zvonov (`zm_zvonov`)
 
 Original haunted medieval castle Zombies map for Call of Duty: Black Ops III (Mod Tools).
-Private GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` moves files between this folder and the game/Mod Tools.
+Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` moves files between this folder and the game/Mod Tools.
 
 ## Session habits
 
-- **New chat:** read `docs/STATUS.md` and `docs/LESSONS.md`, tell the user in 3 lines where we are (what works, what hasn't been tried, what's next), then get going.
+- **New chat:** run `git pull` first (to pick up commits from Claude or collaborators), read `docs/STATUS.md` and `docs/LESSONS.md`, tell the user in 3 lines where we are (what works, what hasn't been tried, what's next), then get going.
 - **Write as you go:** add the user's notes to `docs/PLAN.md` as soon as they send them, and update `docs/STATUS.md` after every change the user can try.
 - **Do it quietly:** never let bookkeeping slow down building. Keep answers short, explain new terms briefly the first time they appear, and verify outputs ("it finished" isn't "it worked").
-- **`/wrap-up`** (`.agents/skills/wrap-up/SKILL.md`): finish or note anything half done, update all tracking files, commit, push, release if ready, and tell the user what to try next.
+- **`/wrap-up`** (`.agents/skills/wrap-up/SKILL.md`, mirrored in `.claude/commands/wrap-up.md`): finish or note anything half done, update all tracking files, commit, push, release if ready, and tell the user what to try next.
 
 ## Versions, commits, releases & backups
 
@@ -48,7 +48,8 @@ Private GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` mov
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
 | `map/` | Copy of Radiant `.map` and generated `prefabs/blocks.map` |
 | `sync.ps1` | Sync, build, backup, rollback, and GitHub release script |
-| `.agents/skills/wrap-up/SKILL.md` | The `/wrap-up` skill |
+| `CLAUDE.md`, `.claude/commands/wrap-up.md` | Sibling instructions and `/wrap-up` command for Claude |
+| `.agents/skills/wrap-up/SKILL.md` | The `/wrap-up` skill for Antigravity |
 
 ## Sync commands
 
