@@ -1,12 +1,12 @@
-"""Build the playable Black Ops III Castle Zvonov (v0.6 3-story central castle) .map files from tools/layout.py.
+"""Build the playable Black Ops III Castle Zvonov (v0.7 Holy Roman Great Chapel Hall + Underground Crypt B1) .map files from tools/layout.py.
 
   py tools/greybox.py         writes map/prefabs/blocks.map
   py tools/greybox.py setup   also updates map/zm_zvonov.map with a sealed sky,
                               sun/umbra volumes, starts, and blocks.map (idempotent)
 
 Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero brick!) and builds:
-  - 3-story central stone castle keep (F1 Z=64, F2 Z=256, F3 Z=448), 6 turrets, and Bell Tower spire (Z=960)
-  - Stacked non-overlapping info_volumes per story & exterior bailey yard
+  - 4-level central Holy Roman Chapel Castle (Crypt B1 Z=-128, Great Hall F1 Z=64, Open Atrium Balcony F2 Z=256, Belfry F3 Z=448), 6 turrets & Bell Tower spire (Z=960)
+  - Stacked non-overlapping info_volumes for all 4 castle levels + 5 exterior bailey yards + 360° Wall Walk
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses
   - 14 solid inner-wall medieval village buildings + 14 scenic outer-wall buildings
 """
@@ -230,7 +230,7 @@ def build():
     def piece(name, file, x, y, z, turn, **keys):
         thing("misc_prefab", name, angles=f"0 {turn % 360:g} 0", model=CORE.format(file), origin=f"{x:g} {y:g} {z:g}", **keys)
 
-    # --- 1. Stacked 3-Story Castle Floors, Clipped Bailey Floors & Smooth Stairs -----------
+    # --- 1. Stacked 4-Level Castle Floors, Clipped Bailey Floors & Smooth Stairs -----------
     for idx, fs in enumerate(L.FLOOR_SLABS):
         if fs.is_stair:
             continue
@@ -241,9 +241,9 @@ def build():
 
     for st in L.STAIRS:
         sub_n = st.steps * 2
+        z_bot = min(st.z_from, st.z_to)
         for k in range(sub_n):
             z_top = round(st.z_from + (st.z_to - st.z_from) * ((k + 1) / (sub_n + 1)))
-            z_bot = min(st.z_from, st.z_to) if st.solid_base else (240 if st.z_from >= 256 else -32)
             if st.dir == "N":
                 d = (st.y2 - st.y1) / sub_n
                 box = (st.x1, st.y1 + k * d, z_bot, st.x2, st.y1 + (k + 1) * d, z_top)
@@ -256,11 +256,11 @@ def build():
             else:
                 d = (st.x2 - st.x1) / sub_n
                 box = (st.x2 - (k + 1) * d, st.y1, z_bot, st.x2 - k * d, st.y2, z_top)
-            add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, CURTAIN_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
+            add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, DARK_STONE if st.zone == "crypt_zone" else CURTAIN_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
 
-    # --- 2. Concentric Curtain Walls, 3-Story Castle Keep Walls, Parapets & Clips ----------
+    # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------
     for idx, w in enumerate(L.WALLS):
-        if "Crypt" in w.name:
+        if w.kind == "crypt" or "Crypt" in w.name:
             paint = DARK_STONE
         elif w.kind in ("curtain", "parapet"):
             paint = CURTAIN_STONE
@@ -287,29 +287,32 @@ def build():
         if w.name.startswith(("Outer ", "Inner ")):
             _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28, paint=CURTAIN_STONE)
 
-    # Transparent clip across Floor 2 panoramic gallery windows so players can shoot/look out safely
+    # Transparent clip across Floor 2 exterior gallery windows AND open Atrium balustrades
     for tag, box in (
         ("f2 win clip S", (L.KEEP_X1, L.KEEP_Y1, 300, L.KEEP_X2, L.KEEP_IY1, 396)),
         ("f2 win clip N", (L.KEEP_X1, L.KEEP_IY2, 300, L.KEEP_X2, L.KEEP_Y2, 396)),
         ("f2 win clip W", (L.KEEP_X1, L.KEEP_IY1, 300, L.KEEP_IX1, L.KEEP_IY2, 396)),
         ("f2 win clip E", (L.KEEP_IX2, L.KEEP_IY1, 300, L.KEEP_X2, L.KEEP_IY2, 396)),
+        ("f2 atrium clip S", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y1, 432)),
+        ("f2 atrium clip N", (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16, 432)),
+        ("f2 atrium clip W", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, 304, L.ATRIUM_X1, L.ATRIUM_Y2, 432)),
+        ("f2 atrium clip E", (L.ATRIUM_X2, L.ATRIUM_Y1, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y2, 432)),
     ):
         world.append(M.block(tag, box, CLIP))
 
-    # --- 3. All 18 Door Archways & 4 Cardinal Wall Walk Gatehouse Roofs --------------------
+    # --- 3. All 19 Door Archways & 4 Cardinal Wall Walk Gatehouse Roofs --------------------
     for d in L.DOORS:
-        if d.n in (15, 16, 17, 18):
+        if d.n in (16, 17, 18, 19):
             z_top, clear_top = 384, 368
-        elif d.n in (9, 10, 11, 14):
+        elif d.n in (9, 10, 11, 14, 15):
             z_top, clear_top = 320, d.z + 188
-        elif d.n in (12, 13):
-            z_top, clear_top = 304, d.z + 188
-        elif d.n in (1, 2, 3, 4, 5, 6):
+        elif d.n in (1, 2, 3, 4, 5, 6, 12, 13):
             z_top, clear_top = 240, 212
         else:
             z_top, clear_top = 432, 404
+        arch_mat = DARK_STONE if d.n in (12, 13) else BLOCK_STONE
         if z_top > clear_top:
-            add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (BLOCK_STONE, BLOCK_STONE, BLOCK_STONE))
+            add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (arch_mat, arch_mat, arch_mat))
         if d.z == 208:
             across = (d.x2 - d.x1) > (d.y2 - d.y1)
             if across:
@@ -353,7 +356,8 @@ def build():
             continue
 
         paint = {
-            "bell_core": BLOCK_STONE,
+            "altar": BLOCK_STONE,
+            "crypt_pillar": DARK_STONE,
             "pillar": AGED_STONE,
             "table": WOOD,
             "cart": WOOD,
@@ -364,19 +368,23 @@ def build():
             "tomb": DARK_STONE,
         }.get(b.kind, CURTAIN_STONE)
         add_solid_box(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
-        if b.kind == "smithy":
+        if b.kind == "altar":
+            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
+            add_ghost("altar cross stem", (cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76), IRON)
+            add_ghost("altar cross arm", (cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58), IRON)
+        elif b.kind == "smithy":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             add_ghost("smithy chimney", (cx - 28, cy - 28, b.z2, cx + 28, cy + 28, b.z1 + 240), AGED_STONE)
             add_ghost("waterwheel rim", (-1496, -1040, 48, -1464, -880, 192), DARK_WOOD)
 
-    # --- 6. All 18 Doors (16 buyable zombie_debris + 2 power electric_door) ----------------
+    # --- 6. All 19 Doors (17 buyable zombie_debris + 2 power electric_door Crypt gates) ----
     for d in L.DOORS:
         name = f"door_{d.n}"
         across = (d.x2 - d.x1) > (d.y2 - d.y1)
         span = (d.x2 - d.x1) if across else (d.y2 - d.y1)
         mid = ((d.y1 + d.y2) / 2) if across else ((d.x1 + d.x2) / 2)
         base_z = d.z
-        door_h = 174 if d.n <= 8 else 188
+        door_h = 148 if d.n in (1, 2, 3, 4, 5, 6, 7, 8, 12, 13) else 188
 
         def put_bar(a0, a1, z0, z1, half):
             if across:
@@ -385,10 +393,10 @@ def build():
 
         vis = []
         if d.cost > 0:
-            vis.append(M.block(f"{name} lower", put_bar(16, span - 16, 4, 58, 6), DARK_WOOD))
-            vis.append(M.block(f"{name} upper", put_bar(16, span - 16, 84, door_h - 4, 6), DARK_WOOD))
-            vis.append(M.block(f"{name} band low", put_bar(16, span - 16, 26, 36, 8), IRON))
-            vis.append(M.block(f"{name} band hi", put_bar(16, span - 16, 124, 134, 8), IRON))
+            vis.append(M.block(f"{name} lower", put_bar(16, span - 16, 4, 54, 6), DARK_WOOD))
+            vis.append(M.block(f"{name} upper", put_bar(16, span - 16, 76, door_h - 4, 6), DARK_WOOD))
+            vis.append(M.block(f"{name} band low", put_bar(16, span - 16, 24, 34, 8), IRON))
+            vis.append(M.block(f"{name} band hi", put_bar(16, span - 16, 108, 118, 8), IRON))
             vis.append(M.block(f"{name} post 0", put_bar(0, 16, 0, door_h, 10), DARK_WOOD))
             vis.append(M.block(f"{name} post 1", put_bar(span - 16, span, 0, door_h, 10), DARK_WOOD))
             solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1}
@@ -400,11 +408,11 @@ def build():
                 "cursorhint": "HINT_ACTIVATE",
             }
         else:
-            vis.append(M.block(f"{name} bot beam", put_bar(0, span, 0, 16, 8), IRON))
-            vis.append(M.block(f"{name} top beam", put_bar(0, span, 172, 188, 8), IRON))
+            vis.append(M.block(f"{name} bot beam", put_bar(0, span, 0, 14, 8), IRON))
+            vis.append(M.block(f"{name} top beam", put_bar(0, span, door_h - 14, door_h, 8), IRON))
             for off in (12, 36, 60, 128, 152, 176):
-                vis.append(M.block(f"{name} bar {off}", put_bar(off - 4, off + 4, 16, 172, 5), IRON))
-            solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1, "script_vector": "0 0 208"}
+                vis.append(M.block(f"{name} bar {off}", put_bar(off - 4, off + 4, 14, door_h - 14, 5), IRON))
+            solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1, "script_vector": "0 0 180"}
             trig_keys = {
                 "script_flag": f"{name}_open",
                 "script_noteworthy": "electric_door",
@@ -424,15 +432,15 @@ def build():
             trig_box = (d.x1 - REACH, d.y1, base_z, d.x2 + REACH, d.y2, base_z + 144)
         thing("trigger_use", name, [M.block(f"{name} trigger", trig_box, "trigger")], **trig_keys)
 
-    # --- 7. Stacked & Exterior info_volumes, 46 Zombie Risers & Co-op Respawns -------------
+    # --- 7. Stacked 4-Level & Exterior info_volumes, 44 Zombie Risers & Co-op Respawns -----
     red = {"_color": "1 0 0"}
     keep_poly = L.rect_poly(L.KEEP_X1, L.KEEP_Y1, L.KEEP_X2, L.KEEP_Y2)
     for z in L.ZONES:
-        if z.key in ("start_zone", "keep_f2_zone", "keep_f3_zone"):
+        if z.key in ("crypt_zone", "start_zone", "keep_f2_zone", "keep_f3_zone"):
             vol_polys = [keep_poly]
         else:
             vol_polys = list(L.ZONE_POLYS[z.key]) + [
-                L.rect_poly(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key and d.n >= 9
+                L.rect_poly(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key and d.n >= 9 and d.n not in (12, 13)
             ]
         vol_blocks = [
             _poly_prism(f"{z.key} vol {idx}", poly, z.z_min, z.z_max, "volume", "volume", "volume", ghost=False)
@@ -506,7 +514,7 @@ def build():
         dx, dy = step(gyaw)
         piece(f"wallgun {gname}", f"spawnable_weapon_{gpiece}", gx + 1.5 * dx, gy + 1.5 * dy, gz, gyaw + 270)
 
-    # --- 9. Reflection Probes & Warm Interior Castle Lights (All 3 Stories + Forge/Crypt) --
+    # --- 9. Reflection Probes & Warm Interior Castle Lights (B1 Crypt + F1/F2/F3 + Forge) --
     for z in L.ZONES:
         hx, hy = L.home_of(z.key)
         thing(
@@ -525,22 +533,26 @@ def build():
         )
 
     for lname, lx, ly, lz, intensity, radius in (
-        # Castle Floor 1 warm torchlight (4 corners of Great Hall)
-        ("keep F1 SW", -384, -352, 188, 8, 620),
-        ("keep F1 SE",  384, -352, 188, 8, 620),
-        ("keep F1 NW", -384,  384, 188, 8, 620),
-        ("keep F1 NE",  384,  384, 188, 8, 620),
-        # Castle Floor 2 Royal Gallery chandeliers
-        ("keep F2 SW", -384, -352, 380, 8, 620),
-        ("keep F2 SE",  384, -352, 380, 8, 620),
-        ("keep F2 NW", -384,  320, 380, 8, 620),
-        ("keep F2 NE",  384,  320, 380, 8, 620),
+        # Underground Crypt Basement (B1, Z=-128) vaulted torchlight
+        ("crypt B1 SW", -384, -256, -16, 7, 600),
+        ("crypt B1 SE",  384, -256, -16, 7, 600),
+        ("crypt B1 NW", -384,  256, -16, 7, 600),
+        ("crypt B1 NE",  384,  256, -16, 7, 600),
+        # Castle Floor 1 Great Chapel Hall warm torchlight
+        ("keep F1 SW", -384, -352, 188, 8, 640),
+        ("keep F1 SE",  384, -352, 188, 8, 640),
+        ("keep F1 NW", -384,  384, 188, 8, 640),
+        ("keep F1 NE",  384,  384, 188, 8, 640),
+        # Castle Floor 2 Triforium Balcony chandeliers
+        ("keep F2 SW", -384, -352, 380, 8, 640),
+        ("keep F2 SE",  384, -352, 380, 8, 640),
+        ("keep F2 NW", -384,  352, 380, 8, 640),
+        ("keep F2 NE",  384,  352, 380, 8, 640),
         # Castle Floor 3 Belfry Pavilion glow
         ("keep F3 belfry S", 0, -128, 560, 7, 520),
         ("keep F3 belfry N", 0,  256, 560, 7, 520),
-        # Outside Forge & Crypt moody accent lights
+        # Outside Forge warm hearth glow
         ("forge hearth", -1200, -900, 148, 7, 560),
-        ("crypt vault",  -1240, 1024, 140, 6, 560),
     ):
         thing(
             "light",
@@ -603,8 +615,8 @@ def check_buttons(entities, keys):
     for d in L.DOORS:
         across = d.x2 - d.x1 > d.y2 - d.y1
         for side, sname in ((-1, "south" if across else "west"), (1, "north" if across else "east")):
-            # Stair-foot doors (5-8) are approached from the south on floor level; north side immediately rises up steps
-            if d.n in (5, 6, 7, 8) and side == 1:
+            # Stair-foot & Crypt-cellar-top doors: skip the side that immediately rises/descends steps
+            if (d.n in (5, 6, 7, 8, 13) and side == 1) or (d.n == 12 and side == -1):
                 continue
             edge = (d.y1, d.y2)[side > 0] if across else (d.x1, d.x2)[side > 0]
             along = ((d.x1 + d.x2) if across else (d.y1 + d.y2)) / 2
@@ -656,7 +668,7 @@ def check(text, solid_polys):
 def setup(text):
     header, entities = M.split(text)
     x1, y1, x2, y2 = -2880, -2560, 2880, 2688
-    low, high = -160, 1568
+    low, high = -256, 1568
     sky = [
         (x1 - 32, y1 - 32, low - 32, x2 + 32, y2 + 32, low),
         (x1 - 32, y1 - 32, high, x2 + 32, y2 + 32, high + 32),

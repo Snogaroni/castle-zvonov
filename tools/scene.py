@@ -1,4 +1,4 @@
-"""What Castle Zvonov (v0.6 3-story central castle + inner & outer wall villages) looks like in 3D.
+"""What Castle Zvonov (v0.7 Holy Roman Great Chapel Hall + Underground Crypt B1) looks like in 3D.
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
@@ -323,9 +323,9 @@ def scene():
         else:
             poly_floors.append([x1, y1, fs.z_bot, x2, y2, fs.z, fs.poly])
 
-    # ---- 2. Concentric Curtain Walls, 3-Story Castle Keep Walls & Radial Dividers ----------
+    # ---- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls & Radial Dividers ----------
     for w in L.WALLS:
-        if "Crypt" in w.name:
+        if w.kind == "crypt" or "Crypt" in w.name:
             col = CRYPT_GRANITE
         elif w.kind in ("curtain", "parapet"):
             col = LIMESTONE
@@ -357,7 +357,7 @@ def scene():
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             poly_walls.append([x1, y1, w.z1, x2, y2, w.z2, w.poly])
 
-    # Transparent clip across Floor 2 open gallery windows so players can see out without falling
+    # Transparent clip across Floor 2 exterior gallery windows AND open Atrium balustrades
     for x1, y1, x2, y2 in (
         (L.KEEP_X1, L.KEEP_Y1, L.KEEP_X2, L.KEEP_IY1),
         (L.KEEP_X1, L.KEEP_IY2, L.KEEP_X2, L.KEEP_Y2),
@@ -365,6 +365,13 @@ def scene():
         (L.KEEP_IX2, L.KEEP_IY1, L.KEEP_X2, L.KEEP_IY2),
     ):
         solids.append([x1, y1, 300, x2, y2, 396])
+    for x1, y1, x2, y2 in (
+        (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, L.ATRIUM_X2 + 16, L.ATRIUM_Y1),
+        (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16),
+        (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, L.ATRIUM_X1, L.ATRIUM_Y2),
+        (L.ATRIUM_X2, L.ATRIUM_Y1, L.ATRIUM_X2 + 16, L.ATRIUM_Y2),
+    ):
+        solids.append([x1, y1, 304, x2, y2, 432])
 
     # ---- 3. 8 Outer Bastion Towers + 6 Central 3-Story Castle Turrets ----------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
@@ -406,18 +413,15 @@ def scene():
             put("barrel" if idx % 2 == 0 else "crate", ax + nx * (ib.depth + 24) + tx * (ib.width * 0.28),
                 ay + ny * (ib.depth + 24) + ty * (ib.width * 0.28), ib.base_z, yaw=g["yaw"], bump=False)
 
-    # ---- 5. All 18 Doorway Archways & 4 Cardinal Wall Walk Gatehouses ----------------------
+    # ---- 5. All 19 Doorway Archways & 4 Cardinal Wall Walk Gatehouses ----------------------
     for d in L.DOORS:
-        if d.n in (15, 16, 17, 18):
+        if d.n in (16, 17, 18, 19):
             _archway(world, d, z_top=384)
-        elif d.n in (9, 10, 11, 14):
+        elif d.n in (9, 10, 11, 14, 15):
             _archway(world, d, z_top=320)
         elif d.n in (12, 13):
-            _archway(world, d, z_top=304, col=CRYPT_GRANITE)
-        elif d.n in (1, 2, 3, 4):
-            # Castle F1 exit doors sit right under F2 slab (Z=240); add decorative lintel molding
-            _archway(world, d, z_top=240)
-        elif d.n in (5, 6):
+            _archway(world, d, z_top=240, col=CRYPT_GRANITE)
+        elif d.n in (1, 2, 3, 4, 5, 6):
             _archway(world, d, z_top=240)
         else:
             _archway(world, d, z_top=432)
@@ -426,7 +430,7 @@ def scene():
     world.box(-120, -522, 236, 120, -510, 264, IRON, METAL)
     boards.append(["castle", 0, -524, 304, 270, 200, 64])
 
-    # ---- 6. 3-Story Central Castle Belfry Pavilion Roof & Structures -----------------------
+    # ---- 6. 4-Level Central Castle Belfry Pavilion Roof, Nave Colonnade, Altar & Crypt -----
     # Covered pitched slate roof over Floor 3 central Belfry Pavilion (-336..336, -240..368, Z=624)
     _gable_roof_x(world, -344, 344, -244, 372, 624, 116, SLATE)
     # Stone frieze beams connecting the 4 Belfry corner piers at Z=596..624
@@ -438,12 +442,7 @@ def scene():
     for b in L.STRUCTURES:
         solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
 
-        if b.kind == "bell_core":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, ASHLAR, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z1, b.x2 + 8, b.y2 + 8, b.z1 + 24, STONE_DARK, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, STONE_DARK, STONE)
-
-        elif b.kind == "bell_tower":
+        if b.kind == "bell_tower":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             # Lower stone belfry shaft rising through pavilion roof (448..648)
             world.box(b.x1, b.y1, 448, b.x2, b.y2, 648, LIMESTONE, STONE)
@@ -458,6 +457,24 @@ def scene():
             # Soaring gothic slate spire up to Z = 960!
             world.tube(cx, cy, 784, 938, 172, 6, DARK_SLATE, ROOFING, 4)
             world.tube(cx, cy, 938, 960, 4, 2, GOLD, METAL, 6)
+
+        elif b.kind == "altar":
+            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
+            # Stepped Holy Roman limestone dais & crimson altar cloth + golden candlesticks & cross
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 14, ASHLAR, STONE)
+            world.box(b.x1 + 14, b.y1 + 12, b.z1 + 14, b.x2 - 14, b.y2 - 12, b.z2 - 8, LIMESTONE, STONE)
+            world.box(b.x1 + 10, b.y1 + 8, b.z2 - 8, b.x2 - 10, b.y2 - 8, b.z2, ASHLAR, STONE)
+            world.box(b.x1 + 24, b.y1 + 6, b.z1 + 22, b.x2 - 24, b.y1 + 14, b.z2 - 2, "#7c2323", CLOTH)
+            world.box(cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76, GOLD, METAL)
+            world.box(cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58, GOLD, METAL)
+            for ox in (-64, 64):
+                world.tube(cx + ox, cy, b.z2, b.z2 + 24, 6, 4, GOLD, METAL, 8)
+                world.ball(cx + ox, cy, b.z2 + 28, 5, 5, 7, TORCH_GLOW, GLOW)
+
+        elif b.kind == "crypt_pillar":
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, CRYPT_GRANITE, STONE)
+            world.box(b.x1 - 8, b.y1 - 8, b.z1, b.x2 + 8, b.y2 + 8, b.z1 + 18, STONE_DARK, STONE)
+            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 18, b.x2 + 8, b.y2 + 8, b.z2, STONE_DARK, STONE)
 
         elif b.kind == "pillar":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
@@ -512,10 +529,11 @@ def scene():
         elif it.kind == "box":
             _mystery_trunk(world, boards, it.x, it.y, it.z, it.yaw)
         elif it.kind == "pap":
-            world.box(it.x - 44, it.y - 52, it.z, it.x + 28, it.y + 52, it.z + 116, "#2c2836", STONE)
-            world.box(it.x + 26, it.y - 36, it.z + 24, it.x + 34, it.y + 36, it.z + 78, PAP_GLOW, GLOW)
-            boards.append(["pap", it.x + 32, it.y, it.z + 96, 0, 88, 28])
-            label("Pack-a-Punch", it.x + 20, it.y, it.z + 146, 26, "#d0bfff")
+            # North-facing Pack-a-Punch shrine inside Underground Crypt Basement (B1, Z=-128)
+            world.box(it.x - 52, it.y - 44, it.z, it.x + 52, it.y + 28, it.z + 116, "#2c2836", STONE)
+            world.box(it.x - 36, it.y + 26, it.z + 24, it.x + 36, it.y + 34, it.z + 78, PAP_GLOW, GLOW)
+            boards.append(["pap", it.x, it.y + 32, it.z + 96, 90, 88, 28])
+            label("Pack-a-Punch", it.x, it.y + 20, it.z + 144, 26, "#d0bfff")
         elif it.kind == "power":
             world.box(it.x - 16, it.y - 16, it.z, it.x + 16, it.y + 16, it.z + 52, IRON, METAL)
             world.box(it.x - 6, it.y - 6, it.z + 52, it.x + 6, it.y + 6, it.z + 64, FORGE_GLOW, GLOW)
@@ -526,21 +544,24 @@ def scene():
 
     # ---- 8. Braziers, Banners & Exterior Forest Ring ---------------------------------------
     for name, x, y, z, yaw in (
-        # Castle Floor 1 interior warm braziers
-        ("brazier", -192, -320, 64, 0), ("brazier", 192, -320, 64, 0),
-        ("brazier", -192, 320, 64, 0),  ("brazier", 192, 320, 64, 0),
-        # Castle Floor 2 Royal Gallery braziers
+        # Underground Crypt Basement (B1, Z=-128) braziers
+        ("brazier", -288, -320, -128, 0), ("brazier", 288, -320, -128, 0),
+        ("brazier", -288,  224, -128, 0), ("brazier", 288,  224, -128, 0),
+        # Great Chapel Hall (F1, Z=64) warm nave braziers
+        ("brazier", -256, -320, 64, 0), ("brazier", 256, -320, 64, 0),
+        ("brazier", -224,  320, 64, 0), ("brazier", 224,  320, 64, 0),
+        # Triforium Balcony Gallery (F2, Z=256 — placed cleanly on South & North balconies, clear of Atrium!)
         ("brazier", -192, -320, 256, 0), ("brazier", 192, -320, 256, 0),
-        ("brazier", -192, 240, 256, 0),  ("brazier", 192, 240, 256, 0),
-        # Castle Floor 3 Belfry Crown braziers
+        ("brazier", -192,  352, 256, 0), ("brazier", 192,  352, 256, 0),
+        # Belfry Crown (F3, Z=448) rooftop braziers & banners
         ("brazier", -352, -256, 448, 0), ("brazier", 352, -256, 448, 0),
-        ("brazier", -352, 384, 448, 0),  ("brazier", 352, 384, 448, 0),
+        ("brazier", -352,  384, 448, 0), ("brazier", 352,  384, 448, 0),
         ("banner", 0, -516, 440, 270), ("banner", 0, 644, 440, 90),
         # Bailey courtyards & 360° Wall Walk braziers
         ("brazier", -160, -640, 64, 0), ("brazier", 160, -640, 64, 0),
         ("brazier", 960, -256, 64, 0),  ("brazier", 960, 384, 64, 0),
         ("brazier", -960, -256, 64, 0), ("brazier", -960, 384, 64, 0),
-        ("brazier", -1152, -768, 32, 0), ("brazier", -1152, 864, 0, 0),
+        ("brazier", -1152, -768, 32, 0), ("brazier", -1152, 864, 64, 0),
         ("brazier", 2144, 320, 208, 0), ("brazier", 0, 1920, 208, 0),
         ("brazier", -2144, 64, 208, 0), ("brazier", 0, -1792, 208, 0),
     ):
@@ -553,7 +574,7 @@ def scene():
 
     for z in L.ZONES:
         hx, hy = L.home_of(z.key)
-        off_z = 140 if z.key in ("start_zone", "keep_f2_zone") else 210
+        off_z = 120 if z.key in ("start_zone", "keep_f2_zone", "crypt_zone") else 210
         label(z.name, hx, hy, z.z + off_z, 44, "#ffe8b0")
 
     # ---- 9. Doors, Spawns, Zone Volumes & Minimap Data -------------------------------------
@@ -596,7 +617,7 @@ def scene():
         for s in spots
     ]
 
-    # Z-aware zoneRects & areas for multi-story castle + bailey yards!
+    # Z-aware zoneRects & areas for 4-level castle + bailey yards!
     zone_rects, areas = [], []
     for z in L.ZONES:
         if z.key == "wall_zone":
@@ -606,15 +627,14 @@ def scene():
             zone_rects.append([round(x1), round(y1), round(x2), round(y2), z.key, z.z_min, z.z_max])
             areas.append([z.name, round(x1), round(y1), round(x2), round(y2), z.z_min, z.z_max])
     for st in L.STAIRS:
-        z_obj = L.ZONE_BY_KEY[st.zone]
         zone_rects.append([st.x1, st.y1, st.x2, st.y2, st.zone, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
         areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
 
     plan_polys = [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.OUTER_BUILDINGS]
-    plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone") for poly in L.ZONE_POLYS[z.key]]
+    plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone", "crypt_zone") for poly in L.ZONE_POLYS[z.key]]
     plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
-    plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if b.z1 < 240]
+    plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if 0 <= b.z1 < 240]
 
     gravel = [
         ["line", 180, [[0, -1600], [0, -512]]],
@@ -655,10 +675,10 @@ def scene():
         "lush": lush,
         "inside": [list(r) for r in L.INDOORS],
         "grass": grass,
-        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if b.z1 < 240],
+        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240],
         "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES],
         "landBox": [-2900, -2600, 5800, 5300],
-        "shadowBox": [-2688, 2688, -2368, 2496, -40, 1020],
+        "shadowBox": [-2688, 2688, -2368, 2496, -180, 1020],
         "planBox": [-2688, -2368, 2688, 2496],
         "size": [L.GX, L.GY, L.GW * L.STEP, L.GH * L.STEP],
         "routes": [[r.key, r.name, bool(r.closed), r.points] for r in L.ROUTES],

@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.7: Holy Roman Great Chapel Hall, open atrium balcony & underground Crypt basement
+
+*31 December 2026, 12:50 PM*
+
+- **Underground Crypt Basement (`crypt_zone`, B1 `Z = -128`):** Moved the entire Crypt **directly beneath the central castle** (`1,536 × 1,152` vaulted stone cellar at `Z = -128`) housing **`Pack-a-Punch`**, two massive vault piers, twin royal sarcophagi, and a full `3,328u` underground training loop (`L10`, narrowest `224`). Reached by **two power-locked cellar staircases** (`Door 12` from `North Abbey Yard`, `Door 13` from right beside the High Altar inside `Great Chapel Hall F1`).
+- **Wide-Open Holy Roman Great Chapel Hall (`start_zone`, F1 `Z = 64`):** Removed the center pillar obstruction from Floors 1 & 2 to open a sweeping double-height Romanesque cathedral nave (`L1` narrowest `416`) with 4 side colonnade piers (`X = ±352`), a stepped **High Chapel Altar** with crimson cloth & golden cross at the north apse, player spawn inside at `(0, -352, 64)`, and **twin grand staircases hugging BOTH the West (`X = -736..-544`) and East (`X = 544..736`) walls** rising to Floor 2.
+- **Open Wrap-Around Triforium Balcony (`keep_f2_zone`, F2 `Z = 256`):** Carved a massive **`640 × 512` open central Atrium well** (`X = -320..320, Y = -224..288`) out of Floor 2 ringed by stone balustrades + transparent clip rails so players can look and shoot straight down into the Great Chapel Hall below, with twin side-wall staircases rising to **Belfry Crown (`F3`, `Z = 448`)**, 6 castle turrets (`Z = 824 / 672`), and the **`Z = 960` Bell Tower Spire**.
+- **Full Fortress & Engine Upgrade:** Expanded `North Abbey Yard` across the full north/NW bailey (`Door 15` connecting `West Herbary ↔ North Abbey`), kept all **14 inner-wall + 14 outer-wall buildings (28 total)**, Power Switch outside in `SW Forge & Mill`, 360° Wall Walk (`Z = 208`), and zero free-standing walls. Updated `tools/walk.html` for full negative-Z collision & zombie pathfinding (`Z = -128` Crypt pit carved out of terrain), `usermap/scripts/zm/zm_zvonov.gsc` (**19 doors**), `map/prefabs/blocks.map` (**1,145 brushes, 0 problems**), and `map/zm_zvonov.map` (deepened skybox to `Z = -256..1568`).
+
 ## 0.6: Grand 3-story central castle, spawn inside & inner/outer wall villages
 
 *31 December 2026, 12:20 PM*

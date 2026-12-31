@@ -58,7 +58,7 @@
       <dt><kbd>F</kbd> <kbd>O</kbd></dt><dd>Open the door you're next to, or open every door</dd>
       <dt><kbd>Z</kbd></dt><dd>Let zombies out, or put them away. They can't kill you</dd>
       <dt><kbd>1</kbd>&ndash;<kbd>9</kbd>, <kbd>0</kbd></dt><dd>Jump straight to any of the 10 areas</dd>
-      <dt><kbd>L</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Toggle names, return to Toll Yard start, pause</dd>
+      <dt><kbd>L</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Toggle names, return to Great Chapel Hall start, pause</dd>
     </dl>
     <h2>Areas</h2>
     <div class="areas" id="areaList"></div>
@@ -147,19 +147,20 @@ function circleHitsPoly(x, y, r, poly) {
 // Test whether (x, y) is safely inside the castle's CCW convex outer walkable oval ring.
 const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin);
 
-// Highest walkable floor slab top at (x, y), or -1 if outside the castle walkable floors.
+// Highest walkable floor slab top at (x, y), or NO_FLOOR if outside walkable floors.
+const NO_FLOOR = -9999;
 function floorAt(x, y) {
-  if (!inOval(x, y, 0)) return -1;
-  let best = -1;
+  if (!inOval(x, y, 0)) return NO_FLOOR;
+  let best = NO_FLOOR;
   eachIn(floorBins, x, y, 0.25, s => { if (s[5] > best) best = s[5]; });
   eachIn(polyFloorBins, x, y, 0.25, s => { if (s[5] > best && pointInPoly(x, y, s[6], -0.2)) best = s[5]; });
   return best;
 }
 
-// Top of whatever solid is in the way of a standing body here, or -1 if clear.
+// Top of whatever solid is in the way of a standing body here, or NO_FLOOR if clear.
 function inTheWay(x, y, z, tall = TALL, half = HALF) {
   if (!inOval(x, y, half)) return 500;
-  let top = -1;
+  let top = NO_FLOOR;
   each(x, y, half, s => { if (z + tall > s[2] && z < s[5] && s[5] > top) top = s[5]; });
   eachIn(polyFloorBins, x, y, half, s => {
     if (z + tall > s[2] && z < s[5] && s[5] > top && circleHitsPoly(x, y, half, s[6])) top = s[5];
@@ -170,7 +171,7 @@ function inTheWay(x, y, z, tall = TALL, half = HALF) {
   return top;
 }
 function floorUnder(x, y, z, half = HALF) {
-  let floor = -20;
+  let floor = -300;
   each(x, y, half, s => { if (s[5] <= z + 0.01 && s[5] > floor) floor = s[5]; });
   eachIn(polyFloorBins, x, y, half, s => {
     if (s[5] <= z + 0.01 && s[5] > floor && circleHitsPoly(x, y, half, s[6])) floor = s[5];
@@ -182,15 +183,15 @@ function floorUnder(x, y, z, half = HALF) {
 }
 
 function goTo(x, y, yaw = p.yaw ?? Math.PI / 2, explicitZ = null) {
-  const fz = explicitZ !== null ? explicitZ : Math.max(0, floorAt(x, y));
+  const fz = explicitZ !== null ? explicitZ : Math.max(-128, floorAt(x, y));
   Object.assign(p, { x, y, z: fz, vx: 0, vy: 0, vz: 0, yaw, pitch: 0.04, grounded: true, eye: fz + EYE });
 }
 const toStart = () => goTo(D.start[0], D.start[1], D.start[2], D.start[3] ?? null);
 
 function slide(dx, dy) {
   const x = p.x + dx, y = p.y + dy, top = inTheWay(x, y, p.z);
-  if (top < 0) { p.x = x; p.y = y; return; }
-  if (p.grounded && top - p.z <= STEP_UP && inTheWay(x, y, top) < 0) { p.x = x; p.y = y; p.z = top; return; }
+  if (top < -5000) { p.x = x; p.y = y; return; }
+  if (p.grounded && top - p.z <= STEP_UP && inTheWay(x, y, top) < -5000) { p.x = x; p.y = y; p.z = top; return; }
   if (dx) p.vx = 0; else p.vy = 0;
 }
 
@@ -208,7 +209,7 @@ function step(dt) {
   let z = p.z + p.vz * dt;
   const floor = floorUnder(p.x, p.y, p.z);
   if (p.vz <= 0 && (z <= floor || (p.grounded && p.z - floor <= STEP_UP && p.z - floor >= -0.01))) { z = floor; p.vz = 0; p.grounded = true; }
-  else { p.grounded = false; if (p.vz > 0 && inTheWay(p.x, p.y, z) >= 0) { z = p.z; p.vz = 0; } }
+  else { p.grounded = false; if (p.vz > 0 && inTheWay(p.x, p.y, z) > -5000) { z = p.z; p.vz = 0; } }
   p.z = z;
   p.eye += (p.z + EYE - p.eye) * (1 - Math.exp(-dt * 18));
 }
@@ -227,7 +228,7 @@ function openDoors(list) {
 }
 
 // ---- Zombies ------------------------------------------------------------------------------
-// Elevation-aware distance field over 16-unit squares (no height cap: works from z=0 Crypt to z=192 Wall Walk).
+// Elevation-aware distance field over 16-unit squares (supports Z=-128 Underground Crypt up to Z=448 Belfry Crown).
 const CELL = 16, [X0, Y0] = D.size, NX = D.size[2] / CELL, NY = D.size[3] / CELL, MOST = 24, RING = 15;
 const floors = new Int16Array(NX * NY), dist = new Int32Array(NX * NY), zombies = [];
 const rings = Array.from({ length: RING }, () => new Int32Array(1 << 15)), used = new Int32Array(RING);
@@ -238,8 +239,8 @@ function mapPaths() {
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
     const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
     const floor = floorAt(x, y);
-    if (floor < 0) { floors[j * NX + i] = -1; continue; }
-    floors[j * NX + i] = inTheWay(x, y, floor + STEP_UP + 0.5, TALL - STEP_UP - 1, 14) < 0 ? floor : -1;
+    if (floor < -5000) { floors[j * NX + i] = NO_FLOOR; continue; }
+    floors[j * NX + i] = inTheWay(x, y, floor + STEP_UP + 0.5, TALL - STEP_UP - 1, 14) < -5000 ? floor : NO_FLOOR;
   }
 }
 const cellAt = (x, y) => {
@@ -247,7 +248,7 @@ const cellAt = (x, y) => {
   if (i < 0 || j < 0 || i >= NX || j >= NY) return -1;
   return j * NX + i;
 };
-const canGo = (a, b) => a >= 0 && b >= 0 && floors[a] >= 0 && floors[b] >= 0 && Math.abs(floors[a] - floors[b]) <= STEP_UP;
+const canGo = (a, b) => a >= 0 && b >= 0 && floors[a] > -5000 && floors[b] > -5000 && Math.abs(floors[a] - floors[b]) <= STEP_UP;
 const canTurn = (a, [to, i, j, cost]) => canGo(a, a + to) && (cost === 10 || (canGo(a, a + i) && canGo(a, a + j)));
 
 function measure() {
@@ -255,8 +256,8 @@ function measure() {
   used.fill(0);
   let from = cellAt(p.x, p.y);
   if (from < 0) return;
-  if (!(floors[from] >= 0)) {
-    const near = AROUND.find(n => from + n[0] >= 0 && from + n[0] < NX * NY && floors[from + n[0]] >= 0);
+  if (!(floors[from] > -5000)) {
+    const near = AROUND.find(n => from + n[0] >= 0 && from + n[0] < NX * NY && floors[from + n[0]] > -5000);
     if (near) from += near[0]; else return;
   }
   dist[from] = 0; rings[0][0] = from; used[0] = 1;
@@ -293,7 +294,7 @@ function spawnZombie() {
   const open = D.spawns.filter(s => on.has(s.zone) && far(s) > 220).sort((a, b) => far(a) - far(b));
   const s = open[Math.floor(Math.random() * Math.min(8, open.length))];
   if (s) {
-    const baseZ = s.z ?? Math.max(0, floorAt(s.x, s.y));
+    const baseZ = s.z ?? floorAt(s.x, s.y);
     zombies.push({ x: s.x, y: s.y, z: baseZ - 76, baseZ, yaw: Math.random() * 6, path: s.path || null, age: 0, pace: 0.92 + Math.random() * 0.16, look: Math.floor(Math.random() * 6), swing: Math.random() * 6 });
   }
 }
@@ -338,7 +339,7 @@ function moveZombies(dt) {
       z.swing += v * 0.075;
     }
     const cNow = cellAt(z.x, z.y);
-    const targetZ = cNow >= 0 && floors[cNow] >= 0 ? floors[cNow] : z.baseZ;
+    const targetZ = cNow >= 0 && floors[cNow] > -5000 ? floors[cNow] : z.baseZ;
     z.z += (targetZ - z.z) * Math.min(1, dt * 14);
     const turn = Math.atan2(dy, dx) - z.yaw;
     z.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8);
@@ -651,7 +652,7 @@ function growGrass(ground) {
       const x = x1 + rnd() * (x2 - x1), y = y1 + rnd() * (y2 - y1), m = ground.at(x, y);
       if (m[0] > 90 || m[1] > 90 || covered(x, y)) continue;
       const zBase = floorAt(x, y);
-      if (zBase < 0 || inTheWay(x, y, zBase + 20, 40, 10) >= 0) continue;
+      if (zBase < -500 || inTheWay(x, y, zBase + 20, 40, 10) > -5000) continue;
       tuft(x, y, zBase, 5 + rnd() * 6, 0);
     }
   }
@@ -752,10 +753,13 @@ function setUpDrawing() {
   const blot = program(`layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec4 uAt; out vec2 vUv; void main() { vUv = aPos * 2.; gl_Position = uView * vec4(uAt.xy + aPos * uAt.w, uAt.z, 1.); }`,
     `in vec2 vUv; out vec4 colour; void main() { colour = vec4(0., 0., 0., .42 * (1. - smoothstep(.35, 1., length(vUv)))); }`);
 
-  // Build static Bohemian hillside ground outside castle + all castle geometry
+  // Build static Bohemian hillside ground outside castle (with Crypt B1 pit carved out!) + all castle geometry
   const all = new Mesh(1 << 19);
   const bx0 = LAND[0] - 4500, by0 = LAND[1] - 4500, bx1 = LAND[0] + LAND[2] + 4500, by1 = LAND[1] + LAND[3] + 4500;
-  all.b(bx0, by0, -40, bx1, by1, -8, '#4e5b34', 5);
+  all.b(bx0, by0, -40, bx1, -512, -8, '#4e5b34', 5);
+  all.b(bx0, 640, -40, bx1, by1, -8, '#4e5b34', 5);
+  all.b(bx0, -512, -40, -768, 640, -8, '#4e5b34', 5);
+  all.b(768, -512, -40, bx1, 640, -8, '#4e5b34', 5);
   all.add(D.world);
   for (const [name, x, y, z, yaw, tilt, size] of D.place) { all.place(x, y, z, yaw, tilt, size); all.add(D.models[name]); }
   all.m = null;

@@ -90,13 +90,14 @@ function usermap_test_zone_init()
 	zm_zonemgr::add_adjacent_zone( "south_bailey", "east_bailey", "door_9_open" );
 	zm_zonemgr::add_adjacent_zone( "south_bailey", "forge_zone", "door_10_open" );
 	zm_zonemgr::add_adjacent_zone( "west_bailey", "forge_zone", "door_11_open" );
-	zm_zonemgr::add_adjacent_zone( "west_bailey", "crypt_zone", "door_12_open" );
-	zm_zonemgr::add_adjacent_zone( "north_bailey", "crypt_zone", "door_13_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "crypt_zone", "door_12_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "crypt_zone", "door_13_open" );
 	zm_zonemgr::add_adjacent_zone( "north_bailey", "east_bailey", "door_14_open" );
-	zm_zonemgr::add_adjacent_zone( "north_bailey", "wall_zone", "door_15_open" );
-	zm_zonemgr::add_adjacent_zone( "east_bailey", "wall_zone", "door_16_open" );
-	zm_zonemgr::add_adjacent_zone( "south_bailey", "wall_zone", "door_17_open" );
-	zm_zonemgr::add_adjacent_zone( "west_bailey", "wall_zone", "door_18_open" );
+	zm_zonemgr::add_adjacent_zone( "west_bailey", "north_bailey", "door_15_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "wall_zone", "door_16_open" );
+	zm_zonemgr::add_adjacent_zone( "east_bailey", "wall_zone", "door_17_open" );
+	zm_zonemgr::add_adjacent_zone( "south_bailey", "wall_zone", "door_18_open" );
+	zm_zonemgr::add_adjacent_zone( "west_bailey", "wall_zone", "door_19_open" );
 }	
 
 function custom_add_weapons()

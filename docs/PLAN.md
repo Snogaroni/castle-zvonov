@@ -43,16 +43,16 @@ Core layout rules: `1 unit = 1 inch`, keep `start_zone` name, no stacked floors 
 
 | Area | Script key | Floor Z | Perk | Role |
 |---|---|---:|---|---|
-| Castle Hall (F1) | `start_zone` | 64 | Quick Revive | Spawn inside 3-story castle (4 exit gates + 2 stairs up) |
-| Royal Gallery (F2) | `keep_f2_zone` | 256 | Juggernog | 2nd story banquet gallery & panoramic windows |
-| Belfry Crown (F3) | `keep_f3_zone` | 448 | Deadshot | 3rd story turret battlements & Bell Tower spire (Z 960) |
+| Great Chapel Hall (F1) | `start_zone` | 64 | Quick Revive | Spawn inside wide-open Holy Roman nave, twin side stairs & High Altar |
+| Triforium Gallery (F2) | `keep_f2_zone` | 256 | Juggernog | Open wrap-around 2nd-story balcony (`640×512` central atrium overlook) |
+| Belfry Crown (F3) | `keep_f3_zone` | 448 | Deadshot | 3rd-story turret battlements & Bell Tower spire (Z 960) |
+| Crypt Basement (B1) | `crypt_zone` | -128 | Pack-a-Punch | Power-locked vaulted underground Crypt directly beneath the Castle |
 | South Gate Yard | `south_bailey` | 64 | — | Outside South Portcullis, Guardhouse & S Wall Walk gate |
-| East Stables Yard | `east_bailey` | 64 | Mule Kick | Inner-wall Stables, Brewery & Armory village |
+| East Stables Yard | `east_bailey` | 64 | Mule Kick | 6 inner-wall Stables, Brewery & Armory buildings |
 | West Herbary Yard | `west_bailey` | 64 | Speed Cola | Stone well, herb garden & W Wall Walk gate |
 | SW Forge & Mill | `forge_zone` | 32 | Double Tap | Outside Waterwheel POWER SWITCH & Foundry village |
-| North Cloister Yard | `north_bailey` | 64 | — | Abbey Cloister, Scriptorium & N Wall Walk gate |
-| NW Crypt Vault | `crypt_zone` | 0 | Pack-a-Punch | Power-locked mausoleum & reliquary shrines |
-| 360° Wall Walk | `wall_zone` | 208 | Stamin-Up | Full concentric elevated walkway (4 cardinal gates) |
+| North Abbey Yard | `north_bailey` | 64 | — | Abbey Cloister, Scriptorium, Graveyard & NW Crypt cellar entrance |
+| 360° Wall Walk | `wall_zone` | 208 | Stamin-Up | Full concentric elevated walkway (4 cardinal gates N/E/S/W) |
 
 ## Designer Notes
 
@@ -64,3 +64,4 @@ Every note you send gets added here right away and ticked when done and verified
 | [x] | Keep center buildings inside the walls with a back-side inner ring, add an exterior wall framing a full 360° narrow elevated walkway (to tweak/block off later), and add more roofed indoor areas | Done 31 Dec 2026 (v0.4): concentric double 24-seg oval walls (`Wall Walk` Z 208, ~160 wide, 3 cardinal gatehouses), `R` Inner Bailey ring behind keep (Doors 14 & 15), 10 roofed indoor areas; browser 3D & BO3 `.map` source updated (0 problems). Next: walk & build on PC |
 | [x] | Make everything more connected, expand the outer walls for breathing room, remove all free-standing walls with archways/beams, and scatter creative little buildings attached to the outer wall | Done 31 Dec 2026 (v0.5): expanded all 4 concentric oval rings by `+256` (`4,576 × 4,000`), expanded to 19 doors & 12 stairs (4 cardinal Wall Walk gates + Door 18 Toll↔Forge + Door 19 Chapel↔Hall), bridged every portal/door/barn wall with overhead stone archways or oak beams (zero free-standing walls), and added 14 creative exterior buildings clinging around `OVAL_OUT` (949 BO3 brushes, 0 problems) |
 | [x] | Replace the center with a large 3-story castle with turrets & towers, add wall-hugging buildings around the inside of the wall like the outside, spawn inside the castle, and buy doors outside to Power | Done 31 Dec 2026 (v0.6): built `1,536 × 1,152` 3-story central castle (`F1 Z=64` spawn, `F2 Z=256`, `F3 Z=448`, 4 corner turrets `Z=824`, 2 South Barbican towers `Z=672`, Bell Tower `Z=960`), scattered 14 inner-wall buildings inside `OVAL_IN` + 14 outer buildings outside `OVAL_OUT`, placed Power Switch outside in `SW Forge & Mill` (2 doors out from spawn), upgraded 3D walkability & BO3 stacked `info_volume`s (1,087 brushes, 0 problems) |
+| [x] | Move the Crypt into a basement directly underneath the castle and make the central castle a big open Holy Roman Great Chapel Hall with twin staircases on both sides and an open balcony | Done 31 Dec 2026 (v0.7): moved `crypt_zone` (`Pack-a-Punch`) directly underneath the castle at `B1 Z = -128` with 2 power-locked cellar staircases (`Doors 12 & 13`), cleared the center of F1 & F2 into a wide-open double-height Romanesque Great Chapel Hall (`L1` narrowest `416`) with High Altar, colonnade aisles, twin West & East side-wall grand staircases, and a `640 × 512` open central Atrium balcony on F2; upgraded `walk.html` for negative-Z Crypt physics, `zm_zvonov.gsc` (19 doors), and `blocks.map` (**1,145 brushes, 0 problems**) |

@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.7 Holy Roman Great Chapel Hall, open atrium balcony & Crypt B1 basement
+
+- **Asked for:** Move the Crypt into a basement underneath the castle, reshape the central castle into a big open Holy Roman Great Chapel Hall with sweeping staircases on both sides, and make the mobile HTML viewer much clearer to see inside the castle.
+- **Changed:** Rebuilt `tools/layout.py` around a 4-level central castle (`Crypt Basement B1 Z=-128`, `Great Chapel Hall F1 Z=64`, `Triforium Gallery F2 Z=256` with a `640 × 512` open central Atrium well looking straight down into the nave, and `Belfry Crown F3 Z=448` + `Z=960` Bell Tower spire). Removed the central core pillar from F1/F2, added a raised High Chapel Altar and 4 colonnade piers, placed twin grand staircases hugging both the West and East walls (`F1→F2→F3`), and wired two power-locked Crypt cellar staircases (`Door 12` from North Abbey Yard, `Door 13` from inside Chapel Hall F1) down to `Pack-a-Punch` in `B1`. Updated `tools/scene.py`, `tools/walk.html` (full negative-Z physics/pathfinding + hillside Crypt pit cutout), `tools/greybox.py` (**1,145 brushes, 0 problems**, 4-level stacked `info_volume`s, Atrium balustrade clips, B1 Crypt lights, skybox deepened to `Z=-256`), `usermap/scripts/zm/zm_zvonov.gsc` (19 doors), `docs/castle-map.svg`, `docs/LAYOUT.md`, and `docs/castle-3d.html` (`node --check` passed).
+- **Version:** `0.7` (source & `docs/castle-3d.html` ready; not compiled in BO3 Mod Tools yet).
+- **Left over:** Upgrade mobile HTML viewer with an Architectural Cross-Section & Castle-Only Front-Wall Cutaway, then pull & compile `Castle Zvonov 0.7` on PC.
+
 ## 31 December 2026: v0.6 grand 3-story central castle & inner/outer wall villages
 
 - **Asked for:** Replace the middle clutter with a large three-story castle with turrets and towers in the center, add wall-hugging buildings around the inside of the wall just like the outside, spawn inside the castle, and require buying doors to get outside to the power switch.
