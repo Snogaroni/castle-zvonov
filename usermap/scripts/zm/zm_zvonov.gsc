@@ -79,25 +79,24 @@ function usermap_test_zone_init()
 	level flag::set( "always_on" );
 
 	// Opening each door connects the two areas on either side of it so zombies path across.
-	zm_zonemgr::add_adjacent_zone( "start_zone", "stable_zone", "door_1_open" );
-	zm_zonemgr::add_adjacent_zone( "start_zone", "garden_zone", "door_2_open" );
-	zm_zonemgr::add_adjacent_zone( "start_zone", "ward_zone", "door_3_open" );
-	zm_zonemgr::add_adjacent_zone( "stable_zone", "forge_zone", "door_4_open" );
-	zm_zonemgr::add_adjacent_zone( "garden_zone", "chapel_zone", "door_5_open" );
-	zm_zonemgr::add_adjacent_zone( "forge_zone", "ditch_zone", "door_6_open" );
-	zm_zonemgr::add_adjacent_zone( "ditch_zone", "crypt_zone", "door_7_open" );
-	zm_zonemgr::add_adjacent_zone( "garden_zone", "ditch_zone", "door_8_open" );
-	zm_zonemgr::add_adjacent_zone( "ward_zone", "hall_zone", "door_9_open" );
-	zm_zonemgr::add_adjacent_zone( "ward_zone", "chapel_zone", "door_10_open" );
-	zm_zonemgr::add_adjacent_zone( "hall_zone", "wall_zone", "door_11_open" );
-	zm_zonemgr::add_adjacent_zone( "stable_zone", "wall_zone", "door_12_open" );
-	zm_zonemgr::add_adjacent_zone( "chapel_zone", "crypt_zone", "door_13_open" );
-	zm_zonemgr::add_adjacent_zone( "chapel_zone", "hall_zone", "door_14_open" );
-	zm_zonemgr::add_adjacent_zone( "stable_zone", "hall_zone", "door_15_open" );
-	zm_zonemgr::add_adjacent_zone( "forge_zone", "wall_zone", "door_16_open" );
-	zm_zonemgr::add_adjacent_zone( "crypt_zone", "wall_zone", "door_17_open" );
-	zm_zonemgr::add_adjacent_zone( "start_zone", "forge_zone", "door_18_open" );
-	zm_zonemgr::add_adjacent_zone( "chapel_zone", "hall_zone", "door_19_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "south_bailey", "door_1_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "east_bailey", "door_2_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "west_bailey", "door_3_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "north_bailey", "door_4_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "keep_f2_zone", "door_5_open" );
+	zm_zonemgr::add_adjacent_zone( "start_zone", "keep_f2_zone", "door_6_open" );
+	zm_zonemgr::add_adjacent_zone( "keep_f2_zone", "keep_f3_zone", "door_7_open" );
+	zm_zonemgr::add_adjacent_zone( "keep_f2_zone", "keep_f3_zone", "door_8_open" );
+	zm_zonemgr::add_adjacent_zone( "south_bailey", "east_bailey", "door_9_open" );
+	zm_zonemgr::add_adjacent_zone( "south_bailey", "forge_zone", "door_10_open" );
+	zm_zonemgr::add_adjacent_zone( "west_bailey", "forge_zone", "door_11_open" );
+	zm_zonemgr::add_adjacent_zone( "west_bailey", "crypt_zone", "door_12_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "crypt_zone", "door_13_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "east_bailey", "door_14_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "wall_zone", "door_15_open" );
+	zm_zonemgr::add_adjacent_zone( "east_bailey", "wall_zone", "door_16_open" );
+	zm_zonemgr::add_adjacent_zone( "south_bailey", "wall_zone", "door_17_open" );
+	zm_zonemgr::add_adjacent_zone( "west_bailey", "wall_zone", "door_18_open" );
 }	
 
 function custom_add_weapons()

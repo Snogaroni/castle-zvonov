@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.6 grand 3-story central castle & inner/outer wall villages
+
+- **Asked for:** Replace the middle clutter with a large three-story castle with turrets and towers in the center, add wall-hugging buildings around the inside of the wall just like the outside, spawn inside the castle, and require buying doors to get outside to the power switch.
+- **Changed:** Rebuilt `tools/layout.py` around a `1,536 × 1,152` 3-story central stone castle (`start_zone` F1 `Z=64` spawn, `keep_f2_zone` F2 `Z=256`, `keep_f3_zone` F3 `Z=448`) with 4 corner turrets (`Z=824`), 2 South Barbican towers (`Z=672`), central Bell Tower spire (`Z=960`), 4 offset interior grand staircases, 6 exterior bailey/crypt yards connected by radial arched dividers, **14 solid inner-wall buildings** inside `OVAL_IN` + **14 scenic outer-wall buildings** outside `OVAL_OUT`, Power Switch outside in `SW Forge & Mill`, and a true 3D multi-layer walkability/flood-fill checker. Upgraded `tools/scene.py`, `tools/walk.html` (Z-aware spawn, jump keys, and HUD), `tools/greybox.py` (**1,087 brushes, 0 problems**, stacked `info_volume`s for F1/F2/F3), `usermap/scripts/zm/zm_zvonov.gsc` (18 doors), `docs/castle-map.svg`, `docs/LAYOUT.md`, and `docs/castle-3d.html` (`node --check` passed).
+- **Version:** `0.6` (source & `docs/castle-3d.html` ready; not compiled in BO3 Mod Tools yet).
+- **Left over:** Inspect v0.6 in the mobile viewer or walk `docs/castle-3d.html`, pull on PC, run `sync.ps1 to-game` → `sync.ps1 build` → `sync.ps1 built-to-game`, and playtest.
+
 ## 31 December 2026: v0.5 expanded fortress, connected archways & 14 exterior buildings
 
 - **Asked for:** Make the castle feel more connected, expand the outer walls so space isn't scarce, eliminate all free-standing walls (using overhead archways above doors and between walls), and creatively scatter small buildings attached around the outside of the outer wall.

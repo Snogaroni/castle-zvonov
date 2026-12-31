@@ -6,6 +6,18 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.6: Grand 3-story central castle, spawn inside & inner/outer wall villages
+
+*31 December 2026, 12:20 PM*
+
+- **Grand 3-Story Central Castle Keep (`1,536 × 1,152`):** Cleared the old middle clutter and built a true **three-story medieval stone castle** dead-center at `(0, 64)` with 4 towering cylindrical corner turrets (`Z=824`), 2 flanking South Barbican entrance towers (`Z=672`), panoramic 2nd-floor gothic gallery windows, crenellated 3rd-floor battlements, and a soaring **Bell Tower Spire peaking at `Z=960`**.
+  - **Floor 1 — `Castle Hall (F1)` (`start_zone`, `Z=64`):** **Player spawn is now INSIDE the castle!** Includes `Quick Revive`, vaulted stone nave pillars, 4 buyable castle exit gates (`Doors 1–4`, S/E/W/N) leading outside, and 2 grand interior staircases (`Doors 5–6`) rising to Floor 2.
+  - **Floor 2 — `Royal Gallery (F2)` (`keep_f2_zone`, `Z=256`):** Timber-floored second story with `Juggernog`, Mystery Box, Royal Banquet Table, open lookout windows, and 2 offset grand staircases (`Doors 7–8`) rising to Floor 3.
+  - **Floor 3 — `Belfry Crown (F3)` (`keep_f3_zone`, `Z=448`):** Open-air rooftop battlement loop around the covered slate Belfry Pavilion & Bell Tower spire, with `Deadshot`, Mystery Box, and 360° sightlines over the entire fortress.
+- **Spawn inside → buy outside to Power:** Players start inside `Castle Hall (F1)` and buy doors out into the surrounding **Castle Bailey** yards (`South Gate Yard`, `East Stables Yard`, `West Herbary Yard`, `North Cloister Yard`) to reach the **Waterwheel Power Switch** outside in **`SW Forge & Mill`** (2 doors out from spawn), which unlocks the power-gated **`NW Crypt Vault` (`Pack-a-Punch`)**.
+- **14 Inner-Wall + 14 Outer-Wall Village Buildings (28 total):** Kept all 14 exterior buildings clinging around `OVAL_OUT` and scattered **14 matching medieval buildings inside `OVAL_IN`** (*Master's Stables Barn*, *Hayloft & Tack Shed*, *East Armory & Fletcher*, *Farrier's Shoeing Shed*, *Brewmaster's Tavern*, *Coach & Carriage House*, *Abbey Cloister Chapel*, *Monks' Scriptorium*, *Crypt Reliquary Shrine*, *Bell-Keeper's Mausoleum*, *Royal Blacksmith Foundry*, *Waterwheel Millhouse*, *Smelter & Coal Shed*, and *Garrison Guardhouse*) with solid BO3 collision and pitched roofs.
+- **Zero free-standing walls & upgraded 3D engine:** Every radial bailey divider connects flush from the central castle corners to `OVAL_IN` with overhead stone archways. Upgraded `tools/layout.py` to 3D multi-layer flood-fill checks, updated `tools/scene.py` and `tools/walk.html` (Z-aware floor jumps & zone HUD), updated `usermap/scripts/zm/zm_zvonov.gsc` (18 doors), and generated `map/prefabs/blocks.map` (**1,087 brushes, 0 problems**).
+
 ## 0.5: Expanded concentric fortress, connected archways & exterior village
 
 *31 December 2026, 11:55 AM*

@@ -181,11 +181,11 @@ function floorUnder(x, y, z, half = HALF) {
   return floor;
 }
 
-function goTo(x, y, yaw = p.yaw ?? Math.PI / 2) {
-  const fz = Math.max(0, floorAt(x, y));
+function goTo(x, y, yaw = p.yaw ?? Math.PI / 2, explicitZ = null) {
+  const fz = explicitZ !== null ? explicitZ : Math.max(0, floorAt(x, y));
   Object.assign(p, { x, y, z: fz, vx: 0, vy: 0, vz: 0, yaw, pitch: 0.04, grounded: true, eye: fz + EYE });
 }
-const toStart = () => goTo(D.start[0], D.start[1], D.start[2]);
+const toStart = () => goTo(D.start[0], D.start[1], D.start[2], D.start[3] ?? null);
 
 function slide(dx, dy) {
   const x = p.x + dx, y = p.y + dy, top = inTheWay(x, y, p.z);
@@ -302,7 +302,7 @@ function moveZombies(dt) {
   if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
     zone = 'wall_zone';
   } else {
-    const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]);
+    const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3] && (r.length < 7 || (p.z >= r[5] && p.z < r[6])));
     if (here) zone = here[4];
   }
   hurt = Math.max(0, hurt - dt * 1.6);
@@ -954,9 +954,9 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 function showText(now) {
   const door = nearDoor();
   if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
-    $('area').textContent = 'Wall Walk';
+    $('area').textContent = '360° Wall Walk';
   } else {
-    const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4]);
+    const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4] && (a.length < 7 || (p.z >= a[5] && p.z < a[6])));
     if (here) $('area').textContent = here[0];
   }
   $('spot').textContent = `X ${Math.round(p.x)}   Y ${Math.round(p.y)}   Z ${Math.round(p.z)}`;
@@ -1016,7 +1016,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') toStart();
   if (jump) {
     const idx = jump[1] === '0' ? 9 : Number(jump[1]) - 1;
-    if (D.jumps[idx]) { const [name, x, y] = D.jumps[idx]; goTo(x, y); flash(name); }
+    if (D.jumps[idx]) { const [name, x, y, z] = D.jumps[idx]; goTo(x, y, p.yaw, z ?? null); flash(name); }
   }
   if (e.code === 'Escape' && !locked) pause();
 });

@@ -1,112 +1,94 @@
-"""Draw, check, and build the layout for Castle Zvonov (zm_zvonov).
+"""Castle Zvonov (zm_zvonov) — v0.6 Grand 3-Story Central Castle + Inner & Outer Wall Villages.
 
-Run from the project folder:
-    py tools/layout.py        # check layout, draw docs/castle-map.svg and update docs/LAYOUT.md
-    py tools/layout.py 3d     # also rebuild docs/castle-3d.html via tools/scene.py + tools/walk.html
+Single source of truth for:
+  - 24-segment expanded concentric double oval outer walls (4,576 x 4,000) & 360° Wall Walk (Z 208)
+  - 3-story central stone castle keep (1,536 x 1,152, Floors Z 64 / 256 / 448) with 4 corner turrets,
+    2 flanking South Barbican towers, interior grand staircases, and Bell Tower spire (Z 960)
+  - 14 medieval buildings clinging around the INSIDE of OVAL_IN + 14 around the OUTSIDE of OVAL_OUT
+  - Spawn INSIDE the central castle (Floor 1); buy doors to get outside to the Bailey & Power Switch
+  - Zero free-standing walls: every divider connects flush from the Keep to OVAL_IN with stone archways
+  - Automated 3D multi-layer walkability, door isolation, staircase rise, and loop-width checks
 
-Castle Zvonov (v0.5) is an expanded concentric 24-segment oval stone fortress with:
-  - Expanded outer walls (+256 units on every side) for generous rooms & corridors.
-  - High connectivity: 19 doors including all 4 cardinal Wall Walk gatehouses (N/E/S/W),
-    4-way central Toll Yard hub (including direct South Gatehouse into Forge), indoor
-    Keep Nave <-> Banquet portal (Door 19), and a walkable Inner Bailey Ring behind the keep.
-  - Zero free-standing walls: every open portal & barn end is bridged overhead by stone
-    or timber archways tying all masonry continuously together.
-  - 10 roofed indoor areas + 4 cardinal gatehouses + 14 creatively scattered medieval
-    exterior buildings clinging to the outer curtain wall.
-All sizes are Black Ops III Radiant units (1 unit = 1 inch).
-X runs west to east, Y runs south to north, Z runs up. No stacked floors.
+Run:
+  py tools/layout.py        check everything and write docs/castle-map.svg + docs/LAYOUT.md
+  py tools/layout.py 3d     also rebuild the walkable 3D browser castle (docs/castle-3d.html)
 """
-import sys
-from collections import deque, namedtuple
-from math import atan2, cos, degrees, hypot, pi, radians, sin
+from collections import deque
+from math import atan2, cos, degrees, hypot, pi, sin
 from pathlib import Path
+from typing import NamedTuple
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 SVG_FILE = ROOT / "docs" / "castle-map.svg"
 DOC_FILE = ROOT / "docs" / "LAYOUT.md"
 WALK_FILE = ROOT / "docs" / "castle-3d.html"
-WALK_TEMPLATE = ROOT / "tools" / "walk.html"
+WALK_TEMPLATE = Path(__file__).resolve().parent / "walk.html"
 
-Zone = namedtuple("Zone", "key name colour z ground")
-Door = namedtuple("Door", "n a b cost z x1 y1 x2 y2")
-Stair = namedtuple("Stair", "name zone door_n x1 y1 x2 y2 dir z_from z_to steps")
-PolyWall = namedtuple("PolyWall", "name poly z1 z2 kind", defaults=("wall",))
-FloorSlab = namedtuple("FloorSlab", "poly z zone is_stair")
-Box = namedtuple("Box", "name zone x1 y1 x2 y2 z1 z2 kind", defaults=("prop",))
-Spot = namedtuple("Spot", "name zone x y z how where", defaults=("ground", ""))
-Item = namedtuple("Item", "name kind zone x y z yaw where")
-Route = namedtuple("Route", "key name zone closed points")
-OuterBuilding = namedtuple(
-    "OuterBuilding",
-    "name seg offset width depth h_wall roof_style roof_h wall_mat roof_mat chimney glow",
-    defaults=(False, False),
-)
+# Scale: 1 unit = 1 inch (Black Ops III Radiant units)
+DOORWAY = 192
+STEP_UP = 18
+PINCH = 112
+STEP = 16
+GX, GY, GW, GH = -2560, -2240, 320, 296  # X=-2560..2560, Y=-2240..2496
 
-# --- Constants & 4 Expanded Concentric 24-Segment Oval Rings (+256 wider) -------------------
+# --- Concentric Double 24-Segment Oval Perimeter (Half-Step Rotated, Snapped Cardinals) -----
 
-STEP_UP = 18        # max step rise players and zombies climb smoothly
-WALL_T = 64         # masonry wall thickness
-DOORWAY = 160       # minimum doorway width
-PINCH = 96          # minimum clear width along any training loop
-
-# Half-step rotated (k + 0.5) / 24 so N, S, E, W segments are 100% axis-aligned
 OVAL_CX, OVAL_CY = 0, 64
+N_OVAL = 24
 RX_IN, RY_IN = 2016, 1728
 RX_MID_IN, RY_MID_IN = 2080, 1792
 RX_MID_OUT, RY_MID_OUT = 2240, 1952
 RX_OUT, RY_OUT = 2304, 2016
-N_OVAL = 24
 
 
-def _oval_ring(rx, ry):
-    return [
-        (round(OVAL_CX + rx * cos(2 * pi * (k + 0.5) / N_OVAL)),
-         round(OVAL_CY + ry * sin(2 * pi * (k + 0.5) / N_OVAL)))
-        for k in range(N_OVAL)
-    ]
+def _oval_ring(rx, ry, card_x, card_yn, card_ys):
+    pts = []
+    for k in range(N_OVAL):
+        a = 2 * pi * (k + 0.5) / N_OVAL
+        x = round(OVAL_CX + rx * cos(a))
+        y = round(OVAL_CY + ry * sin(a))
+        pts.append((x, y))
+    # Snap cardinal pairs so N/E/S/W Wall Walk gatehouses meet exact vertical/horizontal faces
+    pts[5] = (pts[5][0], card_yn)
+    pts[6] = (pts[6][0], card_yn)
+    pts[17] = (pts[17][0], card_ys)
+    pts[18] = (pts[18][0], card_ys)
+    pts[0] = (card_x, pts[0][1])
+    pts[23] = (card_x, pts[23][1])
+    pts[11] = (-card_x, pts[11][1])
+    pts[12] = (-card_x, pts[12][1])
+    return pts
 
 
-def _make_rings():
-    r_in = _oval_ring(RX_IN, RY_IN)
-    r_mi = _oval_ring(RX_MID_IN, RY_MID_IN)
-    r_mo = _oval_ring(RX_MID_OUT, RY_MID_OUT)
-    r_out = _oval_ring(RX_OUT, RY_OUT)
-    # Snap cardinal segment edges cleanly to the 16-unit grid
-    for ring, ex, ny, sy in (
-        (r_in, 2000, 1776, -1648),
-        (r_mi, 2064, 1840, -1712),
-        (r_mo, 2224, 2000, -1872),
-        (r_out, 2288, 2064, -1936),
-    ):
-        for idx in (23, 0):
-            ring[idx] = (ex, ring[idx][1])
-        for idx in (11, 12):
-            ring[idx] = (-ex, ring[idx][1])
-        for idx in (5, 6):
-            ring[idx] = (ring[idx][0], ny)
-        for idx in (17, 18):
-            ring[idx] = (ring[idx][0], sy)
-    return r_in, r_mi, r_mo, r_out
+OVAL_IN = _oval_ring(RX_IN, RY_IN, 2000, 1776, -1648)
+OVAL_MID_IN = _oval_ring(RX_MID_IN, RY_MID_IN, 2064, 1840, -1712)
+OVAL_MID_OUT = _oval_ring(RX_MID_OUT, RY_MID_OUT, 2224, 2000, -1872)
+OVAL_OUT = _oval_ring(RX_OUT, RY_OUT, 2288, 2064, -1936)
+OVAL_POLY = OVAL_MID_OUT  # outer walkable boundary (360° Wall Walk outer parapet)
+
+# Central 3-story castle footprint (centered at (0, 64))
+KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
+KEEP_Y1, KEEP_Y2 = -512, 640       # 1,152 deep
+KEEP_W = 32                        # exterior stone keep wall thickness
+KEEP_IX1, KEEP_IX2 = KEEP_X1 + KEEP_W, KEEP_X2 - KEEP_W  # -736..736 (1,472 clear)
+KEEP_IY1, KEEP_IY2 = KEEP_Y1 + KEEP_W, KEEP_Y2 - KEEP_W  # -480..608 (1,088 clear)
 
 
-OVAL_IN, OVAL_MID_IN, OVAL_MID_OUT, OVAL_OUT = _make_rings()
-
-# Grid for verification and zombie pathfinding (covers expanded outer oval)
-STEP = 16
-GX, GY = -2560, -2240
-GW, GH = 320, 296   # covers X: -2560..2560, Y: -2240..2496
-
-
-# --- Polygon Helpers ------------------------------------------------------------------------
+# --- 2D Convex Polygon Helpers --------------------------------------------------------------
 
 def rect_poly(x1, y1, x2, y2):
     return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
 
 
 def poly_area(poly):
-    if len(poly) < 3:
-        return 0.0
-    return 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))
+    s = 0.0
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        s += x1 * y2 - x2 * y1
+    return 0.5 * s
 
 
 def poly_bbox(poly):
@@ -115,265 +97,496 @@ def poly_bbox(poly):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def point_in_poly(x, y, poly):
-    """Return True if (x, y) lies inside or on the boundary of CCW convex polygon poly."""
+def clip_poly_halfplane(poly, a, b, c):
+    """Clip polygon to a*x + b*y + c >= 0 (Sutherland-Hodgman)."""
+    if not poly:
+        return []
+    out = []
     n = len(poly)
     for i in range(n):
-        ax, ay = poly[i]
-        bx, by = poly[(i + 1) % n]
-        if (bx - ax) * (y - ay) - (by - ay) * (x - ax) < -1e-6:
+        p1 = poly[i]
+        p2 = poly[(i + 1) % n]
+        d1 = a * p1[0] + b * p1[1] + c
+        d2 = a * p2[0] + b * p2[1] + c
+        in1, in2 = d1 >= -1e-6, d2 >= -1e-6
+        if in1 and in2:
+            out.append(p2)
+        elif in1 and not in2:
+            t = d1 / (d1 - d2)
+            out.append((round(p1[0] + t * (p2[0] - p1[0]), 2), round(p1[1] + t * (p2[1] - p1[1]), 2)))
+        elif not in1 and in2:
+            t = d1 / (d1 - d2)
+            out.append((round(p1[0] + t * (p2[0] - p1[0]), 2), round(p1[1] + t * (p2[1] - p1[1]), 2)))
+            out.append(p2)
+    cleaned = []
+    for p in out:
+        if not cleaned or hypot(p[0] - cleaned[-1][0], p[1] - cleaned[-1][1]) > 0.25:
+            cleaned.append(p)
+    if len(cleaned) >= 2 and hypot(cleaned[0][0] - cleaned[-1][0], cleaned[0][1] - cleaned[-1][1]) <= 0.25:
+        cleaned.pop()
+    return cleaned if len(cleaned) >= 3 and abs(poly_area(cleaned)) > 4.0 else []
+
+
+def clip_poly_by_convex(poly, clipper):
+    out = list(poly)
+    n = len(clipper)
+    for i in range(n):
+        x1, y1 = clipper[i]
+        x2, y2 = clipper[(i + 1) % n]
+        a = -(y2 - y1)
+        b = x2 - x1
+        c = -(a * x1 + b * y1)
+        out = clip_poly_halfplane(out, a, b, c)
+        if not out:
+            return []
+    return out
+
+
+def clip_rect_to_oval(x1, y1, x2, y2, ring=OVAL_IN):
+    return clip_poly_by_convex(rect_poly(x1, y1, x2, y2), ring)
+
+
+def point_in_poly(x, y, poly):
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) < -1e-4:
             return False
     return True
 
 
-def _clean_poly(poly, eps=0.5):
-    out = []
-    for p in poly:
-        q = (round(p[0], 1), round(p[1], 1))
-        if not out or hypot(q[0] - out[-1][0], q[1] - out[-1][1]) > eps:
-            out.append(q)
-    if len(out) > 1 and hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= eps:
-        out.pop()
-    return out
+# --- Data Types -----------------------------------------------------------------------------
+
+class Zone(NamedTuple):
+    key: str
+    name: str
+    z: int
+    z_min: int
+    z_max: int
+    colour: str
+    note: str
 
 
-def clip_poly(subject, clip_ccw):
-    """Sutherland-Hodgman clipper: clip polygon `subject` against CCW convex polygon `clip_ccw`."""
-    output = list(subject)
-    n = len(clip_ccw)
-    for i in range(n):
-        if not output:
-            return []
-        ax, ay = clip_ccw[i]
-        bx, by = clip_ccw[(i + 1) % n]
-        ex, ey = bx - ax, by - ay
-
-        def side(pt):
-            return ex * (pt[1] - ay) - ey * (pt[0] - ax)
-
-        inp = output
-        output = []
-        s = inp[-1]
-        sd_s = side(s)
-        for e in inp:
-            sd_e = side(e)
-            if sd_e >= -1e-6:
-                if sd_s < -1e-6:
-                    t = sd_s / (sd_s - sd_e)
-                    output.append((s[0] + t * (e[0] - s[0]), s[1] + t * (e[1] - s[1])))
-                output.append(e)
-            elif sd_s >= -1e-6:
-                t = sd_s / (sd_s - sd_e)
-                output.append((s[0] + t * (e[0] - s[0]), s[1] + t * (e[1] - s[1])))
-            s, sd_s = e, sd_e
-    return _clean_poly(output)
+class FloorSlab(NamedTuple):
+    name: str
+    zone: str
+    poly: list
+    z: int
+    z_bot: int = -32
+    is_stair: bool = False
 
 
-def subtract_rects(rects, cutouts):
-    current = list(rects)
-    for cx1, cy1, cx2, cy2 in cutouts:
-        nxt = []
-        for x1, y1, x2, y2 in current:
-            if cx2 <= x1 or cx1 >= x2 or cy2 <= y1 or cy1 >= y2:
-                nxt.append((x1, y1, x2, y2))
-                continue
-            if y1 < cy1:
-                nxt.append((x1, y1, x2, cy1))
-            if cy2 < y2:
-                nxt.append((x1, cy2, x2, y2))
-            ly1, ly2 = max(y1, cy1), min(y2, cy2)
-            if x1 < cx1:
-                nxt.append((x1, ly1, cx1, ly2))
-            if cx2 < x2:
-                nxt.append((cx2, ly1, x2, ly2))
-        current = nxt
-    return current
+class PolyWall(NamedTuple):
+    name: str
+    poly: list
+    z1: int
+    z2: int
+    kind: str = "wall"  # wall | parapet | rail | arch | keep | keep_parapet
 
 
-# --- 10 Zones (expanded concentric oval; wall_zone is full 360-deg annulus) -----------------
+class Door(NamedTuple):
+    n: int
+    a: str
+    b: str
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    z: int
+    cost: int
+    label: str
+
+
+class Stair(NamedTuple):
+    name: str
+    zone: str
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    z_from: int
+    z_to: int
+    steps: int
+    dir: str  # N | S | E | W (direction climbing from z_from -> z_to)
+    solid_base: bool = True  # False for open-underside interior castle stairs
+
+
+class Box(NamedTuple):
+    name: str
+    zone: str
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+    z1: int
+    z2: int
+    kind: str
+
+
+class CastleTurret(NamedTuple):
+    name: str
+    x: int
+    y: int
+    z1: int
+    z2: int
+    r: int
+    roof_h: int
+    kind: str = "corner"  # corner | gatehouse
+
+
+class WallBuilding(NamedTuple):
+    name: str
+    seg: int          # oval segment index (0..23)
+    offset: float     # tangent offset along segment (-0.25..0.25)
+    width: int        # width along wall tangent
+    depth: int        # projection depth off wall
+    h_wall: int       # eave height above local ground Z
+    roof_style: str   # lean | gable | hip
+    roof_h: int       # roof ridge height above h_wall
+    wall_mat: str     # stone | moss_stone | dark_stone | plaster | wood
+    roof_mat: str     # slate | dark_slate | shingle
+    chimney: bool
+    glow: bool
+    side: str         # "out" (around OVAL_OUT) | "in" (inside OVAL_IN)
+    zone: str = "wall_zone"
+    base_z: int = 0
+
+
+class Item(NamedTuple):
+    name: str
+    kind: str  # perk | box | pap | power | part
+    zone: str
+    x: int
+    y: int
+    z: int
+    yaw: int
+    where: str
+
+
+class Spot(NamedTuple):
+    name: str
+    zone: str
+    x: int
+    y: int
+    z: int
+    kind: str = "spawn"
+    note: str = ""
+
+
+class Route(NamedTuple):
+    key: str
+    name: str
+    zone: str
+    closed: bool
+    z: int
+    points: list
+
+
+# --- 10 Zones (3 Stacked Central Castle Floors + 5 Bailey Yards + Crypt + 360° Wall Walk) ---
 
 ZONES = [
-    Zone("start_zone", "Toll Yard", "#e8dcc2", 64, [
-        (-576, -512, 576, 192),
-    ]),
-    Zone("stable_zone", "Stables", "#cfc1a3", 64, [
-        (640, -1648, 2000, 192),
-    ]),
-    Zone("garden_zone", "Herb Garden", "#b5c79e", 64, [
-        (-1280, -512, -640, 192),
-    ]),
-    Zone("forge_zone", "Forge", "#c7b29e", 32, [
-        (-576, -1648, 576, -576),
-    ]),
-    Zone("ditch_zone", "Dry Ditch", "#b3afa2", 0, [
-        (-1280, -1648, -640, -576),
-    ]),
-    Zone("ward_zone", "Upper Ward", "#ded8c8", 128, [
-        (-576, 256, 576, 928),
-    ]),
-    Zone("hall_zone", "Great Hall", "#c9b5aa", 128, [
-        (640, 256, 2000, 1776),
-        (-192, 992, 640, 1776),
-    ]),
-    Zone("wall_zone", "Wall Walk", "#c2c7cc", 208, []),  # 24-segment concentric annulus
-    Zone("chapel_zone", "Chapel", "#c2bdd1", 128, [
-        (-1280, 256, -640, 1776),
-        (-640, 992, -256, 1776),
-    ]),
-    Zone("crypt_zone", "Crypt", "#999ea6", 0, [
-        (-2000, -960, -1344, 1088),
-    ]),
+    Zone("start_zone",   "Castle Hall (F1)",     64,    0, 248, "#e6d8be", "Spawn inside 3-story castle · Quick Revive · 4 exit gates + 2 grand stairs"),
+    Zone("keep_f2_zone", "Royal Gallery (F2)",  256,  248, 440, "#d4c0b0", "2nd story of central castle · Juggernog · Banquet gallery & panoramic windows"),
+    Zone("keep_f3_zone", "Belfry Crown (F3)",   448,  440, 768, "#c7ccd6", "3rd story castle battlements & 4 corner turrets · Deadshot · Bell Tower spire (Z 960)"),
+    Zone("south_bailey", "South Gate Yard",      64,  -16, 512, "#dcd4c0", "Main courtyard outside Castle South Portcullis · Guardhouse & S Wall Walk gate"),
+    Zone("east_bailey",  "East Stables Yard",    64,  -16, 512, "#cfc0a2", "Inner-wall Stables, Brewery & Armory village · Mule Kick · E Wall Walk gate"),
+    Zone("west_bailey",  "West Herbary Yard",    64,  -16, 512, "#b5c79e", "Herb Garden, Stone Well & Apothecary cottages · Speed Cola · W Wall Walk gate"),
+    Zone("forge_zone",   "SW Forge & Mill",      32,  -16, 512, "#c7b29e", "Outside SW Blacksmith Foundry & Waterwheel POWER SWITCH · Double Tap"),
+    Zone("north_bailey", "North Cloister Yard",  64,  -16, 512, "#c6c0d4", "Abbey Cloister, Scriptorium & North Garden · N Wall Walk gate"),
+    Zone("crypt_zone",   "NW Crypt Vault",        0,  -16, 512, "#979ca6", "Power-locked NW Crypt & Mausoleum · Pack-a-Punch"),
+    Zone("wall_zone",    "360° Wall Walk",      208,  192, 512, "#bec4cc", "Full 360° elevated walkway between inner & outer oval walls · Stamin-Up"),
 ]
 ZONE_BY_KEY = {z.key: z for z in ZONES}
 
-# --- 19 Doors (all 192 wide, cost 0 = opens with power) ------------------------------------
+
+# --- 18 Doors (16 Buyable + 2 Power-Locked Crypt Gates, all 192 wide) -----------------------
 
 DOORS = [
-    Door(1, "start_zone", "stable_zone", 750, 64, 576, -256, 640, -64),
-    Door(2, "start_zone", "garden_zone", 750, 64, -640, -256, -576, -64),
-    Door(3, "start_zone", "ward_zone", 1250, 64, -96, 192, 96, 256),
-    Door(4, "stable_zone", "forge_zone", 1000, 64, 576, -1088, 640, -896),
-    Door(5, "garden_zone", "chapel_zone", 1000, 64, -1056, 192, -864, 256),
-    Door(6, "forge_zone", "ditch_zone", 1000, 32, -640, -1088, -576, -896),
-    Door(7, "ditch_zone", "crypt_zone", 0, 0, -1344, -768, -1280, -576),
-    Door(8, "garden_zone", "ditch_zone", 1000, 64, -1056, -576, -864, -512),
-    Door(9, "ward_zone", "hall_zone", 1000, 128, 576, 640, 640, 832),
-    Door(10, "ward_zone", "chapel_zone", 1000, 128, -640, 640, -576, 832),
-    Door(11, "hall_zone", "wall_zone", 1000, 208, -96, 1776, 96, 1840),       # North Wall Walk Gate
-    Door(12, "stable_zone", "wall_zone", 1000, 208, 2000, -32, 2064, 160),   # East Wall Walk Gate
-    Door(13, "chapel_zone", "crypt_zone", 0, 128, -1344, 384, -1280, 576),
-    Door(14, "chapel_zone", "hall_zone", 1000, 128, -256, 1440, -192, 1632), # Back-Side Inner Ring
-    Door(15, "stable_zone", "hall_zone", 1000, 64, 1344, 192, 1536, 256),    # East Inner Ring
-    Door(16, "forge_zone", "wall_zone", 1000, 208, -96, -1712, 96, -1648),   # South Wall Walk Gate
-    Door(17, "crypt_zone", "wall_zone", 0, 208, -2064, -32, -2000, 160),     # West Wall Walk Gate (Power)
-    Door(18, "start_zone", "forge_zone", 1000, 64, -96, -576, 96, -512),     # South Gatehouse Toll <-> Forge
-    Door(19, "chapel_zone", "hall_zone", 750, 128, -256, 1024, -192, 1216),  # Indoor Keep Nave <-> Banquet
-]
+    # 4 Castle Ground-Floor Exit Doors (buy your way OUTSIDE the castle!)
+    Door(1,  "start_zone",   "south_bailey",   -96,  -512,    96,  -480,  64,  750, "South Castle Portcullis"),
+    Door(2,  "start_zone",   "east_bailey",    736,   -32,   768,   160,  64,  750, "East Castle Postern"),
+    Door(3,  "start_zone",   "west_bailey",   -768,   -32,  -736,   160,  64,  750, "West Castle Archway"),
+    Door(4,  "start_zone",   "north_bailey",   -96,   608,    96,   640,  64, 1000, "North Cloister Gate"),
 
-# --- 12 Staircases (every step 16 rise <= STEP_UP=18, 32 tread) ----------------------------
+    # 4 Interior Castle Grand Staircase Doors (F1 -> F2 -> F3)
+    Door(5,  "start_zone",   "keep_f2_zone",  -672,  -352,  -480,  -288,  64, 1000, "West Grand Stair (F1→F2)"),
+    Door(6,  "start_zone",   "keep_f2_zone",   480,  -352,   672,  -288,  64, 1000, "East Grand Stair (F1→F2)"),
+    Door(7,  "keep_f2_zone", "keep_f3_zone",  -672,   192,  -480,   256, 256, 1250, "NW Belfry Stair (F2→F3)"),
+    Door(8,  "keep_f2_zone", "keep_f3_zone",   480,   192,   672,   256, 256, 1250, "NE Belfry Stair (F2→F3)"),
+
+    # 6 Bailey Ring Archway Doors (connecting all exterior yards around the central castle)
+    Door(9,  "south_bailey", "east_bailey",    768, -1120,   832,  -928,  64, 1000, "SE Bailey Arch"),
+    Door(10, "south_bailey", "forge_zone",    -832, -1120,  -768,  -928,  64, 1000, "SW Forge Arch (to Power)"),
+    Door(11, "west_bailey",  "forge_zone",   -1376,  -576, -1184,  -512,  64, 1000, "West Mill Arch (to Power)"),
+    Door(12, "west_bailey",  "crypt_zone",   -1376,   640, -1184,   704,  64,    0, "West Crypt Power Gate"),
+    Door(13, "north_bailey", "crypt_zone",    -832,  1024,  -768,  1216,  64,    0, "North Crypt Power Gate"),
+    Door(14, "north_bailey", "east_bailey",    768,  1024,   832,  1216,  64, 1000, "NE Cloister Arch"),
+
+    # 4 Cardinal Wall Walk Gatehouse Doors (N/E/S/W up to Z 208 360° Wall Walk)
+    Door(15, "north_bailey", "wall_zone",      -96,  1776,    96,  1840, 208, 1000, "North Wall Walk Gate"),
+    Door(16, "east_bailey",  "wall_zone",     2000,   -32,  2064,   160, 208, 1000, "East Wall Walk Gate"),
+    Door(17, "south_bailey", "wall_zone",      -96, -1712,    96, -1648, 208, 1000, "South Wall Walk Gate"),
+    Door(18, "west_bailey",  "wall_zone",    -2064,   -32, -2000,   160, 208, 1000, "West Wall Walk Gate"),
+]
+DOOR_BY_NUM = {d.n: d for d in DOORS}
+
+
+# --- 12 Smooth Staircases (all step rise <= 16u) --------------------------------------------
 
 STAIRS = [
-    Stair("Door 3 steps", "ward_zone", 3, -96, 256, 96, 352, "N", 64, 128, 3),
-    Stair("Door 4 steps", "forge_zone", 4, 544, -1088, 576, -896, "W", 64, 32, 1),
-    Stair("Door 5 steps", "chapel_zone", 5, -1056, 256, -864, 352, "N", 64, 128, 3),
-    Stair("Door 6 steps", "ditch_zone", 6, -672, -1088, -640, -896, "W", 32, 0, 1),
-    Stair("Door 8 steps", "ditch_zone", 8, -1056, -672, -864, -576, "S", 64, 0, 3),
-    Stair("Door 11 steps", "hall_zone", 11, -96, 1648, 96, 1776, "N", 128, 208, 4),
-    Stair("Door 12 steps", "stable_zone", 12, 1744, -32, 2000, 160, "E", 64, 208, 8),
-    Stair("Door 13 steps", "crypt_zone", 13, -1568, 384, -1344, 576, "W", 128, 0, 7),
-    Stair("Door 15 steps", "hall_zone", 15, 1344, 256, 1536, 352, "N", 64, 128, 3),
-    Stair("Door 16 steps", "forge_zone", 16, -96, -1648, 96, -1328, "S", 32, 208, 10),
-    Stair("Door 17 steps", "crypt_zone", 17, -2000, -32, -1616, 160, "W", 0, 208, 12),
-    Stair("Door 18 steps", "forge_zone", 18, -96, -608, 96, -576, "S", 64, 32, 1),
+    # 4 Interior Castle Grand Staircases (climb 192u over 288u run = 11 steps x 16u rise!)
+    Stair("Castle F1→F2 West",  "keep_f2_zone", -672,  -288,  -480,     0,  64, 256, 11, "N", solid_base=False),
+    Stair("Castle F1→F2 East",  "keep_f2_zone",  480,  -288,   672,     0,  64, 256, 11, "N", solid_base=False),
+    Stair("Castle F2→F3 NW",    "keep_f3_zone", -672,   256,  -480,   544, 256, 448, 11, "N", solid_base=False),
+    Stair("Castle F2→F3 NE",    "keep_f3_zone",  480,   256,   672,   544, 256, 448, 11, "N", solid_base=False),
+
+    # 4 Bailey Elevation Steps (Forge Z 32, Crypt Z 0)
+    Stair("Door 10 Forge steps", "forge_zone",  -864, -1120,  -832,  -928,  64,  32,  1, "W", solid_base=True),
+    Stair("Door 11 Mill steps",  "forge_zone", -1376,  -608, -1184,  -576,  64,  32,  1, "S", solid_base=True),
+    Stair("Door 12 Crypt steps", "crypt_zone", -1376,   704, -1184,   800,  64,   0,  3, "N", solid_base=True),
+    Stair("Door 13 Crypt steps", "crypt_zone",  -928,  1024,  -832,  1216,  64,   0,  3, "W", solid_base=True),
+
+    # 4 Cardinal Wall Walk Ascents (Z 64 -> Z 208 = 144u rise = 8 steps x 16u over 256u!)
+    Stair("North Wall Walk stairs", "north_bailey",   -96,  1520,    96,  1776,  64, 208, 8, "N", solid_base=True),
+    Stair("East Wall Walk stairs",  "east_bailey",   1744,   -32,  2000,   160,  64, 208, 8, "E", solid_base=True),
+    Stair("South Wall Walk stairs", "south_bailey",   -96, -1648,    96, -1392,  64, 208, 8, "S", solid_base=True),
+    Stair("West Wall Walk stairs",  "west_bailey",  -2000,   -32, -1744,   160,  64, 208, 8, "W", solid_base=True),
 ]
 
 
-def stair_steps(st):
-    out = []
-    n = st.steps
-    for i in range(n):
-        t = (i + 1) / (n + 1)
-        z = round(st.z_from + (st.z_to - st.z_from) * t)
-        if st.dir == "N":
-            d = (st.y2 - st.y1) / n
-            out.append((st.x1, st.y1 + i * d, st.x2, st.y1 + (i + 1) * d, z))
-        elif st.dir == "S":
-            d = (st.y2 - st.y1) / n
-            out.append((st.x1, st.y2 - (i + 1) * d, st.x2, st.y2 - i * d, z))
-        elif st.dir == "E":
-            d = (st.x2 - st.x1) / n
-            out.append((st.x1 + i * d, st.y1, st.x1 + (i + 1) * d, st.y2, z))
-        elif st.dir == "W":
-            d = (st.x2 - st.x1) / n
-            out.append((st.x2 - (i + 1) * d, st.y1, st.x2 - i * d, st.y2, z))
-    return out
+# --- 6 Central Castle Turrets (4 Corner Towers + 2 South Gatehouse Flanking Towers) ---------
+
+CASTLE_TURRETS = [
+    CastleTurret("Keep SW Corner Turret", -768, -512, -32, 656, 108, 168, "corner"),
+    CastleTurret("Keep SE Corner Turret",  768, -512, -32, 656, 108, 168, "corner"),
+    CastleTurret("Keep NW Corner Turret", -768,  640, -32, 656, 108, 168, "corner"),
+    CastleTurret("Keep NE Corner Turret",  768,  640, -32, 656, 108, 168, "corner"),
+    CastleTurret("South Barbican Tower W", -176, -512, -32, 544, 60, 128, "gatehouse"),
+    CastleTurret("South Barbican Tower E",  176, -512, -32, 544, 60, 128, "gatehouse"),
+]
 
 
-def _wall_walk_polys():
-    polys = []
+# --- 14 Exterior + 14 Interior Medieval Wall-Hugging Buildings ------------------------------
+
+OUTER_BUILDINGS = [
+    WallBuilding("Cooper's Barrel Shed",    0,  0.04, 192, 132, 160, "lean",  58, "wood",       "shingle",    False, True,  "out"),
+    WallBuilding("Lord's Granary",          2,  0.00, 232, 172, 224, "gable", 86, "plaster",    "slate",      False, True,  "out"),
+    WallBuilding("North Barbican Watch",    5,  0.00, 260, 188, 240, "gable", 92, "stone",      "slate",      False, True,  "out"),
+    WallBuilding("Pilgrim's Shrine",        6,  0.06, 152, 140, 184, "hip",   84, "stone",      "slate",      False, True,  "out"),
+    WallBuilding("Gravedigger's Cottage",   8, -0.05, 196, 152, 176, "gable", 76, "plaster",    "shingle",    True,  True,  "out"),
+    WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "dark_stone", "dark_slate", False, False, "out"),
+    WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "stone",      "slate",      True,  True,  "out"),
+    WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "gable", 88, "plaster",    "slate",      True,  True,  "out"),
+    WallBuilding("Tanner's Smokehouse",    14, -0.10, 180, 132, 168, "lean",  56, "wood",       "shingle",    True,  False, "out"),
+    WallBuilding("Miller's Sluice House",  16,  0.05, 204, 148, 184, "lean",  64, "moss_stone", "slate",      False, True,  "out"),
+    WallBuilding("King's Toll Barbican",   17,  0.00, 272, 196, 252, "gable", 98, "stone",      "slate",      False, True,  "out"),
+    WallBuilding("Charcoal Burner's Shed", 18, -0.12, 168, 120, 148, "lean",  52, "wood",       "shingle",    True,  False, "out"),
+    WallBuilding("Wheelwright's Workshop", 20,  0.10, 216, 156, 192, "gable", 78, "plaster",    "shingle",    True,  True,  "out"),
+    WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "hip",   96, "plaster",    "slate",      False, True,  "out"),
+]
+
+INNER_BUILDINGS = [
+    # East Stables Yard (Z=64) — 6 inner-wall medieval buildings along East OVAL_IN
+    WallBuilding("Master's Stables Barn",   0,  0.00, 224, 152, 192, "gable", 80, "wood",       "shingle",    False, True,  "in", "east_bailey",  64),
+    WallBuilding("Hayloft & Tack Shed",     1,  0.00, 212, 144, 176, "lean",  56, "wood",       "shingle",    False, False, "in", "east_bailey",  64),
+    WallBuilding("East Armory & Fletcher",  2,  0.00, 228, 148, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Farrier's Shoeing Shed", 20,  0.00, 204, 136, 168, "lean",  54, "wood",       "shingle",    True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Brewmaster's Tavern",    21,  0.00, 228, 148, 208, "gable", 84, "plaster",    "slate",      True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "plaster",    "shingle",    False, True,  "in", "east_bailey",  64),
+
+    # North Cloister Yard (Z=64) — 2 abbey buildings flanking North Gate
+    WallBuilding("Abbey Cloister Chapel",   4,  0.14, 216, 148, 224, "gable", 88, "stone",      "slate",      False, True,  "in", "north_bailey", 64),
+    WallBuilding("Monks' Scriptorium",      6, -0.14, 212, 144, 200, "gable", 78, "plaster",    "slate",      True,  True,  "in", "north_bailey", 64),
+
+    # NW Crypt Vault (Z=0) — 2 dark granite crypt shrines hugging NW OVAL_IN
+    WallBuilding("Crypt Reliquary Shrine",  8,  0.00, 220, 148, 204, "gable", 80, "dark_stone", "dark_slate", False, False, "in", "crypt_zone",    0),
+    WallBuilding("Bell-Keeper's Mausoleum", 9, -0.04, 208, 140, 188, "lean",  62, "dark_stone", "dark_slate", False, False, "in", "crypt_zone",    0),
+
+    # SW Forge & Waterwheel (Z=32, POWER ZONE) — 3 smithy & mill buildings
+    WallBuilding("Royal Blacksmith Foundry", 13, 0.00, 232, 156, 212, "gable", 84, "stone",     "slate",      True,  True,  "in", "forge_zone",   32),
+    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 148, 196, "lean",  64, "moss_stone", "slate",      False, True,  "in", "forge_zone",   32),
+    WallBuilding("Smelter & Coal Shed",     15, -0.08, 192, 132, 160, "lean",  52, "wood",       "shingle",    True,  False, "in", "forge_zone",   32),
+
+    # South Gate Yard (Z=64) — Garrison Guardhouse east of South Gate
+    WallBuilding("Garrison Guardhouse",     18, -0.14, 212, 144, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "south_bailey", 64),
+]
+
+ALL_WALL_BUILDINGS = OUTER_BUILDINGS + INNER_BUILDINGS
+
+
+def building_geom(b):
+    """Return CCW base polygon, corners bl/br/fr/fl, mid, tangent t, projection normal n, and yaw."""
+    ring = OVAL_OUT if b.side == "out" else OVAL_IN
+    k = b.seg % N_OVAL
+    a = ring[k]
+    c = ring[(k + 1) % N_OVAL]
+    dx, dy = c[0] - a[0], c[1] - a[1]
+    seg_len = hypot(dx, dy)
+    tx, ty = dx / seg_len, dy / seg_len
+    # CCW polygon -> outward normal is (ty, -tx); inward normal is (-ty, tx)
+    if b.side == "out":
+        nx, ny = ty, -tx
+        d0, d1 = -4.0, float(b.depth)
+    else:
+        nx, ny = -ty, tx
+        # Start 2u inside OVAL_IN so inner building brushes never overlap OVAL_IN in BO3 SAT checks
+        d0, d1 = 2.0, float(b.depth)
+    cx = (a[0] + c[0]) * 0.5 + tx * (b.offset * seg_len)
+    cy = (a[1] + c[1]) * 0.5 + ty * (b.offset * seg_len)
+    hw = b.width * 0.5
+    bl = (round(cx - tx * hw + nx * d0, 1), round(cy - ty * hw + ny * d0, 1))
+    br = (round(cx + tx * hw + nx * d0, 1), round(cy + ty * hw + ny * d0, 1))
+    fr = (round(cx + tx * hw + nx * d1, 1), round(cy + ty * hw + ny * d1, 1))
+    fl = (round(cx - tx * hw + nx * d1, 1), round(cy - ty * hw + ny * d1, 1))
+    poly = [bl, br, fr, fl]
+    if poly_area(poly) < 0:
+        poly.reverse()
+    mid = (round(cx + nx * ((d0 + d1) * 0.5), 1), round(cy + ny * ((d0 + d1) * 0.5), 1))
+    yaw = round(degrees(atan2(ny, nx)), 1)
+    return {"poly": poly, "bl": bl, "br": br, "fr": fr, "fl": fl, "mid": mid, "t": (tx, ty), "n": (nx, ny), "yaw": yaw}
+
+
+# Back-compat alias for older callers
+outer_building_geom = building_geom
+
+
+# --- Floor Slabs (3 Stacked Central Castle Floors + 6 Bailey Quadrants + 360° Wall Walk) ----
+
+def _build_floors():
+    slabs = []
+    zpolys = {z.key: [] for z in ZONES}
+
+    def add_rect(name, zkey, x1, y1, x2, y2, z, z_bot=-32, clip_ring=None):
+        p = clip_rect_to_oval(x1, y1, x2, y2, clip_ring) if clip_ring else rect_poly(x1, y1, x2, y2)
+        if p:
+            slabs.append(FloorSlab(name, zkey, p, z, z_bot))
+            zpolys[zkey].append(p)
+
+    # 1. Central 3-Story Castle — Floor 1 (start_zone, Z=64, solid foundation -32..64)
+    # Cut out the two F1->F2 solid stone staircase footprints (-672..-480 & 480..672, Y=-288..0)
+    add_rect("Castle F1 South Strip",  "start_zone", KEEP_X1, KEEP_Y1, KEEP_X2,   -288, 64, -32)
+    add_rect("Castle F1 North Wing",   "start_zone", KEEP_X1,       0, KEEP_X2, KEEP_Y2, 64, -32)
+    add_rect("Castle F1 Mid-West Rim", "start_zone", KEEP_X1,    -288,    -672,      0, 64, -32)
+    add_rect("Castle F1 Center Hall",  "start_zone",    -480,    -288,     480,      0, 64, -32)
+    add_rect("Castle F1 Mid-East Rim", "start_zone",     672,    -288, KEEP_X2,      0, 64, -32)
+
+    # 2. Central 3-Story Castle — Floor 2 (keep_f2_zone, Z=256, slab 240..256)
+    # Cut out F1->F2 stairwells (-288..0) AND F2->F3 solid stair bases (256..544)
+    add_rect("Castle F2 South Strip",  "keep_f2_zone", KEEP_IX1, KEEP_IY1, KEEP_IX2,     -288, 256, 240)
+    add_rect("Castle F2 Mid-West Rim", "keep_f2_zone", KEEP_IX1,     -288,     -672,        0, 256, 240)
+    add_rect("Castle F2 Center S",     "keep_f2_zone",     -480,     -288,      480,        0, 256, 240)
+    add_rect("Castle F2 Mid-East Rim", "keep_f2_zone",      672,     -288, KEEP_IX2,        0, 256, 240)
+    add_rect("Castle F2 Mid Band",     "keep_f2_zone", KEEP_IX1,        0, KEEP_IX2,      256, 256, 240)
+    add_rect("Castle F2 N-West Rim",   "keep_f2_zone", KEEP_IX1,      256,     -672,      544, 256, 240)
+    add_rect("Castle F2 Center N",     "keep_f2_zone",     -480,      256,      480,      544, 256, 240)
+    add_rect("Castle F2 N-East Rim",   "keep_f2_zone",      672,      256, KEEP_IX2,      544, 256, 240)
+    add_rect("Castle F2 North Strip",  "keep_f2_zone", KEEP_IX1,      544, KEEP_IX2, KEEP_IY2, 256, 240)
+
+    # 3. Central 3-Story Castle — Floor 3 (keep_f3_zone, Z=448, slab 432..448)
+    # Cut out the 2 F2->F3 stairwells: NW (-672..-480, 256..544) & NE (480..672, 256..544)
+    add_rect("Castle F3 South Deck",   "keep_f3_zone", KEEP_IX1, KEEP_IY1, KEEP_IX2,  256, 448, 432)
+    add_rect("Castle F3 North Rim",    "keep_f3_zone", KEEP_IX1,      544, KEEP_IX2, KEEP_IY2, 448, 432)
+    add_rect("Castle F3 Mid-West Rim", "keep_f3_zone", KEEP_IX1,      256,     -672,  544, 448, 432)
+    add_rect("Castle F3 Center Deck",  "keep_f3_zone",     -480,      256,      480,  544, 448, 432)
+    add_rect("Castle F3 Mid-East Rim", "keep_f3_zone",      672,      256, KEEP_IX2,  544, 448, 432)
+
+    # 4. Exterior Bailey Yards (clipped tightly to OVAL_IN, separated by radial divider walls)
+    # South Gate Yard (X=-768..768, Y=-1700..-512, Z=64)
+    add_rect("South Gate Yard", "south_bailey", -768, -1700, 768, -512, 64, -32, OVAL_IN)
+
+    # East Stables Yard (X=832..2048, Y=-1700..1850, Z=64) + SE/NE flush margins to Keep wall X=768
+    add_rect("East Stables Yard Main", "east_bailey", 832, -1700, 2048, 1850, 64, -32, OVAL_IN)
+    add_rect("East Stables Keep Apron", "east_bailey", 768, -512, 832, 640, 64, -32, OVAL_IN)
+
+    # North Cloister Yard (X=-768..768, Y=640..1850, Z=64)
+    add_rect("North Cloister Yard", "north_bailey", -768, 640, 768, 1850, 64, -32, OVAL_IN)
+
+    # West Herbary Yard (X=-2048..-768, Y=-512..640, Z=64)
+    add_rect("West Herbary Yard", "west_bailey", -2048, -512, -768, 640, 64, -32, OVAL_IN)
+
+    # SW Forge & Waterwheel Mill (X=-2048..-832, Y=-1700..-576, Z=32 — POWER ZONE!)
+    add_rect("SW Forge & Mill", "forge_zone", -2048, -1700, -832, -576, 32, -32, OVAL_IN)
+
+    # NW Crypt Vault (X=-2048..-832, Y=704..1850, Z=0 — POWER-LOCKED PACK-A-PUNCH!)
+    add_rect("NW Crypt Vault", "crypt_zone", -2048, 704, -832, 1850, 0, -32, OVAL_IN)
+
+    # 5. Doorway threshold floor pads (non-overlapping with zone slabs, keeping ground sealed under doors)
+    for d in DOORS:
+        if d.n in (1, 2, 3, 4, 5, 6, 7, 8):
+            continue  # inside/on Castle slabs already!
+        z_bot = -32
+        slabs.append(FloorSlab(f"Door {d.n} threshold", d.a, rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, z_bot))
+
+    # 6. Full 360° Elevated Wall Walk Annulus (24 convex trapezoids at Z=208 between OVAL_MID_IN & OVAL_MID_OUT)
     for k in range(N_OVAL):
         k2 = (k + 1) % N_OVAL
         poly = [OVAL_MID_IN[k], OVAL_MID_OUT[k], OVAL_MID_OUT[k2], OVAL_MID_IN[k2]]
         if poly_area(poly) < 0:
             poly.reverse()
-        polys.append(poly)
-    return polys
+        slabs.append(FloorSlab(f"Wall Walk {k}", "wall_zone", poly, 208, -32))
+        zpolys["wall_zone"].append(poly)
 
-
-def build_floors():
-    slabs = []
-    for z in ZONES:
-        if z.key == "wall_zone":
-            for poly in _wall_walk_polys():
-                slabs.append(FloorSlab(poly, z.z, z.key, False))
-            continue
-        cuts = [(s.x1, s.y1, s.x2, s.y2) for s in STAIRS if s.zone == z.key]
-        for x1, y1, x2, y2 in subtract_rects(z.ground, cuts):
-            poly = clip_poly(rect_poly(x1, y1, x2, y2), OVAL_IN)
-            if len(poly) >= 3 and abs(poly_area(poly)) > 16:
-                slabs.append(FloorSlab(poly, z.z, z.key, False))
+    # 7. Subdivided stair steps for layout grid checks
     for st in STAIRS:
-        for x1, y1, x2, y2, z in stair_steps(st):
-            slabs.append(FloorSlab(rect_poly(x1, y1, x2, y2), z, st.zone, True))
-    for d in DOORS:
-        slabs.append(FloorSlab(rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, d.a, False))
-    return slabs
+        for k in range(st.steps):
+            zt = round(st.z_from + (st.z_to - st.z_from) * ((k + 1) / (st.steps + 1)))
+            zb = -32 if st.solid_base else zt - 24
+            if st.dir == "N":
+                d = (st.y2 - st.y1) / st.steps
+                poly = rect_poly(st.x1, round(st.y1 + k * d, 1), st.x2, round(st.y1 + (k + 1) * d, 1))
+            elif st.dir == "S":
+                d = (st.y2 - st.y1) / st.steps
+                poly = rect_poly(st.x1, round(st.y2 - (k + 1) * d, 1), st.x2, round(st.y2 - k * d, 1))
+            elif st.dir == "E":
+                d = (st.x2 - st.x1) / st.steps
+                poly = rect_poly(round(st.x1 + k * d, 1), st.y1, round(st.x1 + (k + 1) * d, 1), st.y2)
+            else:
+                d = (st.x2 - st.x1) / st.steps
+                poly = rect_poly(round(st.x2 - (k + 1) * d, 1), st.y1, round(st.x2 - k * d, 1), st.y2)
+            slabs.append(FloorSlab(f"{st.name} s{k}", st.zone, poly, zt, zb, is_stair=True))
+
+    return slabs, zpolys
 
 
-FLOOR_SLABS = build_floors()
-
-# Clipped zone ground polygons (for minimap, SVG, and BO3 info_volume)
-ZONE_POLYS = {
-    z.key: (
-        _wall_walk_polys()
-        if z.key == "wall_zone"
-        else [p for r in z.ground if len(p := clip_poly(rect_poly(*r), OVAL_IN)) >= 3 and abs(poly_area(p)) > 16]
-    )
-    for z in ZONES
-}
-
-# --- Walls: Concentric Double Walls + Connected Dividers & Arch-Bridged Keep (0 Stubs!) -----
-
-def _clipped_wall(name, x1, y1, z1, x2, y2, z2, kind="wall"):
-    poly = clip_poly(rect_poly(x1, y1, x2, y2), OVAL_IN)
-    if len(poly) >= 3 and abs(poly_area(poly)) > 16:
-        return [PolyWall(name, poly, z1, z2, kind)]
-    return []
+FLOOR_SLABS, ZONE_POLYS = _build_floors()
 
 
-def _split_wall_h(name, x1, x2, y1, y2, z2, door_list, kind="wall", z1=-32):
-    cuts = sorted(
-        (d.x1, d.x2) for d in door_list
-        if d.y1 < y2 and d.y2 > y1 and d.x1 < x2 and d.x2 > x1
-    )
-    out, cur = [], x1
-    for dx1, dx2 in cuts:
-        if dx1 > cur:
-            out += _clipped_wall(name, cur, y1, z1, dx1, y2, z2, kind)
-        cur = max(cur, dx2)
-    if cur < x2:
-        out += _clipped_wall(name, cur, y1, z1, x2, y2, z2, kind)
+# --- Walls (Double Concentric Oval + 3-Story Central Castle + Radial Dividers + Archways) ---
+
+def _clipped_wall(name, x1, y1, z1, x2, y2, z2, kind="wall", ring=OVAL_IN):
+    p = clip_rect_to_oval(x1, y1, x2, y2, ring) if ring else rect_poly(x1, y1, x2, y2)
+    return [PolyWall(name, p, z1, z2, kind)] if p else []
+
+
+def _split_wall_v(name, x1, x2, y1, y2, z1, z2, doors, kind="wall", ring=OVAL_IN):
+    gaps = sorted((d.y1, d.y2) for d in doors if d.x1 == x1 and d.x2 == x2 and d.y1 >= y1 and d.y2 <= y2)
+    out, cur = [], y1
+    for gy1, gy2 in gaps:
+        if gy1 > cur:
+            out += _clipped_wall(name, x1, cur, z1, x2, gy1, z2, kind, ring)
+        cur = max(cur, gy2)
+    if y2 > cur:
+        out += _clipped_wall(name, x1, cur, z1, x2, y2, z2, kind, ring)
     return out
 
 
-def _split_wall_v(name, x1, x2, y1, y2, z2, door_list, kind="wall", z1=-32):
-    cuts = sorted(
-        (d.y1, d.y2) for d in door_list
-        if d.x1 < x2 and d.x2 > x1 and d.y1 < y2 and d.y2 > y1
-    )
-    out, cur = [], y1
-    for dy1, dy2 in cuts:
-        if dy1 > cur:
-            out += _clipped_wall(name, x1, cur, z1, x2, dy1, z2, kind)
-        cur = max(cur, dy2)
-    if cur < y2:
-        out += _clipped_wall(name, x1, cur, z1, x2, y2, z2, kind)
+def _split_wall_h(name, x1, x2, y1, y2, z1, z2, doors, kind="wall", ring=OVAL_IN):
+    gaps = sorted((d.x1, d.x2) for d in doors if d.y1 == y1 and d.y2 == y2 and d.x1 >= x1 and d.x2 <= x2)
+    out, cur = [], x1
+    for gx1, gx2 in gaps:
+        if gx1 > cur:
+            out += _clipped_wall(name, cur, y1, z1, gx1, y2, z2, kind, ring)
+        cur = max(cur, gx2)
+    if x2 > cur:
+        out += _clipped_wall(name, cur, y1, z1, x2, y2, z2, kind, ring)
     return out
 
 
 def _build_walls():
     w = []
-    # 1a. Outer exterior curtain wall (24 segments, OVAL_MID_OUT -> OVAL_OUT, Z=256 parapet)
+
+    # 1a. Outer exterior curtain wall (24 segments, OVAL_MID_OUT -> OVAL_OUT, Z=-32..256)
     for k in range(N_OVAL):
         k2 = (k + 1) % N_OVAL
         poly = [OVAL_MID_OUT[k], OVAL_OUT[k], OVAL_OUT[k2], OVAL_MID_OUT[k2]]
@@ -422,349 +635,302 @@ def _build_walls():
                 poly.reverse()
             w.append(PolyWall(f"Inner parapet {k}", poly, -32, 256, "parapet"))
 
-    # 2. Inner zone dividers (every door gap gets an overhead archway lintel -> 0 free-standing!)
-    w += _split_wall_v("West inner divider", -1344, -1280, -1776, 1840, 304, DOORS, "wall")
-    w += _split_wall_v("Mid-west divider", -640, -576, -1776, 928, 336, DOORS, "wall")
-    w += _split_wall_v("Mid-east divider", 576, 640, -1776, 928, 336, DOORS, "wall")
-    w += _split_wall_v("Keep north divider", -256, -192, 992, 1840, 352, DOORS, "wall")
+    # 2. Central 3-Story Castle Exterior Stone Walls (Z=64..504, zero overlap with F1 slab -32..64!)
+    # Floor 1 walls (Z=64..240, split cleanly at Doors 1, 2, 3, 4)
+    w += _split_wall_h("Keep South Wall F1", KEEP_X1, KEEP_X2, KEEP_Y1, KEEP_IY1, 64, 240, DOORS, "keep", None)
+    w += _split_wall_h("Keep North Wall F1", KEEP_X1, KEEP_X2, KEEP_IY2, KEEP_Y2, 64, 240, DOORS, "keep", None)
+    w += _split_wall_v("Keep West Wall F1",  KEEP_X1, KEEP_IX1, KEEP_IY1, KEEP_IY2, 64, 240, DOORS, "keep", None)
+    w += _split_wall_v("Keep East Wall F1",  KEEP_IX2, KEEP_X2, KEEP_IY1, KEEP_IY2, 64, 240, DOORS, "keep", None)
 
-    w += _split_wall_h("South ditch divider", -1280, -640, -576, -512, 272, DOORS, "wall")
-    w += _split_wall_h("South forge divider", -576, 576, -576, -512, 272, DOORS, "wall")
-    w += _split_wall_h("North garden divider", -1280, -640, 192, 256, 336, DOORS, "wall")
-    w += _split_wall_h("North toll divider", -576, 576, 192, 256, 336, DOORS, "wall")
-    w += _split_wall_h("North stables divider", 640, 2000, 192, 256, 320, DOORS, "wall")
-    w += _clipped_wall("Upper ward north wall", -640, 928, -32, 640, 992, 352, "wall")
-    w += _clipped_wall("Crypt north end", -2000, 1088, -32, -1344, 1152, 256, "wall")
-    w += _clipped_wall("Crypt south end", -2000, -1024, -32, -1344, -960, 256, "wall")
+    # Overhead stone archways over the 4 Castle exit doors (Z=240..256 flush with F2 slab!)
+    # Continuous Castle Upper Walls F2 (Z=240..448) + Floor 3 Battlement Parapet (Z=448..496)
+    # Build F2 walls with panoramic gothic gallery windows (sill 240..300, open 300..396, lintel 396..448)!
+    def keep_wall_f2_h(label, x1, x2, y1, y2, win_spans):
+        w.append(PolyWall(f"{label} sill", rect_poly(x1, y1, x2, y2), 240, 300, "keep"))
+        w.append(PolyWall(f"{label} header", rect_poly(x1, y1, x2, y2), 396, 448, "keep"))
+        cur = x1
+        for wx1, wx2 in win_spans:
+            if wx1 > cur:
+                w.append(PolyWall(f"{label} pier", rect_poly(cur, y1, wx1, y2), 300, 396, "keep"))
+            cur = wx2
+        if x2 > cur:
+            w.append(PolyWall(f"{label} pier", rect_poly(cur, y1, x2, y2), 300, 396, "keep"))
+        w.append(PolyWall(f"{label} parapet", rect_poly(x1, y1, x2, y2), 448, 496, "keep_parapet"))
 
-    # 3. Continuous Connected Keep Perimeter Walls (EVERY portal bridged overhead by stone archways!)
-    # Great Hall North Back Wall (tied at X=-192 into Keep divider & X=1184 into East Keep wall)
-    w += _clipped_wall("Great Hall back wall W", -192, 1280, 128, 256, 1312, 352, "wall")
-    w += _clipped_wall("Great Hall back arch W", 256, 1280, 288, 448, 1312, 352, "arch")
-    w += _clipped_wall("Great Hall back wall M", 448, 1280, 128, 736, 1312, 352, "wall")
-    w += _clipped_wall("Great Hall back arch E", 736, 1280, 288, 928, 1312, 352, "arch")
-    w += _clipped_wall("Great Hall back wall E", 928, 1280, 128, 1184, 1312, 352, "wall")
+    def keep_wall_f2_v(label, x1, x2, y1, y2, win_spans):
+        w.append(PolyWall(f"{label} sill", rect_poly(x1, y1, x2, y2), 240, 300, "keep"))
+        w.append(PolyWall(f"{label} header", rect_poly(x1, y1, x2, y2), 396, 448, "keep"))
+        cur = y1
+        for wy1, wy2 in win_spans:
+            if wy1 > cur:
+                w.append(PolyWall(f"{label} pier", rect_poly(x1, cur, x2, wy1), 300, 396, "keep"))
+            cur = wy2
+        if y2 > cur:
+            w.append(PolyWall(f"{label} pier", rect_poly(x1, cur, x2, y2), 300, 396, "keep"))
+        w.append(PolyWall(f"{label} parapet", rect_poly(x1, y1, x2, y2), 448, 496, "keep_parapet"))
 
-    # Great Hall East Keep Wall (tied flush into North stables divider at S & Back wall E at N)
-    w += _clipped_wall("Great Hall east wall S", 1152, 256, 128, 1184, 384, 352, "wall")
-    w += _clipped_wall("Great Hall east arch S", 1152, 384, 288, 1184, 576, 352, "arch")
-    w += _clipped_wall("Great Hall east wall M", 1152, 576, 128, 1184, 768, 352, "wall")
-    w += _clipped_wall("Great Hall east arch N", 1152, 768, 288, 1184, 960, 352, "arch")
-    w += _clipped_wall("Great Hall east wall N", 1152, 960, 128, 1184, 1280, 352, "wall")
+    keep_wall_f2_h("Keep South F2", KEEP_X1, KEEP_X2, KEEP_Y1, KEEP_IY1, [(-544, -352), (-96, 96), (352, 544)])
+    keep_wall_f2_h("Keep North F2", KEEP_X1, KEEP_X2, KEEP_IY2, KEEP_Y2, [(-544, -352), (-96, 96), (352, 544)])
+    keep_wall_f2_v("Keep West F2",  KEEP_X1, KEEP_IX1, KEEP_IY1, KEEP_IY2, [(-288, -96), (224, 416)])
+    keep_wall_f2_v("Keep East F2",  KEEP_IX2, KEEP_X2, KEEP_IY1, KEEP_IY2, [(-288, -96), (224, 416)])
 
-    # Chapel Nave Enclosed North & West Walls (tied into Keep divider at E & Upper Ward wall at S)
-    w += _clipped_wall("Chapel back wall W", -640, 1280, 128, -544, 1312, 352, "wall")
-    w += _clipped_wall("Chapel back arch", -544, 1280, 288, -352, 1312, 352, "arch")
-    w += _clipped_wall("Chapel back wall E", -352, 1280, 128, -256, 1312, 352, "wall")
-    w += _clipped_wall("Chapel west wall S", -640, 992, 128, -608, 1040, 352, "wall")
-    w += _clipped_wall("Chapel west arch", -640, 1040, 288, -608, 1232, 352, "arch")
-    w += _clipped_wall("Chapel west wall N", -640, 1232, 128, -608, 1280, 352, "wall")
+    # 3. Interior Castle Stairwell Balustrades & Safety Enclosure Walls (prevent jumping past Doors 5-8!)
+    # F1->F2 stair enclosures on F1 (Z=64..240) + F2 waist-high balustrades (Z=256..304)
+    for tag, sx1, sx2 in (("W", -672, -480), ("E", 480, 672)):
+        # Side & back enclosure walls on F1 flanking the staircase & door jambs
+        w.append(PolyWall(f"Stair F1->F2 {tag} wall L", rect_poly(sx1 - 16, -352, sx1, 16), 64, 240, "keep"))
+        w.append(PolyWall(f"Stair F1->F2 {tag} wall R", rect_poly(sx2, -352, sx2 + 16, 16), 64, 240, "keep"))
+        w.append(PolyWall(f"Stair F1->F2 {tag} back N", rect_poly(sx1, 0, sx2, 16), 64, 240, "keep"))
+        # F2 balustrades around the stairwell cutout (W, E, S sides; open on North at Y=0!)
+        w.append(PolyWall(f"Stair F2 rail {tag} L", rect_poly(sx1 - 16, -304, sx1, 0), 256, 304, "rail"))
+        w.append(PolyWall(f"Stair F2 rail {tag} R", rect_poly(sx2, -304, sx2 + 16, 0), 256, 304, "rail"))
+        w.append(PolyWall(f"Stair F2 rail {tag} S", rect_poly(sx1, -304, sx2, -288), 256, 304, "rail"))
 
-    # 4. Stair side retaining walls (flush to adjacent floor Z, anchored into doorway piers)
+    # F2->F3 stair enclosures on F2 (Z=256..432) + F3 waist-high balustrades (Z=448..496)
+    for tag, sx1, sx2 in (("NW", -672, -480), ("NE", 480, 672)):
+        w.append(PolyWall(f"Stair F2->F3 {tag} wall L", rect_poly(sx1 - 16, 192, sx1, 560), 256, 432, "keep"))
+        w.append(PolyWall(f"Stair F2->F3 {tag} wall R", rect_poly(sx2, 192, sx2 + 16, 560), 256, 432, "keep"))
+        w.append(PolyWall(f"Stair F2->F3 {tag} back N", rect_poly(sx1, 544, sx2, 560), 256, 432, "keep"))
+        w.append(PolyWall(f"Stair F3 rail {tag} L", rect_poly(sx1 - 16, 240, sx1, 544), 448, 496, "rail"))
+        w.append(PolyWall(f"Stair F3 rail {tag} R", rect_poly(sx2, 240, sx2 + 16, 544), 448, 496, "rail"))
+        w.append(PolyWall(f"Stair F3 rail {tag} S", rect_poly(sx1, 240, sx2, 256), 448, 496, "rail"))
+
+    # 4. 6 Radial Bailey Quadrant Divider Walls (flush from Central Castle corners -> OVAL_IN, 0 free-standing!)
+    w += _split_wall_v("Divider SE (South↔East)",  768,  832, -1700,  -512, -32, 320, DOORS, "wall")
+    w += _split_wall_v("Divider SW (South↔Forge)", -832, -768, -1700,  -512, -32, 320, DOORS, "wall")
+    w += _split_wall_h("Divider W (West↔Forge)",  -2048, -832,  -576,  -512, -32, 320, DOORS, "wall")
+    w += _split_wall_h("Divider NW (West↔Crypt)", -2048, -832,   640,   704, -32, 304, DOORS, "wall")
+    w += _split_wall_v("Divider N-W (North↔Crypt)", -832, -768,  640,  1850, -32, 304, DOORS, "wall")
+    w += _split_wall_v("Divider NE (North↔East)",  768,  832,   640,  1850, -32, 320, DOORS, "wall")
+
+    # 5. Wall Walk Staircase Side Retaining Rails (flush to courtyard Z=64, anchored into gatehouse piers)
     w += [
-        PolyWall("Door 3 rail W", rect_poly(-112, 256, -96, 352), 128, 176, "rail"),
-        PolyWall("Door 3 rail E", rect_poly(96, 256, 112, 352), 128, 176, "rail"),
-        PolyWall("Door 5 rail W", rect_poly(-1072, 256, -1056, 352), 128, 176, "rail"),
-        PolyWall("Door 5 rail E", rect_poly(-864, 256, -848, 352), 128, 176, "rail"),
-        PolyWall("Door 8 rail W", rect_poly(-1072, -672, -1056, -576), 0, 112, "rail"),
-        PolyWall("Door 8 rail E", rect_poly(-864, -672, -848, -576), 0, 112, "rail"),
-        PolyWall("Door 11 rail W", rect_poly(-112, 1648, -96, 1776), 128, 256, "rail"),
-        PolyWall("Door 11 rail E", rect_poly(96, 1648, 112, 1776), 128, 256, "rail"),
-        PolyWall("Door 12 rail S", rect_poly(1744, -48, 2000, -32), 64, 256, "rail"),
-        PolyWall("Door 12 rail N", rect_poly(1744, 160, 2000, 176), 64, 256, "rail"),
-        PolyWall("Door 13 rail S", rect_poly(-1568, 368, -1344, 384), 0, 160, "rail"),
-        PolyWall("Door 13 rail N", rect_poly(-1568, 576, -1344, 592), 0, 160, "rail"),
-        PolyWall("Door 15 rail W", rect_poly(1328, 256, 1344, 352), 128, 176, "rail"),
-        PolyWall("Door 15 rail E", rect_poly(1536, 256, 1552, 352), 128, 176, "rail"),
-        PolyWall("Door 16 rail W", rect_poly(-112, -1648, -96, -1328), 32, 256, "rail"),
-        PolyWall("Door 16 rail E", rect_poly(96, -1648, 112, -1328), 32, 256, "rail"),
-        PolyWall("Door 17 rail S", rect_poly(-2000, -48, -1616, -32), 0, 256, "rail"),
-        PolyWall("Door 17 rail N", rect_poly(-2000, 160, -1616, 176), 0, 256, "rail"),
-        PolyWall("Door 18 rail W", rect_poly(-112, -608, -96, -576), 32, 96, "rail"),
-        PolyWall("Door 18 rail E", rect_poly(96, -608, 112, -576), 32, 96, "rail"),
+        PolyWall("N Wall Walk rail W", rect_poly(-112, 1520, -96, 1776), 64, 256, "rail"),
+        PolyWall("N Wall Walk rail E", rect_poly(96, 1520, 112, 1776), 64, 256, "rail"),
+        PolyWall("E Wall Walk rail S", rect_poly(1744, -48, 2000, -32), 64, 256, "rail"),
+        PolyWall("E Wall Walk rail N", rect_poly(1744, 160, 2000, 176), 64, 256, "rail"),
+        PolyWall("S Wall Walk rail W", rect_poly(-112, -1648, -96, -1392), 64, 256, "rail"),
+        PolyWall("S Wall Walk rail E", rect_poly(96, -1648, 112, -1392), 64, 256, "rail"),
+        PolyWall("W Wall Walk rail S", rect_poly(-2000, -48, -1744, -32), 64, 256, "rail"),
+        PolyWall("W Wall Walk rail N", rect_poly(-2000, 160, -1744, 176), 64, 256, "rail"),
     ]
     return w
 
 
 WALLS = _build_walls()
 
-# --- 14 Scattered Exterior Buildings Attached Around the Outer Curtain Wall (OVAL_OUT) ------
 
-OUTER_BUILDINGS = [
-    OuterBuilding("Cooper's Barrel Shed", 0, -0.05, 190, 128, 160, "lean", 58, "wood", "shingle", False, True),
-    OuterBuilding("Lord's Granary", 2, 0.08, 230, 168, 224, "gable", 86, "plaster", "slate", False, True),
-    OuterBuilding("North Barbican Watch", 5, 0.0, 260, 184, 240, "gable", 92, "stone", "slate", False, True),
-    OuterBuilding("Pilgrim's Shrine", 6, -0.10, 152, 136, 184, "hip", 84, "stone", "slate", False, True),
-    OuterBuilding("Gravedigger's Cottage", 8, 0.12, 196, 148, 176, "gable", 76, "plaster", "shingle", True, True),
-    OuterBuilding("Mortuary Ossuary", 10, -0.08, 210, 140, 188, "lean", 64, "dark_stone", "dark_slate", False, False),
-    OuterBuilding("Bell-Founder's Shed", 11, 0.0, 224, 160, 196, "lean", 68, "stone", "slate", True, True),
-    OuterBuilding("Alchemist's Hut", 12, 0.06, 184, 152, 208, "gable", 88, "plaster", "slate", True, True),
-    OuterBuilding("Tanner's Smokehouse", 14, -0.10, 180, 132, 168, "lean", 56, "wood", "shingle", True, False),
-    OuterBuilding("Miller's Sluice House", 16, 0.05, 204, 148, 184, "lean", 64, "moss_stone", "slate", False, True),
-    OuterBuilding("King's Toll Barbican", 17, 0.0, 272, 196, 252, "gable", 98, "stone", "slate", False, True),
-    OuterBuilding("Charcoal Burner's Shed", 18, -0.12, 168, 120, 148, "lean", 52, "wood", "shingle", True, False),
-    OuterBuilding("Wheelwright's Workshop", 20, 0.10, 216, 156, 192, "gable", 78, "plaster", "shingle", True, True),
-    OuterBuilding("Guard's Dovecote Annex", 23, 0.0, 176, 160, 228, "hip", 96, "plaster", "slate", False, True),
-]
-
-
-def outer_building_geom(ob):
-    """Return exact CCW base polygon, center, tangent (tx, ty), outward normal (nx, ny), and yaw."""
-    k = ob.seg % N_OVAL
-    a = OVAL_OUT[k]
-    b = OVAL_OUT[(k + 1) % N_OVAL]
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    seg_len = hypot(dx, dy)
-    tx, ty = dx / seg_len, dy / seg_len
-    # CCW polygon -> outward normal is (ty, -tx)
-    nx, ny = ty, -tx
-    cx = (a[0] + b[0]) * 0.5 + tx * (ob.offset * seg_len)
-    cy = (a[1] + b[1]) * 0.5 + ty * (ob.offset * seg_len)
-    hw = ob.width * 0.5
-    # Inset 4u into OVAL_OUT so every building hugs the outer stone wall tightly
-    d0, d1 = -4.0, ob.depth
-    bl = (round(cx - tx * hw + nx * d0, 1), round(cy - ty * hw + ny * d0, 1))
-    br = (round(cx + tx * hw + nx * d0, 1), round(cy + ty * hw + ny * d0, 1))
-    fr = (round(cx + tx * hw + nx * d1, 1), round(cy + ty * hw + ny * d1, 1))
-    fl = (round(cx - tx * hw + nx * d1, 1), round(cy - ty * hw + ny * d1, 1))
-    poly = [bl, br, fr, fl]
-    if poly_area(poly) < 0:
-        poly.reverse()
-    mid = (round(cx + nx * (d1 * 0.5), 1), round(cy + ny * (d1 * 0.5), 1))
-    yaw = round(degrees(atan2(ny, nx)), 1)
-    return {
-        "poly": poly,
-        "bl": bl, "br": br, "fr": fr, "fl": fl,
-        "mid": mid, "t": (tx, ty), "n": (nx, ny), "yaw": yaw,
-    }
-
-
-# --- Landmarks, Buildings & Playable Obstacles ---------------------------------------------
+# --- Playable Landmarks, Castle Columns, Bell Tower Core & Courtyard Props ------------------
 
 STRUCTURES = [
-    # Toll Yard (start_zone, z=64)
-    Box("Toll Cart", "start_zone", -80, -224, 80, -32, 64, 136, "cart"),
-    Box("Matous's Toll Booth", "start_zone", -448, -448, -304, -304, 64, 224, "booth"),
+    # Central Bell Tower Structural Core (rises cleanly through F1, F2, F3 -> Spire at Z=960!)
+    Box("Bell Tower Core F1",  "start_zone",   -112,  -48,  112,  176,  64, 240, "bell_core"),
+    Box("Bell Tower Core F2",  "keep_f2_zone", -112,  -48,  112,  176, 256, 432, "bell_core"),
+    Box("Bell Tower Spire",    "keep_f3_zone", -112,  -48,  112,  176, 448, 960, "bell_tower"),
 
-    # Upper Ward (ward_zone, z=128) — centered courtyard around THE BELL TOWER
-    Box("Bell Tower", "ward_zone", -112, 496, 112, 720, 128, 760, "bell_tower"),
-    Box("Hoist Pad Upper", "ward_zone", -528, 768, -384, 912, 128, 138, "hoist_pad"),
+    # Floor 1 Vaulted Nave Pillars (anchored floor 64 -> ceiling 240, creating wide interior loops!)
+    Box("Keep Pillar SW F1",   "start_zone",   -320, -256, -256, -192,  64, 240, "pillar"),
+    Box("Keep Pillar SE F1",   "start_zone",    256, -256,  320, -192,  64, 240, "pillar"),
+    Box("Keep Pillar NW F1",   "start_zone",   -320,  320, -256,  384,  64, 240, "pillar"),
+    Box("Keep Pillar NE F1",   "start_zone",    256,  320,  320,  384,  64, 240, "pillar"),
 
-    # Stables (stable_zone, z=64) — drive-through barn with overhead timber arch beams
-    Box("Stable wall W", "stable_zone", 800, -960, 832, -576, 64, 208, "stable_wall"),
-    Box("Stable wall E", "stable_zone", 1088, -960, 1120, -576, 64, 208, "stable_wall"),
-    Box("Hay wagon", "stable_zone", 896, -16, 1024, 96, 64, 116, "wagon"),
+    # Floor 2 Royal Gallery Pillars & Grand Banquet Table
+    Box("Keep Pillar SW F2",   "keep_f2_zone", -320, -256, -256, -192, 256, 432, "pillar"),
+    Box("Keep Pillar SE F2",   "keep_f2_zone",  256, -256,  320, -192, 256, 432, "pillar"),
+    Box("Keep Pillar NW F2",   "keep_f2_zone", -320,  320, -256,  384, 256, 432, "pillar"),
+    Box("Keep Pillar NE F2",   "keep_f2_zone",  256,  320,  320,  384, 256, 432, "pillar"),
+    Box("Royal Banquet Table", "keep_f2_zone", -192,  352,  192,  432, 256, 296, "table"),
 
-    # Herb Garden (garden_zone, z=64)
-    Box("Stone Well", "garden_zone", -1024, -224, -896, -96, 64, 160, "well"),
-    Box("Herb bed S", "garden_zone", -1248, -464, -1152, -368, 64, 96, "herb_bed"),
-    Box("Herb bed N", "garden_zone", -1248, 32, -1152, 128, 64, 96, "herb_bed"),
+    # Floor 3 Belfry Pavilion Corner Piers (supporting pitched slate belfry roof over F3 center)
+    Box("Belfry Pier SW",      "keep_f3_zone", -320, -224, -272, -176, 448, 624, "pillar"),
+    Box("Belfry Pier SE",      "keep_f3_zone",  272, -224,  320, -176, 448, 624, "pillar"),
+    Box("Belfry Pier NW",      "keep_f3_zone", -320,  304, -272,  352, 448, 624, "pillar"),
+    Box("Belfry Pier NE",      "keep_f3_zone",  272,  304,  320,  352, 448, 624, "pillar"),
 
-    # Forge (forge_zone, z=32)
-    Box("Smithy Hearth & Bell", "forge_zone", -224, -1056, 224, -864, 32, 160, "smithy"),
-    Box("Waterwheel trough", "forge_zone", -480, -1440, -224, -1312, 32, 160, "waterwheel"),
-
-    # Dry Ditch (ditch_zone, z=0)
-    Box("Ruined Pier", "ditch_zone", -1056, -1056, -864, -832, 0, 112, "ruin"),
-
-    # Great Hall (hall_zone, z=128)
-    Box("Kitchen counter", "hall_zone", -96, 1040, 0, 1168, 128, 168, "counter"),
-    Box("Banquet Table", "hall_zone", 160, 1056, 512, 1152, 128, 168, "table"),
-    Box("East Hall Pillar", "hall_zone", 864, 688, 960, 784, 128, 352, "pillar"),
-
-    # Chapel (chapel_zone, z=128)
-    Box("Grave monument", "chapel_zone", -1056, 608, -928, 768, 128, 196, "gravestone"),
-    Box("Chapel Altar Island", "chapel_zone", -560, 1072, -336, 1184, 128, 176, "altar"),
-
-    # Crypt (crypt_zone, z=0)
-    Box("Sarcophagus N", "crypt_zone", -1696, 576, -1600, 800, 0, 88, "tomb"),
-    Box("Sarcophagus S", "crypt_zone", -1696, -544, -1600, -288, 0, 88, "tomb"),
-    Box("Hoist Pad Crypt", "crypt_zone", -1504, 224, -1376, 352, 0, 10, "hoist_pad"),
+    # Exterior Courtyard Centerpiece Landmarks (each creating a classic Zombies training loop!)
+    Box("Toll Cart",           "south_bailey",  -80, -1040,   80,  -848,  64, 136, "cart"),
+    Box("Hay Wagon",           "east_bailey",  1216,   -80, 1376,   144,  64, 128, "wagon"),
+    Box("Stone Well",          "west_bailey", -1376,   -32, -1216,  128,  64, 160, "well"),
+    Box("Smithy Hearth & Bell","forge_zone",  -1248,  -960, -1088,  -816,  32, 160, "smithy"),
+    Box("Abbey Stone Cross",   "north_bailey",  -80,  1040,   80,  1200,  64, 208, "gravestone"),
+    Box("Crypt Sarcophagus",   "crypt_zone",  -1216,   944, -1056,  1088,   0,  96, "tomb"),
 ]
 
-# 10 roofed indoor lighting volumes (matched in scene.py and greybox.py)
+# Indoor lighting volumes for walk.html (Castle Floor 1 & Floor 2 + Belfry Pavilion)
 INDOORS = [
-    (-192, 992, 1184, 1280, 128, 384),    # Great Hall North Banquet (connected to East Keep!)
-    (640, 256, 1152, 992, 128, 384),      # Great Hall East Keep
-    (-640, 992, -256, 1280, 128, 384),    # Chapel Nave (enclosed)
-    (-1280, 256, -640, 544, 128, 352),    # Chapel West Cloister
-    (-2000, -960, -1344, 1088, 0, 260),   # Crypt Vault
-    (800, -960, 1120, -576, 64, 240),     # Stables Barn
-    (768, -224, 1152, 160, 64, 240),      # Stables Coach House
-    (-352, -1120, 352, -768, 32, 240),    # Forge Foundry Hall
-    (-1280, -16, -640, 192, 64, 240),     # Herbary Pavilion
-    (-256, -512, 256, -352, 64, 272),     # Toll Yard South Gatehouse
+    (KEEP_IX1, KEEP_IY1, KEEP_IX2, KEEP_IY2,  64, 240),  # Castle Floor 1
+    (KEEP_IX1, KEEP_IY1, KEEP_IX2, KEEP_IY2, 256, 432),  # Castle Floor 2
+    (-320, -224, 320, 352, 448, 624),                    # Castle Floor 3 Belfry Pavilion
 ]
 
-# --- Player Start, Items, Perks, Mystery Box, Power & Spawns --------------------------------
+
+# --- Player Start (INSIDE THE CASTLE!), Perks, Mystery Box, Power & Spawns ------------------
 
 STARTS = [
-    Spot("spawn_1", "start_zone", 0, -384, 64, "player", "Centered in Toll Yard facing north toward Bell Tower"),
+    Spot("spawn_1", "start_zone", 0, -352, 64, "player", "Inside Castle Hall (Floor 1) facing north"),
 ]
 
 ITEMS = [
-    # 7 Perks
-    Item("Quick Revive", "perk", "start_zone", -512, 64, 64, 0, "Northwest corner of Toll Yard"),
-    Item("Mule Kick", "perk", "stable_zone", 1152, -960, 64, 180, "Southeast Stables wall"),
-    Item("Speed Cola", "perk", "garden_zone", -1216, -192, 64, 0, "West garden wall"),
-    Item("Double Tap", "perk", "forge_zone", -448, -1152, 32, 0, "Southwest Forge"),
-    Item("Juggernog", "perk", "hall_zone", 1088, 880, 128, 180, "Great Hall east keep wall"),
-    Item("Stamin-Up", "perk", "wall_zone", 2144, 224, 208, 180, "East Wall Walk outer battlement"),
-    Item("Deadshot", "perk", "chapel_zone", -960, 1088, 128, 0, "Chapel northwest graveyard"),
+    # 7 Perks (Quick Revive in Castle F1, Juggernog F2, Deadshot F3, 4 outside!)
+    Item("Quick Revive",     "perk",  "start_zone",   -688,  -400,  64,   0, "Castle Hall F1 southwest alcove"),
+    Item("Juggernog",        "perk",  "keep_f2_zone",  688,    64, 256, 180, "Royal Gallery F2 east wall"),
+    Item("Deadshot",         "perk",  "keep_f3_zone",    0,  -416, 448,  90, "Belfry Crown F3 south battlement"),
+    Item("Mule Kick",        "perk",  "east_bailey",  1504,  -576,  64, 180, "East Stables Yard by Brewmaster's Tavern"),
+    Item("Speed Cola",       "perk",  "west_bailey", -1536,   384,  64,   0, "West Herbary Yard north garden"),
+    Item("Double Tap",       "perk",  "forge_zone",  -1152, -1152,  32,  90, "SW Forge beside Waterwheel Millhouse"),
+    Item("Stamin-Up",        "perk",  "wall_zone",    2144,   224, 208, 180, "East 360° Wall Walk outer battlement"),
 
-    # 5 Mystery Box spots
-    Item("chest_stable", "box", "stable_zone", 720, -448, 64, 0, "Stables west paddock"),
-    Item("chest_garden", "box", "garden_zone", -720, 112, 64, 180, "Herb Garden northeast"),
-    Item("chest_ward", "box", "ward_zone", 496, 848, 128, 180, "Upper Ward northeast"),
-    Item("chest_hall", "box", "hall_zone", 624, 1184, 128, 270, "Great Hall north wing"),
-    Item("chest_chapel", "box", "chapel_zone", -448, 1020, 128, 90, "Chapel south nave wall"),
+    # 5 Mystery Box Spots (2 inside the 3-story castle, 3 outside in the bailey!)
+    Item("chest_f2",         "box",   "keep_f2_zone",    0,   544, 256, 270, "Castle Royal Gallery F2 north nave"),
+    Item("chest_f3",         "box",   "keep_f3_zone",  656,    64, 448, 180, "Castle Belfry Crown F3 east overlook"),
+    Item("chest_east",       "box",   "east_bailey",   864,  -448,  64,   0, "East Stables Yard beside Castle wall"),
+    Item("chest_west",       "box",   "west_bailey",  -864,   320,  64, 180, "West Herbary Yard beside Castle wall"),
+    Item("chest_north",      "box",   "north_bailey",  448,  1120,  64, 270, "North Cloister Yard abbey lawn"),
 
-    # Key objectives
-    Item("Pack-a-Punch", "pap", "crypt_zone", -1824, -384, 0, 0, "Crypt bell furnace"),
-    Item("Waterwheel Power", "power", "forge_zone", -352, -1264, 32, 90, "Forge beside southwest waterwheel"),
-    Item("Sluice Crank", "part", "garden_zone", -720, -448, 64, 0, "Herb Garden southeast"),
-    Item("Drive Belt", "part", "stable_zone", 1184, -672, 64, 180, "Stables east rack"),
-    Item("Pot of Tallow", "part", "ditch_zone", -1120, -960, 0, 0, "Dry Ditch southwest mud"),
+    # Key Objectives (POWER SWITCH OUTSIDE IN SW FORGE — 2 doors out from Castle spawn!)
+    Item("Pack-a-Punch",     "pap",   "crypt_zone",  -1424,   992,   0,   0, "NW Crypt Vault reliquary furnace"),
+    Item("Waterwheel Power", "power", "forge_zone",  -1440,  -912,  32,   0, "Outside SW Forge beside Royal Blacksmith Foundry"),
+
+    # 3 Waterwheel Quest Parts
+    Item("Sluice Crank",     "part",  "west_bailey", -1152,  -352,  64,  90, "West Herbary Yard stone bench"),
+    Item("Drive Belt",       "part",  "east_bailey",  1472,   576,  64, 180, "East Stables Yard barn rack"),
+    Item("Pot of Tallow",    "part",  "north_bailey", -448,  1280,  64, 270, "North Cloister Yard scriptorium bench"),
 ]
 
-# 8 evenly spaced spawns along the expanded 360-degree concentric Wall Walk (rx=2160, ry=1872)
+# 46 Zombie Spawns (inside all 3 castle floors + every outer bailey yard + 8 around 360° Wall Walk)
 _WALL_SPAWNS = [
     Spot(
-        f"WL{idx + 1}",
+        f"W{idx + 1}",
         "wall_zone",
-        round(OVAL_CX + 2160 * cos(radians(deg))),
-        round(OVAL_CY + 1872 * sin(radians(deg))),
+        round(OVAL_CX + 2144 * cos(2 * pi * (seg + 0.5) / N_OVAL)),
+        round(OVAL_CY + 1856 * sin(2 * pi * (seg + 0.5) / N_OVAL)),
         208,
     )
-    for idx, deg in enumerate((15, 60, 105, 150, 195, 240, 285, 330))
+    for idx, seg in enumerate([1, 4, 7, 10, 13, 16, 19, 22])
 ]
 
-# Zombie spawns (4 per inner zone + 8 on 360-deg Wall Walk = 44 total)
 SPAWNS = {
     "start_zone": [
-        Spot("S1", "start_zone", -448, 96, 64),
-        Spot("S2", "start_zone", 448, 96, 64),
-        Spot("S3", "start_zone", 448, -416, 64),
-        Spot("S4", "start_zone", -224, -416, 64),
+        Spot("S1",  "start_zone",   -448,   480,  64),
+        Spot("S2",  "start_zone",    448,   480,  64),
+        Spot("S3",  "start_zone",   -352,  -384,  64),
+        Spot("S4",  "start_zone",    352,  -384,  64),
     ],
-    "stable_zone": [
-        Spot("ST1", "stable_zone", 720, -1120, 64),
-        Spot("ST2", "stable_zone", 1152, -736, 64),
-        Spot("ST3", "stable_zone", 1312, -448, 64),
-        Spot("ST4", "stable_zone", 720, -64, 64),
+    "keep_f2_zone": [
+        Spot("F2_1", "keep_f2_zone", -384,  -384, 256),
+        Spot("F2_2", "keep_f2_zone",  384,  -384, 256),
+        Spot("F2_3", "keep_f2_zone", -384,   480, 256),
+        Spot("F2_4", "keep_f2_zone",  384,   480, 256),
     ],
-    "garden_zone": [
-        Spot("G1", "garden_zone", -720, 96, 64),
-        Spot("G2", "garden_zone", -720, -416, 64),
-        Spot("G3", "garden_zone", -1184, -288, 64),
-        Spot("G4", "garden_zone", -1088, 96, 64),
+    "keep_f3_zone": [
+        Spot("F3_1", "keep_f3_zone", -512,  -352, 448),
+        Spot("F3_2", "keep_f3_zone",  512,  -352, 448),
+        Spot("F3_3", "keep_f3_zone", -384,   480, 448),
+        Spot("F3_4", "keep_f3_zone",  384,   480, 448),
+    ],
+    "south_bailey": [
+        Spot("SB1", "south_bailey", -480,  -736,  64),
+        Spot("SB2", "south_bailey",  480,  -736,  64),
+        Spot("SB3", "south_bailey", -480, -1248,  64),
+        Spot("SB4", "south_bailey",  480, -1248,  64),
+    ],
+    "east_bailey": [
+        Spot("EB1", "east_bailey",  1152,  -896,  64),
+        Spot("EB2", "east_bailey",  1472,  -256,  64),
+        Spot("EB3", "east_bailey",  1472,   448,  64),
+        Spot("EB4", "east_bailey",  1152,   960,  64),
+    ],
+    "west_bailey": [
+        Spot("WB1", "west_bailey", -1152,  -320,  64),
+        Spot("WB2", "west_bailey", -1536,  -256,  64),
+        Spot("WB3", "west_bailey", -1536,   384,  64),
+        Spot("WB4", "west_bailey", -1152,   448,  64),
     ],
     "forge_zone": [
-        Spot("F1", "forge_zone", -448, -688, 32),
-        Spot("F2", "forge_zone", 448, -688, 32),
-        Spot("F3", "forge_zone", 448, -1248, 32),
-        Spot("F4", "forge_zone", -352, -1184, 32),
+        Spot("FG1", "forge_zone",  -1024,  -768,  32),
+        Spot("FG2", "forge_zone",  -1024, -1216,  32),
+        Spot("FG3", "forge_zone",  -1504,  -768,  32),
+        Spot("FG4", "forge_zone",  -1280, -1200,  32),
     ],
-    "ditch_zone": [
-        Spot("D1", "ditch_zone", -1152, -704, 0),
-        Spot("D2", "ditch_zone", -736, -704, 0),
-        Spot("D3", "ditch_zone", -736, -1184, 0),
-        Spot("D4", "ditch_zone", -1088, -1120, 0),
-    ],
-    "ward_zone": [
-        Spot("W1", "ward_zone", -448, 384, 128),
-        Spot("W2", "ward_zone", 448, 384, 128),
-        Spot("W3", "ward_zone", 448, 832, 128),
-        Spot("W4", "ward_zone", -320, 832, 128),
-    ],
-    "hall_zone": [
-        Spot("H1", "hall_zone", 752, 688, 128),
-        Spot("H2", "hall_zone", 1440, 688, 128),
-        Spot("H3", "hall_zone", 800, 1488, 128),
-        Spot("H4", "hall_zone", 224, 1520, 128),
-    ],
-    "wall_zone": _WALL_SPAWNS,
-    "chapel_zone": [
-        Spot("CH1", "chapel_zone", -1184, 384, 128),
-        Spot("CH2", "chapel_zone", -736, 416, 128),
-        Spot("CH3", "chapel_zone", -1088, 1024, 128),
-        Spot("CH4", "chapel_zone", -480, 1520, 128),
+    "north_bailey": [
+        Spot("NB1", "north_bailey", -480,   864,  64),
+        Spot("NB2", "north_bailey",  480,   864,  64),
+        Spot("NB3", "north_bailey", -480,  1344,  64),
+        Spot("NB4", "north_bailey",  480,  1344,  64),
     ],
     "crypt_zone": [
-        Spot("CR1", "crypt_zone", -1472, 864, 0),
-        Spot("CR2", "crypt_zone", -1440, -768, 0),
-        Spot("CR3", "crypt_zone", -1664, -672, 0),
-        Spot("CR4", "crypt_zone", -1472, 704, 0),
+        Spot("CR1", "crypt_zone",  -1056,   864,   0),
+        Spot("CR2", "crypt_zone",  -1504,   864,   0),
+        Spot("CR3", "crypt_zone",  -1056,  1312,   0),
+        Spot("CR4", "crypt_zone",  -1280,  1296,   0),
     ],
+    "wall_zone": _WALL_SPAWNS,
 }
 
 HOMES = {
-    "start_zone": (0, -384),
-    "stable_zone": (960, -448),
-    "garden_zone": (-960, -352),
-    "forge_zone": (288, -736),
-    "ditch_zone": (-960, -736),
-    "ward_zone": (0, 400),
-    "hall_zone": (768, 864),
-    "wall_zone": (2144, 64),
-    "chapel_zone": (-960, 464),
-    "crypt_zone": (-1504, -160),
+    "start_zone":   (0, -352),
+    "keep_f2_zone": (0, -352),
+    "keep_f3_zone": (0, -352),
+    "south_bailey": (0, -688),
+    "east_bailey":  (1024, 64),
+    "west_bailey":  (-1024, 64),
+    "forge_zone":   (-1056, -1024),
+    "north_bailey": (0, 848),
+    "crypt_zone":   (-1088, 1088),
+    "wall_zone":    (2144, 64),
 }
 
-# 360-degree Wall Walk centerline loop along mid-radius of expanded concentric annulus
+# 360-degree Wall Walk centerline loop
 WALL_LOOP_PTS = [
-    (round(OVAL_CX + 2160 * cos(2 * pi * (k + 0.5) / N_OVAL)),
-     round(OVAL_CY + 1872 * sin(2 * pi * (k + 0.5) / N_OVAL)))
+    (round(OVAL_CX + 2144 * cos(2 * pi * (k + 0.5) / N_OVAL)),
+     round(OVAL_CY + 1856 * sin(2 * pi * (k + 0.5) / N_OVAL)))
     for k in range(N_OVAL)
 ]
 WALL_LOOP_PTS.append(WALL_LOOP_PTS[0])
 
-# Walkable inner bailey ring looping behind the Chapel & Great Hall keep buildings
-INNER_RING_PTS = [
-    (-480, 1520), (640, 1520), (1120, 1440), (1392, 1200), (1440, 960),
-    (1440, 64), (1440, -448), (1248, -960), (960, -1024), (720, -992),
-    (384, -992), (384, -736), (-384, -736), (-384, -992), (-736, -992),
-    (-736, -736), (-960, -736), (-960, -320), (-784, -320), (-784, -16),
-    (-960, -16), (-960, 464), (-784, 464), (-784, 1440), (-480, 1520),
+# Full 360° Exterior Bailey Ring looping all the way around the 3-story Central Castle!
+BAILEY_RING_PTS = [
+    (-480, 1120), (-320, 1280), (320, 1280), (480, 1120), (1120, 1120),
+    (1120, 64), (1120, -1024), (480, -1024), (320, -1184), (-320, -1184),
+    (-480, -1024), (-1024, -1024), (-1024, -768), (-1280, -768),
+    (-1280, -352), (-1024, -352), (-1024, 448), (-1280, 448), (-1280, 928),
+    (-1024, 928), (-1024, 1120), (-480, 1120),
 ]
 
 ROUTES = [
-    Route("L1", "Toll Yard cart loop", "start_zone", True, [
-        (-224, -320), (224, -320), (224, 64), (-224, 64), (-224, -320),
+    Route("L1",  "Castle Hall (F1) indoor loop",    "start_zone",   True,  64, [
+        (-384, -352), (384, -352), (384, 448), (-384, 448), (-384, -352),
     ]),
-    Route("L2", "Stables barn loop", "stable_zone", True, [
-        (960, -1024), (960, -448), (1248, -448), (1248, -864), (1120, -1024), (960, -1024),
+    Route("L2",  "Royal Gallery (F2) loop",         "keep_f2_zone", True, 256, [
+        (-384, -352), (384, -352), (384, 240), (-384, 240), (-384, -352),
     ]),
-    Route("L3", "Herb Garden well loop", "garden_zone", True, [
-        (-1088, -288), (-784, -288), (-784, -32), (-1088, -32), (-1088, -288),
+    Route("L3",  "Belfry Crown (F3) rooftop loop",  "keep_f3_zone", True, 448, [
+        (-392, -352), (392, -352), (392, 448), (-392, 448), (-392, -352),
     ]),
-    Route("L4", "Forge foundry loop", "forge_zone", True, [
-        (-384, -1152), (384, -1152), (384, -736), (-384, -736), (-384, -1152),
+    Route("L4",  "South Gate Yard cart loop",       "south_bailey", True,  64, [
+        (-384, -1216), (384, -1216), (384, -704), (-384, -704), (-384, -1216),
     ]),
-    Route("L5", "Dry Ditch pier loop", "ditch_zone", True, [
-        (-1120, -1120), (-768, -1120), (-768, -736), (-1120, -736), (-1120, -1120),
+    Route("L5",  "East Stables wagon loop",         "east_bailey",  True,  64, [
+        (1024, -448), (1536, -448), (1536, 448), (1024, 448), (1024, -448),
     ]),
-    Route("L6", "Upper Ward Bell Tower loop", "ward_zone", True, [
-        (-288, 384), (288, 384), (288, 832), (-288, 832), (-288, 384),
+    Route("L6",  "West Herbary well loop",          "west_bailey",  True,  64, [
+        (-1536, -288), (-1024, -288), (-1024, 384), (-1536, 384), (-1536, -288),
     ]),
-    Route("L7", "Great Hall keep loop", "hall_zone", True, [
-        (736, 560), (1056, 560), (1056, 960), (736, 960), (736, 560),
+    Route("L7",  "SW Forge & Power foundry loop",   "forge_zone",   True,  32, [
+        (-1360, -928), (-1200, -1088), (-976, -1088), (-976, -704), (-1360, -704), (-1360, -928),
     ]),
-    Route("L8", "360° Wall Walk battlement loop", "wall_zone", True, WALL_LOOP_PTS),
-    Route("L9", "Chapel cloister loop", "chapel_zone", True, [
-        (-1152, 464), (-784, 464), (-784, 928), (-1152, 928), (-1152, 464),
+    Route("L8",  "360° Wall Walk battlement loop",  "wall_zone",    True, 208, WALL_LOOP_PTS),
+    Route("L9",  "North Cloister abbey loop",       "north_bailey", True,  64, [
+        (-384, 832), (384, 832), (384, 1344), (-384, 1344), (-384, 832),
     ]),
-    Route("L10", "Crypt tomb loop", "crypt_zone", True, [
-        (-1808, -640), (-1472, -640), (-1472, -160), (-1808, -160), (-1808, -640),
+    Route("L10", "NW Crypt tomb loop",              "crypt_zone",   True,   0, [
+        (-1344, 832), (-976, 832), (-976, 1200), (-1264, 1200), (-1344, 1104), (-1344, 832),
     ]),
-    Route("R", "Inner Bailey full ring (behind keep)", "hall_zone", True, INNER_RING_PTS),
-    Route("G", "Grand castle lap", "start_zone", True, [
-        (320, -160), (960, -160), (960, -1024), (720, -1024), (720, -992),
-        (384, -992), (384, -1152), (-384, -1152), (-384, -992), (-736, -992),
-        (-736, -736), (-960, -736), (-960, -320), (-784, -320), (-784, -16),
-        (-960, -16), (-960, 464), (-784, 464), (-784, 1440), (-480, 1520),
-        (640, 1520), (1120, 1440), (1392, 1200), (1440, 960), (1440, 64),
-        (1440, -448), (960, -448), (960, -160), (320, -160),
+    Route("R",   "Outer Bailey 360° ring around Castle", "south_bailey", True, 64, BAILEY_RING_PTS),
+    Route("G",   "Grand Castle + South/East/North lap",  "start_zone",   True, 64, [
+        (0, -352), (0, -704), (384, -704), (384, -1024), (1120, -1024),
+        (1120, 64), (1120, 1120), (384, 1120), (384, 832), (0, 832),
+        (0, 448), (384, 448), (384, -352), (0, -352),
     ]),
 ]
 
@@ -773,25 +939,27 @@ def home_of(key):
     return HOMES[key]
 
 
-# --- Geometry & Grid Helpers ----------------------------------------------------------------
+def home3_of(key):
+    x, y = HOMES[key]
+    return x, y, ZONE_BY_KEY[key].z
 
-def floor_at(x, y):
-    best = None
+
+# --- 3D Multi-Layer Walkability Grid & Automated Checks -------------------------------------
+
+def floor_at(x, y, near_z=None):
+    """Return walkable floor Z at (x, y); if near_z is given, pick the closest layer."""
+    cand = []
     for fs in FLOOR_SLABS:
         if point_in_poly(x, y, fs.poly):
-            if best is None or fs.z > best:
-                best = fs.z
-    return best
+            cand.append(fs.z)
+    if not cand:
+        return None
+    if near_z is None:
+        return max(cand)
+    return min(cand, key=lambda fz: abs(fz - near_z))
 
 
-def zone_at(x, y):
-    for fs in FLOOR_SLABS:
-        if point_in_poly(x, y, fs.poly):
-            return fs.zone
-    return None
-
-
-def _fill_poly_floor(grid, poly, z):
+def _add_poly_floor(grid, poly, z):
     x1, y1, x2, y2 = poly_bbox(poly)
     i1 = max(0, int((x1 - GX) // STEP))
     i2 = min(GW - 1, int((x2 - GX) // STEP))
@@ -802,11 +970,21 @@ def _fill_poly_floor(grid, poly, z):
         row = grid[j]
         for i in range(i1, i2 + 1):
             cx = GX + (i + 0.5) * STEP
-            if point_in_poly(cx, cy, poly) and z > row[i]:
-                row[i] = z
+            if point_in_poly(cx, cy, poly):
+                cell_zs = row[i]
+                # Replace any existing layer within 24u (e.g. stair step rising above base slab)
+                replaced = False
+                for idx, oz in enumerate(cell_zs):
+                    if abs(oz - z) <= 24:
+                        if z > oz:
+                            cell_zs[idx] = z
+                        replaced = True
+                        break
+                if not replaced:
+                    cell_zs.append(z)
 
 
-def _block_poly(grid, poly, z1, z2):
+def _block_poly_3d(grid, poly, z1, z2):
     x1, y1, x2, y2 = poly_bbox(poly)
     i1 = max(0, int((x1 - GX) // STEP))
     i2 = min(GW - 1, int((x2 - GX) // STEP))
@@ -816,27 +994,36 @@ def _block_poly(grid, poly, z1, z2):
         cy = GY + (j + 0.5) * STEP
         row = grid[j]
         for i in range(i1, i2 + 1):
-            fz = row[i]
-            if fz >= 0 and z2 > fz + STEP_UP and z1 < fz + 72:
-                cx = GX + (i + 0.5) * STEP
-                if point_in_poly(cx, cy, poly):
-                    row[i] = -1
+            cell_zs = row[i]
+            if not cell_zs:
+                continue
+            cx = GX + (i + 0.5) * STEP
+            if point_in_poly(cx, cy, poly):
+                row[i] = [fz for fz in cell_zs if not (z2 > fz + STEP_UP and z1 < fz + 72)]
 
 
 def walk_grid(open_doors=(), structures=True):
-    grid = [[-1] * GW for _ in range(GH)]
+    grid = [[[] for _ in range(GW)] for _ in range(GH)]
     for fs in FLOOR_SLABS:
-        _fill_poly_floor(grid, fs.poly, fs.z)
+        _add_poly_floor(grid, fs.poly, fs.z)
     for w in WALLS:
-        _block_poly(grid, w.poly, w.z1, w.z2)
+        _block_poly_3d(grid, w.poly, w.z1, w.z2)
     open_set = set(open_doors)
     for d in DOORS:
         if d.n not in open_set:
-            _block_poly(grid, rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, d.z + 260)
+            _block_poly_3d(grid, rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, d.z + 188)
     if structures:
         for b in STRUCTURES:
-            if b.kind != "hoist_pad":
-                _block_poly(grid, rect_poly(b.x1, b.y1, b.x2, b.y2), b.z1, b.z2)
+            _block_poly_3d(grid, rect_poly(b.x1, b.y1, b.x2, b.y2), b.z1, b.z2)
+        for ib in INNER_BUILDINGS:
+            g = building_geom(ib)
+            nx, ny = g["n"]
+            bl_b = (g["bl"][0] - nx * 24.0, g["bl"][1] - ny * 24.0)
+            br_b = (g["br"][0] - nx * 24.0, g["br"][1] - ny * 24.0)
+            mask = [bl_b, br_b, g["fr"], g["fl"]]
+            if poly_area(mask) < 0:
+                mask.reverse()
+            _block_poly_3d(grid, mask, ib.base_z - 32, ib.base_z + ib.h_wall)
     return grid
 
 
@@ -844,44 +1031,66 @@ def cell(x, y):
     return int((x - GX) // STEP), int((y - GY) // STEP)
 
 
-def flood(grid, sx, sy):
+def _match_layer(cell_zs, target_z):
+    best = None
+    for z in cell_zs:
+        if abs(z - target_z) <= STEP_UP and (best is None or abs(z - target_z) < abs(best - target_z)):
+            best = z
+    return best
+
+
+def flood3d(grid, sx, sy, sz):
     ci, cj = cell(sx, sy)
-    seen = [[0] * GW for _ in range(GH)]
-    if not (0 <= ci < GW and 0 <= cj < GH) or grid[cj][ci] < 0:
+    seen = set()
+    if not (0 <= ci < GW and 0 <= cj < GH):
         return seen
-    seen[cj][ci] = 1
-    q = deque([(ci, cj)])
+    z0 = _match_layer(grid[cj][ci], sz)
+    if z0 is None:
+        return seen
+    start = (ci, cj, z0)
+    seen.add(start)
+    q = deque([start])
     while q:
-        i, j = q.popleft()
-        za = grid[j][i]
+        i, j, za = q.popleft()
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             ni, nj = i + di, j + dj
-            if 0 <= ni < GW and 0 <= nj < GH and not seen[nj][ni]:
-                zb = grid[nj][ni]
-                if zb >= 0 and abs(za - zb) <= STEP_UP:
-                    seen[nj][ni] = 1
-                    q.append((ni, nj))
+            if 0 <= ni < GW and 0 <= nj < GH:
+                for zb in grid[nj][ni]:
+                    if abs(za - zb) <= STEP_UP:
+                        st = (ni, nj, zb)
+                        if st not in seen:
+                            seen.add(st)
+                            q.append(st)
     return seen
 
 
-def at(seen, x, y):
+def at3d(seen, x, y, z):
     i, j = cell(x, y)
-    return 0 <= i < GW and 0 <= j < GH and bool(seen[j][i])
+    for dz in range(-STEP_UP, STEP_UP + 1):
+        if (i, j, z + dz) in seen:
+            return True
+    return False
 
 
-def clear_width(grid, x, y):
+def clear_width_3d(grid, x, y, z_hint):
     ci, cj = cell(x, y)
-    if not (0 <= ci < GW and 0 <= cj < GH) or grid[cj][ci] < 0:
+    if not (0 <= ci < GW and 0 <= cj < GH):
         return 0
+    z0 = _match_layer(grid[cj][ci], z_hint)
+    if z0 is None:
+        # Fallback: pick closest layer in cell if route climbs stairs (e.g. Bailey ring across Forge/Crypt)
+        if not grid[cj][ci]:
+            return 0
+        z0 = min(grid[cj][ci], key=lambda v: abs(v - z_hint))
     def span(di, dj):
         count = 0
-        z_prev = grid[cj][ci]
+        z_prev = z0
         for k in range(1, 24):
             ni, nj = ci + di * k, cj + dj * k
             if not (0 <= ni < GW and 0 <= nj < GH):
                 break
-            zb = grid[nj][ni]
-            if zb < 0 or abs(zb - z_prev) > STEP_UP:
+            zb = _match_layer(grid[nj][ni], z_prev)
+            if zb is None:
                 break
             z_prev = zb
             count += 1
@@ -906,30 +1115,28 @@ def route_length(route):
     return sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(route.points, route.points[1:]))
 
 
-# --- Automated Checks -----------------------------------------------------------------------
-
 def check():
     problems, narrow = [], {}
     names = {z.key: z.name for z in ZONES}
     all_doors = [d.n for d in DOORS]
 
     shut = walk_grid()
-    reach = {z.key: flood(shut, *home_of(z.key)) for z in ZONES}
+    reach = {z.key: flood3d(shut, *home3_of(z.key)) for z in ZONES}
     for z in ZONES:
-        if not at(reach[z.key], *home_of(z.key)):
-            problems.append(f"Home point for {z.name} ({home_of(z.key)}) is blocked or void")
+        if not at3d(reach[z.key], *home3_of(z.key)):
+            problems.append(f"Home point for {z.name} ({home3_of(z.key)}) is blocked or void")
         for other in ZONES:
-            if z.key != other.key and at(reach[z.key], *home_of(other.key)):
+            if z.key != other.key and at3d(reach[z.key], *home3_of(other.key)):
                 problems.append(f"{z.name} leaks into {other.name} with all doors shut")
 
     for d in DOORS:
         wide = max(d.x2 - d.x1, d.y2 - d.y1)
         if wide < DOORWAY:
             problems.append(f"Door {d.n} is only {wide} wide (need >= {DOORWAY})")
-        got = flood(walk_grid([d.n]), *home_of(d.a))
+        got = flood3d(walk_grid([d.n]), *home3_of(d.a))
         for z in ZONES:
             expected = z.key in (d.a, d.b)
-            actual = at(got, *home_of(z.key))
+            actual = at3d(got, *home3_of(z.key))
             if actual != expected:
                 problems.append(
                     f"Door {d.n} should connect {names[d.a]} <-> {names[d.b]}, "
@@ -937,27 +1144,32 @@ def check():
                 )
 
     open_grid = walk_grid(all_doors)
-    everywhere = flood(open_grid, *home_of("start_zone"))
-    lost = sum(1 for j in range(GH) for i in range(GW) if open_grid[j][i] >= 0 and not everywhere[j][i])
+    everywhere = flood3d(open_grid, *home3_of("start_zone"))
+    lost = sum(
+        1 for j in range(GH) for i in range(GW) for fz in open_grid[j][i]
+        if (i, j, fz) not in everywhere
+    )
     if lost:
-        problems.append(f"{lost} walkable floor cells cannot be reached from Toll Yard")
+        problems.append(f"{lost} walkable 3D floor cells cannot be reached from Castle Hall (F1)")
 
     for s in STARTS:
-        if not at(reach["start_zone"], s.x, s.y):
-            problems.append(f"Player start {s.name} is not reachable in Toll Yard")
+        if not at3d(reach["start_zone"], s.x, s.y, s.z):
+            problems.append(f"Player start {s.name} is not reachable in Castle Hall (F1)")
 
     for zkey, spots in SPAWNS.items():
         for s in spots:
-            if not at(reach[zkey], s.x, s.y):
-                problems.append(f"Zombie spawn {s.name} at ({s.x}, {s.y}) is not reachable in {names[zkey]}")
+            if not at3d(reach[zkey], s.x, s.y, s.z):
+                problems.append(f"Zombie spawn {s.name} at ({s.x}, {s.y}, {s.z}) is not reachable in {names[zkey]}")
             else:
-                fz = floor_at(s.x, s.y)
+                fz = floor_at(s.x, s.y, s.z)
                 if fz is None or abs(fz - s.z) > 1:
                     problems.append(f"Zombie spawn {s.name} z={s.z} does not match floor z={fz}")
 
     for it in ITEMS:
-        if not at(everywhere, it.x, it.y):
-            problems.append(f"Item {it.name} at ({it.x}, {it.y}) is not reachable")
+        if not at3d(everywhere, it.x, it.y, it.z):
+            problems.append(f"Item {it.name} at ({it.x}, {it.y}, {it.z}) is not reachable")
+        if it.kind == "power" and at3d(reach["start_zone"], it.x, it.y, it.z):
+            problems.append("Power switch must be outside the castle behind buyable doors")
 
     for z in ZONES:
         ways = sum(z.key in (d.a, d.b) for d in DOORS)
@@ -965,18 +1177,18 @@ def check():
             problems.append(f"{z.name} has only {ways} door(s) (need >= 2)")
 
     non_power_doors = [d.n for d in DOORS if d.cost > 0]
-    pre_power = flood(walk_grid(non_power_doors), *home_of("start_zone"))
+    pre_power = flood3d(walk_grid(non_power_doors), *home3_of("start_zone"))
     for z in ZONES:
         if z.key == "crypt_zone":
             continue
-        if not at(pre_power, *home_of(z.key)):
+        if not at3d(pre_power, *home3_of(z.key)):
             problems.append(f"{z.name} is unreachable before power is turned on")
         ways = sum(z.key in (d.a, d.b) for d in DOORS if d.cost > 0)
         if ways < 2:
             problems.append(f"{z.name} has only {ways} non-power door(s) (need >= 2)")
 
     for r in ROUTES:
-        worst = min((clear_width(open_grid, x, y), round(x), round(y)) for x, y in walk_along(r))
+        worst = min((clear_width_3d(open_grid, x, y, r.z), round(x), round(y)) for x, y in walk_along(r))
         narrow[r.key] = worst[0]
         if r.closed and worst[0] < PINCH:
             problems.append(f"Loop {r.key} ({r.name}) narrows to {worst[0]} near {worst[1:]}")
@@ -1005,29 +1217,35 @@ def picture():
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Segoe UI, system-ui, sans-serif">',
         f'<rect width="{w}" height="{h}" fill="#1b1c1e"/>',
     ]
-    # Scattered exterior buildings attached to OVAL_OUT
     for ob in OUTER_BUILDINGS:
-        g = outer_building_geom(ob)
+        g = building_geom(ob)
         col = "#6d5b49" if ob.roof_mat == "shingle" else "#48525e"
         parts.append(f'<polygon points="{pts_str(g["poly"])}" fill="{col}" stroke="#222" stroke-width="1"/>')
     for z in ZONES:
+        if z.key in ("keep_f2_zone", "keep_f3_zone"):
+            continue  # drawn as central 3-story castle footprint
         for poly in ZONE_POLYS[z.key]:
             parts.append(f'<polygon points="{pts_str(poly)}" fill="{z.colour}" stroke="#333" stroke-width="1"/>')
+    for ib in INNER_BUILDINGS:
+        g = building_geom(ib)
+        col = "#6d5b49" if ib.roof_mat == "shingle" else "#48525e"
+        parts.append(f'<polygon points="{pts_str(g["poly"])}" fill="{col}" stroke="#222" stroke-width="1"/>')
     for st in STAIRS:
         parts.append(
             f'<rect x="{sx(st.x1):.1f}" y="{sy(st.y2):.1f}" width="{(st.x2 - st.x1) * scale:.1f}" '
             f'height="{(st.y2 - st.y1) * scale:.1f}" fill="#8f8370" stroke="#222" stroke-width="1"/>'
         )
     for wall in WALLS:
-        if wall.kind == "arch":
-            col = "#8b8378"
-        elif wall.kind == "parapet":
-            col = "#737a82"
-        else:
-            col = "#4a4e54"
+        if wall.z1 >= 240:
+            continue
+        col = "#737a82" if wall.kind == "parapet" else "#3e4248" if wall.kind == "keep" else "#4a4e54"
         parts.append(f'<polygon points="{pts_str(wall.poly)}" fill="{col}"/>')
+    for ct in CASTLE_TURRETS:
+        parts.append(f'<circle cx="{sx(ct.x):.1f}" cy="{sy(ct.y):.1f}" r="{ct.r * scale:.1f}" fill="#585d66" stroke="#111" stroke-width="1.2"/>')
     for b in STRUCTURES:
-        col = "#69645d" if b.kind != "bell_tower" else "#4a4640"
+        if b.z1 >= 240:
+            continue
+        col = "#4a4640" if "bell" in b.kind else "#69645d"
         parts.append(
             f'<rect x="{sx(b.x1):.1f}" y="{sy(b.y2):.1f}" width="{(b.x2 - b.x1) * scale:.1f}" '
             f'height="{(b.y2 - b.y1) * scale:.1f}" fill="{col}" stroke="#222" stroke-width="1"/>'
@@ -1044,10 +1262,13 @@ def picture():
             f'fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" text-anchor="middle">{d.n}</text>'
         )
     for z in ZONES:
+        if z.key in ("keep_f2_zone", "keep_f3_zone"):
+            continue
         hx, hy = home_of(z.key)
+        lbl = "3-Story Castle (F1/F2/F3)" if z.key == "start_zone" else f"{z.name} (z={z.z})"
         parts.append(
             f'<text x="{sx(hx):.1f}" y="{sy(hy) - 10:.1f}" font-size="13" font-weight="700" '
-            f'fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">{z.name} (z={z.z})</text>'
+            f'fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">{lbl}</text>'
         )
     for it in ITEMS:
         col = {"perk": "#1d4ed8", "box": "#92400e", "pap": "#6d28d9", "power": "#ca8a04", "part": "#15803d"}[it.kind]
@@ -1062,62 +1283,73 @@ def write_doc(narrow):
         for z in ZONES
     )
     door_rows = "\n".join(
-        f"| {d.n} | {ZONE_BY_KEY[d.a].name} ↔ {ZONE_BY_KEY[d.b].name} | {'Power' if d.cost == 0 else d.cost} | {max(d.x2 - d.x1, d.y2 - d.y1)} |"
+        f"| {d.n} | {ZONE_BY_KEY[d.a].name} ↔ {ZONE_BY_KEY[d.b].name} | {'Power' if d.cost == 0 else d.cost} | {d.z} | {d.label} |"
         for d in DOORS
     )
     route_rows = "\n".join(
-        f"| {r.key} | {r.name} | {route_length(r):.0f} | {narrow[r.key]} |"
+        f"| {r.key} | {r.name} | {r.z} | {route_length(r):.0f} | {narrow[r.key]} |"
         for r in ROUTES
     )
-    outer_rows = "\n".join(
-        f"| {ob.name} | Seg {ob.seg} | {ob.width} × {ob.depth} | {ob.roof_style} ({ob.roof_mat}) |"
-        for ob in OUTER_BUILDINGS
+    in_rows = "\n".join(
+        f"| {b.name} | Seg {b.seg} | {ZONE_BY_KEY[b.zone].name} | {b.roof_style} ({b.roof_mat}) |"
+        for b in INNER_BUILDINGS
+    )
+    out_rows = "\n".join(
+        f"| {b.name} | Seg {b.seg} | {b.width} × {b.depth} | {b.roof_style} ({b.roof_mat}) |"
+        for b in OUTER_BUILDINGS
     )
     doc = f"""# Castle Zvonov Layout (`zm_zvonov`)
 
 Generated by `tools/layout.py`. Do not edit by hand — change `tools/layout.py` and rebuild.
 
 - Scale: 1 unit = 1 inch (Black Ops III Radiant units)
-- Expanded concentric double perimeter: **24-segment inner oval wall** (`RX = 2016..2080`, `RY = 1728..1792`) + **exterior oval wall** (`RX = 2240..2304`, `RY = 1952..2016`), centered at `(0, 64)`
-- Full **360° narrow elevated walkway** (`Wall Walk`, `Z 208`, `~160` wide) entered through all **4 cardinal gatehouses** (Doors 11, 12, 16, and power-locked West Crypt Gate Door 17)
-- High connectivity: **19 doors** (4-way central Toll Yard hub with South Gatehouse Door 18 into Forge, indoor Keep Door 19 between Chapel Nave & Great Hall, plus Back & East Inner Bailey Ring Doors 14 & 15)
-- **Zero free-standing walls:** every open portal, doorway, and barn end is bridged overhead with stone or timber archways
-- **10 roofed indoor areas** + **4 cardinal gatehouses** + **14 scattered exterior buildings** hugging `OVAL_OUT`
-- Walkable preview: `docs/castle-3d.html`
-- Overhead plan: `docs/castle-map.svg`
+- **Grand 3-Story Central Castle (`1,536 × 1,152`):** Centered at `(0, 64)` with **3 stacked walkable floors** (`Floor 1 Z=64`, `Floor 2 Z=256`, `Floor 3 Z=448`), 4 corner turrets (`Z=824`), 2 South Barbican towers (`Z=672`), and a soaring central **Bell Tower Spire (`Z=960`)**
+- **Spawn INSIDE the Castle:** Players start in `Castle Hall (F1)` (`start_zone`) and buy doors to either ascend through the 3-story keep or break out into the exterior bailey yards toward the **Waterwheel Power Switch** in `SW Forge & Mill`
+- **Inner & Outer Wall Villages:** **14 medieval buildings** clinging around the inside of `OVAL_IN` + **14 exterior buildings** around `OVAL_OUT`, framed by the **360° elevated Wall Walk** (`Z=208`) with 8 outer bastion towers and 4 cardinal gatehouses
+- **Zero free-standing walls:** Every radial bailey divider connects flush from the Castle corners out to `OVAL_IN` with overhead stone archways
 
-## Areas (10, side by side, no stacked floors)
+## Zones (10 — 3 Stacked Castle Stories + 6 Exterior Yards + 360° Wall Walk)
 
 | Area | Script key | Floor Z | Spawns | Perk |
 |---|---|---:|---:|---|
 {zone_rows}
 
-## Doors (19, all 192 wide)
+## Doors (18, all 192 wide)
 
-| # | Connects | Cost | Width |
-|---:|---|---:|---:|
+| # | Connects | Cost | Z | Description |
+|---:|---|---:|---:|---|
 {door_rows}
 
-## Training Loops
+## Training Loops (12)
 
-| Key | Route | Length | Narrowest |
-|---|---|---:|---:|
+| Key | Route | Z | Length | Narrowest |
+|---|---|---:|---:|---:|
 {route_rows}
 
-## Exterior Wall-Hugging Buildings (14, scenic around `OVAL_OUT`)
+## Inner-Wall Village Buildings (14, hugging inside `OVAL_IN`)
+
+| Building | Wall Seg | Yard | Roof |
+|---|---:|---|---|
+{in_rows}
+
+## Exterior Wall-Hugging Buildings (14, hugging outside `OVAL_OUT`)
 
 | Building | Wall Seg | Footprint | Roof |
 |---|---:|---|---|
-{outer_rows}
+{out_rows}
 """
     DOC_FILE.write_text(doc, encoding="utf-8", newline="\n")
 
 
 def main():
     problems, narrow = check()
-    print(f"Castle Zvonov (v0.5 expanded concentric): {len(ZONES)} zones, {len(DOORS)} doors, {len(STAIRS)} stairs, {len(FLOOR_SLABS)} floor slabs, {len(WALLS)} wall pieces, {len(OUTER_BUILDINGS)} outer buildings")
+    print(
+        f"Castle Zvonov (v0.6 3-story central castle): {len(ZONES)} zones, {len(DOORS)} doors, "
+        f"{len(STAIRS)} stairs, {len(FLOOR_SLABS)} floor slabs, {len(WALLS)} wall pieces, "
+        f"{len(INNER_BUILDINGS)} inner buildings, {len(OUTER_BUILDINGS)} outer buildings"
+    )
     for r in ROUTES:
-        print(f"  {r.key:>3} {r.name}: {route_length(r):.0f} units, narrowest {narrow[r.key]}")
+        print(f"  {r.key:>3} {r.name} (Z={r.z}): {route_length(r):.0f} units, narrowest {narrow[r.key]}")
     if problems:
         print("PROBLEMS:")
         for p in problems:

@@ -29,4 +29,4 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 - **"It finished" isn't "it worked":** Always read tool output and exit codes.
 - **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
-- **Layout constraints:** No stacked floors (at most one walkable floor slab per `(x, y)`), and keep staircase step rise ≤ 18 units.
+- **Layout constraints:** Stacked multi-story floors (e.g. the 3-story central castle) require distinct non-overlapping Z-range `info_volume`s, floor cutouts over stairwells, and staircase step rise ≤ 18 units.

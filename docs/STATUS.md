@@ -4,27 +4,27 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 **Last changed:** 31 December 2026
 
-## What works now (Version 0.5 — source & browser preview ready)
+## What works now (Version 0.6 — source & browser preview ready)
 
-- **Expanded concentric fortress (`tools/layout.py`, `docs/castle-map.svg`, `docs/LAYOUT.md`):** Grew all 4 concentric 24-segment oval rings by `+256` (`4,576 × 4,000` outer footprint, 8 bastion towers), expanded to **19 doors** & **12 stairs** (all 4 cardinal N/E/S/W Wall Walk gatehouses including power-locked West Crypt Door 17, 4-way Toll Yard hub via Door 18 into Forge, and indoor Chapel↔Great Hall Door 19). All 12 loops pass (`≥ 144` wide; `L8` 360° Wall Walk `12,649u`, `R` Inner Bailey ring `10,172u`, `G` Grand lap `12,080u`).
-- **Zero free-standing walls & 14 exterior buildings:** Continuous keep perimeters with overhead stone archways over every portal & doorway, overhead oak timber beams bridging the Stables barn walls, and **14 creative medieval outbuildings** clinging around `OVAL_OUT` between the bastion towers.
-- **Browser 3D castle (`docs/castle-3d.html`):** Rebuilt with all 14 exterior buildings, 4 cardinal gatehouses, 10 roofed indoor areas, overhead archways, exact polygonal Wall Walk collision, double-ring minimap, and 44 spawns (`node --check` passed).
-- **BO3 map source (`map/prefabs/blocks.map`, `map/zm_zvonov.map`, `zm_zvonov.gsc`):** Updated with **949 brushes (0 problems)**, expanded sealed skybox (`±2880 × -2560..2688`), 14 non-colliding exterior buildings, 10 rooftops, 12 interior lights, and Doors 1–19 linked in `zm_zvonov.gsc`.
+- **Grand 3-story central castle (`tools/layout.py`, `docs/castle-map.svg`, `docs/LAYOUT.md`):** Cleared the old middle layout and built a **`1,536 × 1,152` three-story stone castle** at `(0, 64)` (`F1 Z=64`, `F2 Z=256`, `F3 Z=448`) with 4 corner turrets (`Z=824`), 2 South Barbican towers (`Z=672`), and a central Bell Tower spire (`Z=960`). Spawn is **inside Castle Hall (F1)** (`start_zone`); buy exit doors (`1–4`) to break out into the bailey and reach the **Waterwheel Power Switch** outside in `SW Forge & Mill` (unlocking `NW Crypt Vault` Pack-a-Punch).
+- **Inner & outer wall villages + 360° Wall Walk:** Expanded concentric double oval (`4,576 × 4,000`, 8 outer towers, 4 cardinal Wall Walk gates) with **14 solid inner-wall buildings** inside `OVAL_IN` + **14 scenic outer-wall buildings** outside `OVAL_OUT`. Zero free-standing walls; all 18 doors, 12 stairs, 44 spawns, and 12 loops pass 3D multi-layer checks (`≥ 144` wide; `R` Outer Bailey ring `9,865u`, `L8` 360° Wall Walk `12,547u`).
+- **Browser 3D castle (`docs/castle-3d.html`):** Upgraded `tools/scene.py` and `tools/walk.html` with stacked 3-story walking, Z-aware area HUD & floor jump keys (`1`–`3` for F1/F2/F3), 6 castle turrets, and all 28 wall buildings (`node --check` passed).
+- **BO3 map source (`map/prefabs/blocks.map`, `map/zm_zvonov.map`, `zm_zvonov.gsc`):** Updated with **1,087 brushes (0 problems)**, stacked non-overlapping `info_volume`s for F1/F2/F3, 18 doors wired in `zm_zvonov.gsc`, 12 warm lights across all 3 stories, and sealed skybox (`±2880 × -2560..2688`).
 - **Last built on PC:** `Castle Zvonov 0.3` (30 Dec 2026, 11:01 PM, backed up in `D:\Castle Zvonov builds\0.3 (2026-12-30 11.01 PM)`).
 
 ## Not tried yet
 
-- **Browser walkthrough (`0.5`):** Run `git pull` on PC and open `docs/castle-3d.html` to walk the expanded fortress, 4 cardinal Wall Walk gates, connected archways, and 14 outer buildings.
-- **Compile & playtest (`Castle Zvonov 0.5`):** On PC, close Radiant/BO3, run `sync.ps1 to-game` (runs `check_scripts.py` against Mod Tools), `sync.ps1 build`, and `sync.ps1 built-to-game`, then playtest.
+- **Browser walkthrough (`0.6`):** Run `git pull` on PC and open `docs/castle-3d.html` to spawn inside the 3-story castle, climb all 3 floors, and explore the inner & outer wall villages.
+- **Compile & playtest (`Castle Zvonov 0.6`):** On PC, close Radiant/BO3, run `sync.ps1 to-game` (runs `check_scripts.py` against Mod Tools), `sync.ps1 build`, and `sync.ps1 built-to-game`, then playtest.
 
 ## Made, not in a version yet
 
-- None (all v0.5 geometry, docs, and multi-agent configs are committed on `master`).
+- None (all v0.6 geometry, scripts, and docs are committed on `master`).
 
 ## Next
 
-1. Walk `docs/castle-3d.html` (v0.5) or inspect the mobile HTML progress viewer; note any Wall Walk choke points or tweaks to make after walking it.
-2. Pull on PC, run `sync.ps1 to-game` → `sync.ps1 build` → `sync.ps1 built-to-game`, and playtest `Castle Zvonov 0.5` in BO3.
+1. Inspect v0.6 in the mobile HTML viewer or walk `docs/castle-3d.html` on PC; note any tweaks for the 3-story castle or wall villages.
+2. Pull on PC, run `sync.ps1 to-game` → `sync.ps1 build` → `sync.ps1 built-to-game`, and playtest `Castle Zvonov 0.6` in BO3.
 3. Replace temporary Forge power switch with the waterwheel power quest, then dress one area at a time.
 
 ## Good to know

@@ -1,4 +1,4 @@
-"""What Castle Zvonov (v0.5 expanded concentric fortress + exterior village) looks like in 3D.
+"""What Castle Zvonov (v0.6 3-story central castle + inner & outer wall villages) looks like in 3D.
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
@@ -146,69 +146,61 @@ def make_props():
     m.box(-1.8, -5, -52, 1.8, 5, -16, GOLD, FLAT)
 
 
-def _make_outer_building_model(idx, ob):
-    """Build a detailed local-space medieval building clinging to OVAL_OUT (X = outward depth)."""
-    m = model(f"outer_{idx}")
-    hw = ob.width * 0.5
-    d = ob.depth
-    h = ob.h_wall
+def _make_wall_building_model(tag, b):
+    """Build a detailed local-space medieval wall-hugging building (X = depth away from wall)."""
+    m = model(tag)
+    hw = b.width * 0.5
+    d = b.depth
+    h = b.h_wall
     wall_col = {
         "stone": LIMESTONE,
         "moss_stone": MOSS_STONE,
         "dark_stone": CRYPT_GRANITE,
         "plaster": PLASTER,
         "wood": OAK,
-    }[ob.wall_mat]
-    wall_pat = PLANKS if ob.wall_mat == "wood" else STONE
-    roof_col = {"slate": SLATE, "dark_slate": DARK_SLATE, "shingle": SHINGLE}[ob.roof_mat]
-    plinth_col = CRYPT_GRANITE if ob.wall_mat == "dark_stone" else MOSS_STONE
+    }[b.wall_mat]
+    wall_pat = PLANKS if b.wall_mat == "wood" else STONE
+    roof_col = {"slate": SLATE, "dark_slate": DARK_SLATE, "shingle": SHINGLE}[b.roof_mat]
+    plinth_col = CRYPT_GRANITE if b.wall_mat == "dark_stone" else MOSS_STONE
 
-    # Grounded stone foundation plinth + main wall volume
-    m.box(-6, -hw, -32, d, hw, 56, plinth_col, STONE)
-    m.box(-6, -hw, 56, d, hw, h, wall_col, wall_pat)
+    m.box(-4, -hw, -32, d, hw, 52, plinth_col, STONE)
+    m.box(-4, -hw, 52, d, hw, h, wall_col, wall_pat)
 
-    # Half-timber framing beams on plaster/wood cottages
-    if ob.wall_mat in ("plaster", "wood"):
+    if b.wall_mat in ("plaster", "wood"):
         beam = DARK_OAK
-        m.box(d - 2, -hw - 2, 54, d + 4, hw + 2, 64, beam)
+        m.box(d - 2, -hw - 2, 50, d + 4, hw + 2, 60, beam)
         m.box(d - 2, -hw - 2, h - 10, d + 4, hw + 2, h + 2, beam)
         for py in (-hw - 2, 0, hw - 6):
-            m.box(d - 2, py, 56, d + 4, py + 8, h, beam)
-        # Side eaves beam
+            m.box(d - 2, py, 52, d + 4, py + 8, h, beam)
         for sy in (-hw - 3, hw - 5):
             m.box(-4, sy, h - 10, d + 3, sy + 8, h, beam)
 
-    # Pitched medieval roof
-    if ob.roof_style == "lean":
-        m.slab(1, -hw - 10, hw + 10, [(-8, h), (d + 14, h), (-8, h + ob.roof_h)], roof_col, ROOFING)
-    elif ob.roof_style == "gable":
-        m.slab(1, -hw - 12, hw + 12, [(-8, h), (d + 14, h), (d * 0.5, h + ob.roof_h)], roof_col, ROOFING)
-    else:  # hip / dovecote spire
+    if b.roof_style == "lean":
+        m.slab(1, -hw - 10, hw + 10, [(-6, h), (d + 14, h), (-6, h + b.roof_h)], roof_col, ROOFING)
+    elif b.roof_style == "gable":
+        m.slab(1, -hw - 12, hw + 12, [(-6, h), (d + 14, h), (d * 0.5, h + b.roof_h)], roof_col, ROOFING)
+    else:
         r_base = max(hw, d * 0.55) * 1.28
-        m.tube(d * 0.5, 0, h, h + ob.roof_h, r_base, 4, roof_col, ROOFING, 4)
-        m.tube(d * 0.5, 0, h + ob.roof_h, h + ob.roof_h + 24, 3, 2, IRON, METAL, 6)
+        m.tube(d * 0.5, 0, h, h + b.roof_h, r_base, 4, roof_col, ROOFING, 4)
+        m.tube(d * 0.5, 0, h + b.roof_h, h + b.roof_h + 24, 3, 2, IRON, METAL, 6)
 
-    # Optional stone chimney rising above ridge
-    if ob.chimney:
-        m.box(d * 0.22, hw * 0.35, h - 8, d * 0.48, hw * 0.65, h + ob.roof_h + 44, ASHLAR, STONE)
-        m.box(d * 0.20, hw * 0.32, h + ob.roof_h + 40, d * 0.50, hw * 0.68, h + ob.roof_h + 50, STONE_DARK, STONE)
+    if b.chimney:
+        m.box(d * 0.22, hw * 0.35, h - 8, d * 0.48, hw * 0.65, h + b.roof_h + 44, ASHLAR, STONE)
+        m.box(d * 0.20, hw * 0.32, h + b.roof_h + 40, d * 0.50, hw * 0.68, h + b.roof_h + 50, STONE_DARK, STONE)
 
-    # Optional warm amber glowing windows + timber shutters on front face
-    if ob.glow:
+    if b.glow:
         win_z = min(h - 36, max(84, h * 0.56))
-        win_ys = (-hw * 0.42, hw * 0.42) if ob.width >= 210 else (0,)
+        win_ys = (-hw * 0.42, hw * 0.42) if b.width >= 210 else (0,)
         for wy in win_ys:
             m.box(d - 1, wy - 14, win_z - 16, d + 4, wy + 14, win_z + 16, DARK_OAK)
             m.box(d + 1, wy - 9, win_z - 11, d + 5, wy + 9, win_z + 11, TORCH_GLOW, GLOW)
 
-    # Dark oak front door on taller cottages & barbicans
-    if h >= 170:
+    if h >= 164:
         m.box(d - 1, -22, 0, d + 4, 22, 86, DARK_OAK, PLANKS)
         m.box(d - 2, -26, 84, d + 6, 26, 94, STONE_DARK, STONE)
 
 
 def _merlons_along(world, poly, z_top, h=28, col=ASHLAR):
-    """Place angled crenellated merlons along a wall trapezoid [in0, out0, out1, in1]."""
     p0, q0, q1, p1 = poly
     seg_len = hypot(p1[0] - p0[0], p1[1] - p0[1])
     if seg_len < 60:
@@ -225,32 +217,14 @@ def _merlons_along(world, poly, z_top, h=28, col=ASHLAR):
 
 
 def _round_tower(world, cx, cy, z1, z2, r=92, roof_h=160, col=LIMESTONE, roof_col=SLATE):
-    world.tube(cx, cy, z1, z2, r * 1.08, r, col, STONE, 12)
-    world.tube(cx, cy, z2, z2 + 22, r * 1.12, r * 1.14, STONE_DARK, STONE, 12)
+    world.tube(cx, cy, z1, z2, r * 1.06, r, col, STONE, 12)
+    world.tube(cx, cy, z2, z2 + 22, r * 1.10, r * 1.14, STONE_DARK, STONE, 12)
     world.tube(cx, cy, z2 + 22, z2 + 22 + roof_h, r * 1.18, 4, roof_col, ROOFING, 12)
     world.tube(cx, cy, z2 + 22 + roof_h, z2 + 54 + roof_h, 3, 2, IRON, METAL, 6)
     for k in range(4):
         a = k * pi / 2 + pi / 4
         sx, sy = cx + cos(a) * (r + 1), cy + sin(a) * (r + 1)
         world.box(sx - 5, sy - 5, z2 - 96, sx + 5, sy + 5, z2 - 36, "#181715")
-
-
-def _archway(world, d, z_top=336, col=ASHLAR):
-    clear_top = 368 if d.z == 208 else min(z_top - 24, d.z + 216)
-    if z_top > clear_top:
-        world.box(d.x1, d.y1, clear_top, d.x2, d.y2, z_top, col, STONE)
-    if d.x2 - d.x1 > d.y2 - d.y1:
-        world.box(d.x1 - 12, d.y1 - 8, clear_top - 10, d.x2 + 12, d.y2 + 8, clear_top + 12, STONE_DARK, STONE)
-        if d.z == 208:
-            world.box(d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top, col, STONE)
-            world.box(d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top, col, STONE)
-            _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
-    else:
-        world.box(d.x1 - 8, d.y1 - 12, clear_top - 10, d.x2 + 8, d.y2 + 12, clear_top + 12, STONE_DARK, STONE)
-        if d.z == 208:
-            world.box(d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top, col, STONE)
-            world.box(d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top, col, STONE)
-            _gable_roof_y(world, d.x1 - 24, d.x2 + 24, d.y1 - 40, d.y2 + 40, z_top, 68, SLATE)
 
 
 def _gable_roof_y(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
@@ -261,6 +235,24 @@ def _gable_roof_y(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
 def _gable_roof_x(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
     my = (y1 + y2) / 2
     world.slab(0, x1, x2, [(y1 - 12, z_base), (y2 + 12, z_base), (my, z_base + peak_h)], col, ROOFING)
+
+
+def _archway(world, d, z_top=320, col=ASHLAR):
+    clear_top = 368 if d.z == 208 else min(z_top - 24, d.z + 188)
+    if z_top > clear_top:
+        world.box(d.x1, d.y1, clear_top, d.x2, d.y2, z_top, col, STONE)
+    if d.x2 - d.x1 > d.y2 - d.y1:
+        world.box(d.x1 - 10, d.y1 - 6, clear_top - 8, d.x2 + 10, d.y2 + 6, clear_top + 10, STONE_DARK, STONE)
+        if d.z == 208:
+            world.box(d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top, col, STONE)
+            world.box(d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top, col, STONE)
+            _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
+    else:
+        world.box(d.x1 - 6, d.y1 - 10, clear_top - 8, d.x2 + 6, d.y2 + 10, clear_top + 10, STONE_DARK, STONE)
+        if d.z == 208:
+            world.box(d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top, col, STONE)
+            world.box(d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top, col, STONE)
+            _gable_roof_y(world, d.x1 - 24, d.x2 + 24, d.y1 - 40, d.y2 + 40, z_top, 68, SLATE)
 
 
 def _perk_barrel(world, boards, labels, name, x, y, z, yaw):
@@ -304,55 +296,60 @@ def scene():
     def label(text, x, y, z, size=34, colour="#ffe8b0"):
         labels.append([text, round(x, 1), round(y, 1), round(z, 1), size, colour])
 
-    def _add_post(x, y, z1, z2, r=8, col=DARK_OAK):
-        world.box(x - r, y - r, z1, x + r, y + r, z2, col, PLANKS)
-
-    # ---- Clipped Oval Floors, 360-deg Wall Walk Annulus & Stairs ---------------------------
+    # ---- 1. Stacked 3-Story Castle Floors, Bailey Yards, 360° Wall Walk & Stairs -----------
     floor_solids = []
     zone_cols = {
-        "start_zone": "#7d776b",
-        "stable_zone": "#6f5f4b",
-        "garden_zone": "#586a3f",
-        "forge_zone": "#5f5852",
-        "ditch_zone": "#555145",
-        "ward_zone": "#878176",
-        "hall_zone": "#634c38",
-        "wall_zone": "#868278",
-        "chapel_zone": "#5d644f",
-        "crypt_zone": "#4c4f56",
+        "start_zone":   "#837d72",
+        "keep_f2_zone": "#6b5038",
+        "keep_f3_zone": "#89847a",
+        "south_bailey": "#7e786d",
+        "east_bailey":  "#6f5f4b",
+        "west_bailey":  "#586a3f",
+        "forge_zone":   "#5f5852",
+        "north_bailey": "#646a56",
+        "crypt_zone":   "#4c4f56",
+        "wall_zone":    "#868278",
     }
     for fs in L.FLOOR_SLABS:
         col = "#736e66" if fs.is_stair else zone_cols[fs.zone]
-        pat = STONE if (fs.is_stair or fs.zone in ("start_zone", "ward_zone", "wall_zone", "crypt_zone", "forge_zone")) else (
-            PLANKS if fs.zone == "hall_zone" else GROUND
+        pat = STONE if (fs.is_stair or fs.zone in ("start_zone", "keep_f3_zone", "south_bailey", "wall_zone", "crypt_zone", "forge_zone")) else (
+            PLANKS if fs.zone == "keep_f2_zone" else GROUND
         )
-        world.slab(2, -32, fs.z, fs.poly, col, pat)
+        world.slab(2, fs.z_bot, fs.z, fs.poly, col, pat)
         x1, y1, x2, y2 = L.poly_bbox(fs.poly)
         if _is_axis_rect(fs.poly):
-            floor_solids.append([x1, y1, -32, x2, y2, fs.z])
-            solids.append([x1, y1, -32, x2, y2, fs.z])
+            floor_solids.append([x1, y1, fs.z_bot, x2, y2, fs.z])
+            solids.append([x1, y1, fs.z_bot, x2, y2, fs.z])
         else:
-            poly_floors.append([x1, y1, -32, x2, y2, fs.z, fs.poly])
+            poly_floors.append([x1, y1, fs.z_bot, x2, y2, fs.z, fs.poly])
 
-    # ---- Concentric Double Curtain Walls, Connected Dividers & Overhead Archways -----------
+    # ---- 2. Concentric Curtain Walls, 3-Story Castle Keep Walls & Radial Dividers ----------
     for w in L.WALLS:
         if "Crypt" in w.name:
             col = CRYPT_GRANITE
-        elif "Ditch" in w.name:
-            col = MOSS_STONE
         elif w.kind in ("curtain", "parapet"):
             col = LIMESTONE
-        elif w.kind in ("rail", "arch"):
-            col = STONE_DARK if w.kind == "rail" else ASHLAR
-        else:
+        elif w.kind in ("keep", "keep_parapet"):
             col = ASHLAR
+        elif w.kind == "rail":
+            col = STONE_DARK
+        else:
+            col = LIMESTONE
         world.slab(2, w.z1, w.z2, w.poly, col, STONE)
-        if w.kind == "arch":
-            # Decorative stone springer molding along underside of overhead archway
-            x1, y1, x2, y2 = L.poly_bbox(w.poly)
-            world.box(x1 - 6, y1 - 6, w.z1 - 8, x2 + 6, y2 + 6, w.z1 + 8, STONE_DARK, STONE)
         if w.name.startswith(("Outer ", "Inner ")):
             _merlons_along(world, w.poly, w.z2, h=28, col=ASHLAR)
+        elif w.kind == "keep_parapet":
+            x1, y1, x2, y2 = L.poly_bbox(w.poly)
+            if x2 - x1 > y2 - y1:
+                x = x1 + 24
+                while x + 48 <= x2 - 24:
+                    world.box(x, y1, w.z2, x + 48, y2, w.z2 + 28, ASHLAR, STONE)
+                    x += 96
+            else:
+                y = y1 + 24
+                while y + 48 <= y2 - 24:
+                    world.box(x1, y, w.z2, x2, y + 48, w.z2 + 28, ASHLAR, STONE)
+                    y += 96
         if _is_axis_rect(w.poly):
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             solids.append([x1, y1, w.z1, x2, y2, w.z2])
@@ -360,98 +357,123 @@ def scene():
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             poly_walls.append([x1, y1, w.z1, x2, y2, w.z2, w.poly])
 
-    # ---- 8 Round Stone Bastion Towers anchored on expanded OVAL_OUT ------------------------
+    # Transparent clip across Floor 2 open gallery windows so players can see out without falling
+    for x1, y1, x2, y2 in (
+        (L.KEEP_X1, L.KEEP_Y1, L.KEEP_X2, L.KEEP_IY1),
+        (L.KEEP_X1, L.KEEP_IY2, L.KEEP_X2, L.KEEP_Y2),
+        (L.KEEP_X1, L.KEEP_IY1, L.KEEP_IX1, L.KEEP_IY2),
+        (L.KEEP_IX2, L.KEEP_IY1, L.KEEP_X2, L.KEEP_IY2),
+    ):
+        solids.append([x1, y1, 300, x2, y2, 396])
+
+    # ---- 3. 8 Outer Bastion Towers + 6 Central 3-Story Castle Turrets ----------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
         _round_tower(world, tx, ty, -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
 
-    # ---- 14 Creative Exterior Buildings Clinging to OVAL_OUT -------------------------------
+    for ct in L.CASTLE_TURRETS:
+        _round_tower(world, ct.x, ct.y, ct.z1, ct.z2, r=ct.r, roof_h=ct.roof_h, col=ASHLAR, roof_col=DARK_SLATE)
+
+    # ---- 4. 14 Exterior + 14 Interior Wall-Hugging Medieval Buildings ----------------------
     for idx, ob in enumerate(L.OUTER_BUILDINGS):
-        _make_outer_building_model(idx, ob)
-        g = L.outer_building_geom(ob)
-        # Anchor point is midpoint of back face on OVAL_OUT
+        tag = f"outer_{idx}"
+        _make_wall_building_model(tag, ob)
+        g = L.building_geom(ob)
         ax = (g["bl"][0] + g["br"][0]) * 0.5
         ay = (g["bl"][1] + g["br"][1]) * 0.5
-        put(f"outer_{idx}", ax, ay, 0, yaw=g["yaw"], bump=False, size=1)
-        # Scatter a few barrels/crates beside exterior workshops
+        put(tag, ax, ay, 0, yaw=g["yaw"], bump=False, size=1)
         if ob.wall_mat in ("wood", "plaster"):
             nx, ny = g["n"]
             tx, ty = g["t"]
-            px = ax + nx * (ob.depth + 26) + tx * (ob.width * 0.3)
-            py = ay + ny * (ob.depth + 26) + ty * (ob.width * 0.3)
-            put("barrel" if idx % 2 == 0 else "crate", px, py, -8, yaw=g["yaw"], bump=False)
+            put("barrel" if idx % 2 == 0 else "crate", ax + nx * (ob.depth + 24) + tx * (ob.width * 0.28),
+                ay + ny * (ob.depth + 24) + ty * (ob.width * 0.28), -8, yaw=g["yaw"], bump=False)
 
-    # ---- All 19 Doorway Archways & 4 Cardinal Wall Walk Gatehouses -------------------------
+    for idx, ib in enumerate(L.INNER_BUILDINGS):
+        tag = f"inner_{idx}"
+        _make_wall_building_model(tag, ib)
+        g = L.building_geom(ib)
+        ax = (g["bl"][0] + g["br"][0]) * 0.5
+        ay = (g["bl"][1] + g["br"][1]) * 0.5
+        put(tag, ax, ay, ib.base_z, yaw=g["yaw"], bump=False, size=1)
+        # Solid collision polygon so players & zombies walk cleanly around every inner-wall building
+        x1, y1, x2, y2 = L.poly_bbox(g["poly"])
+        poly_walls.append([x1, y1, ib.base_z - 32, x2, y2, ib.base_z + ib.h_wall, g["poly"]])
+        if ib.wall_mat in ("wood", "plaster"):
+            nx, ny = g["n"]
+            tx, ty = g["t"]
+            put("barrel" if idx % 2 == 0 else "crate", ax + nx * (ib.depth + 24) + tx * (ib.width * 0.28),
+                ay + ny * (ib.depth + 24) + ty * (ib.width * 0.28), ib.base_z, yaw=g["yaw"], bump=False)
+
+    # ---- 5. All 18 Doorway Archways & 4 Cardinal Wall Walk Gatehouses ----------------------
     for d in L.DOORS:
-        if d.n in (11, 12, 16, 17):
-            z_top = 384
-        elif d.n in (14, 19):
-            z_top = 352
-        elif d.n in (1, 2, 3, 4, 5, 6, 9, 10):
-            z_top = 336
-        elif d.n == 15:
-            z_top = 320
-        elif d.n in (7, 13):
-            z_top = 304
+        if d.n in (15, 16, 17, 18):
+            _archway(world, d, z_top=384)
+        elif d.n in (9, 10, 11, 14):
+            _archway(world, d, z_top=320)
+        elif d.n in (12, 13):
+            _archway(world, d, z_top=304, col=CRYPT_GRANITE)
+        elif d.n in (1, 2, 3, 4):
+            # Castle F1 exit doors sit right under F2 slab (Z=240); add decorative lintel molding
+            _archway(world, d, z_top=240)
+        elif d.n in (5, 6):
+            _archway(world, d, z_top=240)
         else:
-            z_top = 272
-        _archway(world, d, z_top=z_top)
+            _archway(world, d, z_top=432)
 
-    # Burning pitch cauldron trap frame above Door 3
-    world.box(-120, 180, 280, 120, 194, 316, IRON, METAL)
-    world.ball(0, 187, 318, 42, 12, 14, FORGE_GLOW, GLOW)
-    boards.append(["castle", 0, 188, 368, 270, 196, 62])
-    boards.append(["toll", -376, -300, 180, 90, 112, 46])
+    # Castle Zvonov heraldic sign above South Main Portcullis (Door 1)
+    world.box(-120, -522, 236, 120, -510, 264, IRON, METAL)
+    boards.append(["castle", 0, -524, 304, 270, 200, 64])
 
-    # ---- Zone Structures & Landmarks -------------------------------------------------------
+    # ---- 6. 3-Story Central Castle Belfry Pavilion Roof & Structures -----------------------
+    # Covered pitched slate roof over Floor 3 central Belfry Pavilion (-336..336, -240..368, Z=624)
+    _gable_roof_x(world, -344, 344, -244, 372, 624, 116, SLATE)
+    # Stone frieze beams connecting the 4 Belfry corner piers at Z=596..624
+    world.box(-320, -224, 596, 320, -176, 624, ASHLAR, STONE)
+    world.box(-320, 304, 596, 320, 352, 624, ASHLAR, STONE)
+    world.box(-320, -176, 596, -272, 304, 624, ASHLAR, STONE)
+    world.box(272, -176, 596, 320, 304, 624, ASHLAR, STONE)
+
     for b in L.STRUCTURES:
-        if b.kind != "hoist_pad":
-            solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
+        solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
 
-        if b.kind == "cart":
+        if b.kind == "bell_core":
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, ASHLAR, STONE)
+            world.box(b.x1 - 8, b.y1 - 8, b.z1, b.x2 + 8, b.y2 + 8, b.z1 + 24, STONE_DARK, STONE)
+            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, STONE_DARK, STONE)
+
+        elif b.kind == "bell_tower":
+            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
+            # Lower stone belfry shaft rising through pavilion roof (448..648)
+            world.box(b.x1, b.y1, 448, b.x2, b.y2, 648, LIMESTONE, STONE)
+            world.box(b.x1 - 10, b.y1 - 10, 640, b.x2 + 10, b.y2 + 10, 658, STONE_DARK, STONE)
+            # Open 4-pier belfry lantern (658..784) housing the Great Bronze Bell
+            for px in (b.x1 + 8, b.x2 - 44):
+                for py in (b.y1 + 8, b.y2 - 44):
+                    world.box(px, py, 658, px + 36, py + 36, 784, ASHLAR, STONE)
+            world.tube(cx, cy, 686, 752, 46, 20, BRONZE, METAL, 14)
+            world.ball(cx, cy, 752, 22, 22, 12, BRONZE, METAL)
+            world.ball(cx, cy, 678, 14, 14, 14, TORCH_GLOW, GLOW)
+            # Soaring gothic slate spire up to Z = 960!
+            world.tube(cx, cy, 784, 938, 172, 6, DARK_SLATE, ROOFING, 4)
+            world.tube(cx, cy, 938, 960, 4, 2, GOLD, METAL, 6)
+
+        elif b.kind == "pillar":
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
+            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, ASHLAR, STONE)
+
+        elif b.kind == "table":
+            world.box(b.x1, b.y1, b.z1 + 32, b.x2, b.y2, b.z2, OAK, PLANKS)
+            for tx in (b.x1 + 36, (b.x1 + b.x2) / 2, b.x2 - 36):
+                world.box(tx - 8, b.y1 + 12, b.z1, tx + 8, b.y2 - 12, b.z1 + 32, DARK_OAK)
+
+        elif b.kind == "cart":
             world.box(b.x1, b.y1, b.z1 + 22, b.x2, b.y2, b.z1 + 42, OAK, PLANKS_Y)
             world.box(b.x1 + 4, b.y1 + 4, b.z1 + 42, b.x2 - 4, b.y2 - 4, b.z1 + 66, DARK_OAK, PLANKS_Y)
             world.box(b.x1 + 16, b.y1 + 24, b.z1 + 66, b.x2 - 16, b.y2 - 24, b.z1 + 84, STRAW)
             for wx in (b.x1 - 4, b.x2 + 4):
                 world.wheel(0, wx, (b.y1 + b.y2) / 2, b.z1 + 26, 26, 8, DARK_OAK)
-            world.rod((b.x1 + 44, b.y1, b.z1 + 24), (b.x1 + 44, b.y1 - 48, b.z1 + 14), 5, OAK)
-            world.rod((b.x2 - 44, b.y1, b.z1 + 24), (b.x2 - 44, b.y1 - 48, b.z1 + 14), 5, OAK)
-
-        elif b.kind == "booth":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2 - 42, PLASTER, STONE)
-            _gable_roof_x(world, b.x1, b.x2, b.y1, b.y2, b.z2 - 42, 48, SHINGLE)
-
-        elif b.kind == "bell_tower":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.box(b.x1 - 8, b.y1 - 8, b.z1, b.x2 + 8, b.y2 + 8, b.z1 + 88, MOSS_STONE, STONE)
-            for bx in (b.x1 - 12, b.x2 - 12):
-                for by in (b.y1 - 12, b.y2 - 12):
-                    world.box(bx, by, b.z1, bx + 24, by + 24, b.z1 + 360, ASHLAR, STONE)
-            world.box(b.x1 + 8, b.y1 + 8, b.z1 + 88, b.x2 - 8, b.y2 - 8, 504, LIMESTONE, STONE)
-            for zs in (304, 408, 504):
-                world.box(b.x1, b.y1, zs, b.x2, b.y2, zs + 10, DARK_OAK)
-            for face_x, face_y in ((cx, b.y1 + 6), (cx, b.y2 - 6), (b.x1 + 6, cy), (b.x2 - 6, cy)):
-                world.box(face_x - 8, face_y - 8, 336, face_x + 8, face_y + 8, 396, "#171614")
-                world.box(face_x - 8, face_y - 8, 432, face_x + 8, face_y + 8, 488, "#171614")
-            for px in (b.x1 + 8, b.x2 - 44):
-                for py in (b.y1 + 8, b.y2 - 44):
-                    world.box(px, py, 514, px + 36, py + 36, 616, ASHLAR, STONE)
-            world.tube(cx, cy, 536, 594, 42, 18, BRONZE, METAL, 14)
-            world.ball(cx, cy, 594, 20, 20, 12, BRONZE, METAL)
-            world.rod((cx, cy, 540), (cx, cy, 240), 3.5, "#bfa574")
-            world.ball(cx, cy, 528, 12, 12, 12, TORCH_GLOW, GLOW)
-            world.tube(cx, cy, 616, 742, 168, 6, SLATE, ROOFING, 4)
-            world.tube(cx, cy, 742, 760, 4, 2, GOLD, METAL, 6)
-
-        elif b.kind == "hoist_pad":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)
-            world.box(b.x1 + 8, b.y1 + 8, b.z2, b.x2 - 8, b.y2 - 8, b.z2 + 2, IRON, METAL)
-
-        elif b.kind == "stable_wall":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, OAK, PLANKS_Y)
-            world.box(b.x1 - 2, b.y1, b.z1, b.x2 + 2, b.y2, b.z1 + 28, MOSS_STONE, STONE)
 
         elif b.kind == "wagon":
             world.box(b.x1, b.y1, b.z1 + 18, b.x2, b.y2, b.z1 + 48, STRAW)
@@ -465,99 +487,25 @@ def scene():
                 world.rod((px, cy, b.z1 + 36), (px, cy, b.z1 + 112), 8, DARK_OAK)
             world.tube(cx, cy, b.z1 + 110, b.z1 + 158, 72, 6, SLATE, ROOFING, 4)
 
-        elif b.kind == "herb_bed":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 20, MOSS_STONE, STONE)
-            world.box(b.x1 + 8, b.y1 + 8, b.z1 + 20, b.x2 - 8, b.y2 - 8, b.z1 + 24, "#4b3826", GROUND)
-            world.ball((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, b.z1 + 34, (b.x2 - b.x1) * 0.36, (b.y2 - b.y1) * 0.36, 12, "#3b6b32", LEAVES)
-
         elif b.kind == "smithy":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.box(b.x1 + 16, b.y1 + 16, b.z1, b.x1 + 128, b.y2 - 16, b.z1 + 64, STONE_DARK, STONE)
-            world.box(b.x1 + 40, b.y1 + 48, b.z1 + 64, b.x1 + 110, b.y2 - 48, b.z1 + 92, FORGE_GLOW, GLOW)
-            world.box(b.x1 + 20, b.y1 + 60, b.z1 + 92, b.x1 + 112, b.y2 - 60, 384, ASHLAR, STONE)
-            world.tube(cx + 76, cy, b.z1 + 12, b.z1 + 78, 52, 26, BRONZE, METAL, 14)
-
-        elif b.kind == "waterwheel":
-            cx, cy = (b.x1 + b.x2) / 2, b.y1 + 64
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 16, "#2a4a5e", WATER)
-            world.wheel(1, cx, cy, b.z1 + 68, 92, 34, DARK_OAK, PLANKS)
-            world.box(b.x1, b.y1, b.z1, b.x1 + 32, b.y2, b.z1 + 96, MOSS_STONE, STONE)
-            world.box(b.x2 - 32, b.y1, b.z1, b.x2, b.y2, b.z1 + 96, MOSS_STONE, STONE)
-            boards.append(["power", cx, b.y2 + 4, b.z1 + 94, 90, 96, 36])
-
-        elif b.kind == "ruin":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 64, MOSS_STONE, STONE)
-            world.box(b.x1 + 16, b.y1 + 16, b.z1 + 64, b.x2 - 48, b.y2 - 32, b.z1 + 112, LIMESTONE, STONE)
-
-        elif b.kind == "table":
-            world.box(b.x1, b.y1, b.z1 + 32, b.x2, b.y2, b.z2, OAK, PLANKS)
-            for tx in (b.x1 + 36, (b.x1 + b.x2) / 2, b.x2 - 36):
-                world.box(tx - 8, b.y1 + 12, b.z1, tx + 8, b.y2 - 12, b.z1 + 32, DARK_OAK)
-
-        elif b.kind == "counter":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)
-            boards.append(["menu", (b.x1 + b.x2) / 2, b.y2 + 40, b.z1 + 96, 270, 86, 108])
-
-        elif b.kind == "altar":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, ASHLAR, STONE)
-            world.box(b.x1 + 16, b.y1 + 16, b.z2, b.x2 - 16, b.y2 - 16, b.z2 + 4, "#7c2323", CLOTH)
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.box(cx - 4, cy - 4, b.z2 + 4, cx + 4, cy + 4, b.z2 + 72, GOLD, METAL)
-            world.box(cx - 22, cy - 4, b.z2 + 46, cx + 22, cy + 4, b.z2 + 54, GOLD, METAL)
+            world.box(b.x1 + 8, b.y1 + 8, b.z1, b.x2 - 8, b.y2 - 8, b.z1 + 56, STONE_DARK, STONE)
+            world.box(b.x1 + 28, b.y1 + 28, b.z1 + 56, b.x2 - 28, b.y2 - 28, b.z1 + 84, FORGE_GLOW, GLOW)
+            world.box(cx - 28, cy - 28, b.z1 + 84, cx + 28, cy + 28, b.z1 + 240, ASHLAR, STONE)
+            world.wheel(1, -1480, -960, 108, 84, 28, DARK_OAK, PLANKS)
+            boards.append(["power", -1440, -912, 118, 0, 96, 36])
 
         elif b.kind == "gravestone":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 24, MOSS_STONE, STONE)
-            world.box(cx - 8, cy - 8, b.z1 + 24, cx + 8, cy + 8, b.z1 + 104, LIMESTONE, STONE)
-            world.box(cx - 28, cy - 6, b.z1 + 66, cx + 28, cy + 6, b.z1 + 80, LIMESTONE, STONE)
+            world.box(cx - 10, cy - 10, b.z1 + 24, cx + 10, cy + 10, b.z1 + 136, LIMESTONE, STONE)
+            world.box(cx - 38, cy - 8, b.z1 + 88, cx + 38, cy + 8, b.z1 + 104, LIMESTONE, STONE)
 
         elif b.kind == "tomb":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 52, CRYPT_GRANITE, STONE)
             world.box(b.x1 - 6, b.y1 - 6, b.z1 + 52, b.x2 + 6, b.y2 + 6, b.z2, LIMESTONE, STONE)
 
-        elif b.kind == "pillar":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, ASHLAR, STONE)
-
-    # Tie Stables Barn side walls together overhead at both ends (zero free-standing panels!)
-    for by in (-960, -608):
-        world.box(800, by, 168, 1120, by + 32, 208, DARK_OAK, PLANKS)
-
-    # ---- Expanded Medieval Slate & Shingle Rooftops (10 connected indoor buildings) --------
-    # 1. Great Hall North Banquet slate roof (continuous to East Keep at X=1184)
-    _gable_roof_x(world, -208, 1200, 976, 1312, 352, 132, SLATE)
-    # 2. Great Hall East Keep slate roof
-    _gable_roof_y(world, 624, 1184, 240, 1008, 352, 112, SLATE)
-    # 3. Chapel Nave slate roof + golden ridge cross
-    _gable_roof_x(world, -656, -240, 976, 1312, 352, 124, SLATE)
-    world.box(-452, 1140, 476, -444, 1148, 530, GOLD, METAL)
-    world.box(-468, 1140, 502, -428, 1148, 510, GOLD, METAL)
-    # 4. Chapel West Cloister slate roof
-    _gable_roof_x(world, -1296, -624, 240, 560, 336, 96, SLATE)
-    # 5. Crypt Mausoleum dark-slate roof + interior vault ribs
-    _gable_roof_y(world, -1968, -1328, -960, 1088, 240, 104, DARK_SLATE)
-    for ry in range(-832, 992, 320):
-        world.box(-1952, ry - 20, 216, -1344, ry + 20, 238, CRYPT_GRANITE, STONE)
-    # 6. Stables Main Barn shingle roof
-    _gable_roof_y(world, 784, 1136, -992, -544, 208, 104, SHINGLE)
-    # 7. Stables Coach House shingle roof + corner oak posts
-    _gable_roof_y(world, 752, 1168, -224, 160, 208, 88, SHINGLE)
-    for px, py in ((768, -216), (1152, -216), (768, 152), (1152, 152)):
-        _add_post(px, py, 64, 208, r=8)
-    # 8. Forge Foundry Hall slate roof + corner stone piers
-    _gable_roof_x(world, -352, 352, -1120, -768, 208, 100, SLATE)
-    for px, py in ((-344, -1112), (344, -1112), (-344, -776), (344, -776)):
-        _add_post(px, py, 32, 208, r=10, col=STONE_DARK)
-    # 9. Herbary Pavilion shingle roof + corner oak posts
-    _gable_roof_x(world, -1280, -640, -16, 192, 224, 84, SHINGLE)
-    for px, py in ((-1272, -8), (-648, -8), (-1272, 184), (-648, 184)):
-        _add_post(px, py, 64, 224, r=8)
-    # 10. Toll Yard South Gatehouse slate roof + corner stone piers (over Door 18)
-    _gable_roof_x(world, -256, 256, -512, -352, 256, 92, SLATE)
-    for px, py in ((-248, -360), (248, -360)):
-        _add_post(px, py, 64, 256, r=10, col=STONE_DARK)
-
-    # ---- Items -----------------------------------------------------------------------------
+    # ---- 7. Perks, Mystery Boxes, Pack-a-Punch, Power Switch & Quest Parts -----------------
     for it in L.ITEMS:
         if it.kind == "perk":
             _perk_barrel(world, boards, labels, it.name, it.x, it.y, it.z, it.yaw)
@@ -571,43 +519,44 @@ def scene():
         elif it.kind == "power":
             world.box(it.x - 16, it.y - 16, it.z, it.x + 16, it.y + 16, it.z + 52, IRON, METAL)
             world.box(it.x - 6, it.y - 6, it.z + 52, it.x + 6, it.y + 6, it.z + 64, FORGE_GLOW, GLOW)
-            label("Power", it.x, it.y, it.z + 94, 22, "#ffd43b")
+            label("Power Switch", it.x, it.y, it.z + 94, 24, "#ffd43b")
         elif it.kind == "part":
             world.box(it.x - 14, it.y - 14, it.z, it.x + 14, it.y + 14, it.z + 28, "#705330", PLANKS)
             world.ball(it.x, it.y, it.z + 36, 9, 9, 9, GOLD, GLOW)
 
-    # ---- Decorative Props & Braziers -------------------------------------------------------
+    # ---- 8. Braziers, Banners & Exterior Forest Ring ---------------------------------------
     for name, x, y, z, yaw in (
-        ("brazier", -160, -384, 64, 0), ("brazier", 160, -384, 64, 0),
-        ("brazier", -160, 120, 64, 0), ("brazier", 160, 120, 64, 0),
-        ("crate", -512, -256, 64, 15), ("barrel", -512, -200, 64, 0),
-        ("brazier", -224, 416, 128, 0), ("brazier", 224, 416, 128, 0),
-        ("brazier", -224, 800, 128, 0), ("brazier", 224, 800, 128, 0),
-        ("banner", 0, 486, 480, 270),
-        ("beehive", -1216, -48, 64, 0), ("beehive", -1216, 8, 64, 0),
-        ("hay", 880, -960, 64, 0), ("hay", 1040, -960, 64, 0),
-        ("brazier", 832, -320, 64, 0),
-        ("brazier", -320, -960, 32, 0), ("brazier", 320, -960, 32, 0),
-        ("brazier", 2144, 320, 208, 0), ("brazier", 2144, -200, 208, 0),
-        ("brazier", 0, 1920, 208, 0), ("brazier", -2144, 64, 208, 0),
-        ("brazier", 0, -1792, 208, 0),
-        ("headstone", -1152, 896, 128, 90), ("cross", -1088, 960, 128, 0),
-        ("brazier", -1600, 192, 0, 0), ("brazier", -1600, -256, 0, 0),
+        # Castle Floor 1 interior warm braziers
+        ("brazier", -192, -320, 64, 0), ("brazier", 192, -320, 64, 0),
+        ("brazier", -192, 320, 64, 0),  ("brazier", 192, 320, 64, 0),
+        # Castle Floor 2 Royal Gallery braziers
+        ("brazier", -192, -320, 256, 0), ("brazier", 192, -320, 256, 0),
+        ("brazier", -192, 240, 256, 0),  ("brazier", 192, 240, 256, 0),
+        # Castle Floor 3 Belfry Crown braziers
+        ("brazier", -352, -256, 448, 0), ("brazier", 352, -256, 448, 0),
+        ("brazier", -352, 384, 448, 0),  ("brazier", 352, 384, 448, 0),
+        ("banner", 0, -516, 440, 270), ("banner", 0, 644, 440, 90),
+        # Bailey courtyards & 360° Wall Walk braziers
+        ("brazier", -160, -640, 64, 0), ("brazier", 160, -640, 64, 0),
+        ("brazier", 960, -256, 64, 0),  ("brazier", 960, 384, 64, 0),
+        ("brazier", -960, -256, 64, 0), ("brazier", -960, 384, 64, 0),
+        ("brazier", -1152, -768, 32, 0), ("brazier", -1152, 864, 0, 0),
+        ("brazier", 2144, 320, 208, 0), ("brazier", 0, 1920, 208, 0),
+        ("brazier", -2144, 64, 208, 0), ("brazier", 0, -1792, 208, 0),
     ):
         put(name, x, y, z, yaw, bump=False)
 
-    # Outer Bohemian forest ring outside the expanded exterior wall & attached village buildings
     for i in range(60):
         a = i / 60 * 2 * pi
         rx, ry = 2900 + (i * 197) % 1000, 2600 + (i * 163) % 900
-        tx, ty = cos(a) * rx, 64 + sin(a) * ry
-        put("pine" if i % 3 else "oak_tree", tx, ty, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
+        put("pine" if i % 3 else "oak_tree", cos(a) * rx, 64 + sin(a) * ry, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
 
     for z in L.ZONES:
         hx, hy = L.home_of(z.key)
-        label(z.name, hx, hy, z.z + 210, 48, "#ffe8b0")
+        off_z = 140 if z.key in ("start_zone", "keep_f2_zone") else 210
+        label(z.name, hx, hy, z.z + off_z, 44, "#ffe8b0")
 
-    # ---- Doors -----------------------------------------------------------------------------
+    # ---- 9. Doors, Spawns, Zone Volumes & Minimap Data -------------------------------------
     doors = []
     zone_names = {z.key: z.name for z in L.ZONES}
     for d in L.DOORS:
@@ -617,18 +566,17 @@ def scene():
         cx, cy = (d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2
         a = span / 2
         if d.cost == 0:
-            m.box(-a, -8, 178, a, 8, 200, IRON, METAL)
+            m.box(-a, -8, 168, a, 8, 188, IRON, METAL)
             m.box(-a, -8, 0, a, 8, 20, IRON, METAL)
             t = -a + 10
             while t < a - 4:
-                m.box(t - 4, -5, 0, t + 4, 5, 208, IRON, METAL)
+                m.box(t - 4, -5, 0, t + 4, 5, 184, IRON, METAL)
                 t += 22
         else:
-            m.box(-a, -10, 0, a, 10, 172, DARK_OAK, PLANKS)
-            for zbar in (34, 88, 144):
+            m.box(-a, -10, 0, a, 10, 168, DARK_OAK, PLANKS)
+            for zbar in (34, 88, 140):
                 m.box(-a, -14, zbar, a, 14, zbar + 14, IRON, METAL)
-            m.box(-a, -12, 168, a, 12, 184, OAK)
-        yaw = 0 if long_x else 90
+            m.box(-a, -12, 164, a, 12, 176, OAK)
         doors.append({
             "n": d.n,
             "zones": [d.a, d.b],
@@ -636,10 +584,10 @@ def scene():
             "cost": d.cost,
             "z": d.z,
             "rect": [d.x1, d.y1, d.x2, d.y2],
-            "at": [cx, cy, yaw],
+            "at": [cx, cy, 0 if long_x else 90],
             "shapes": m,
             "parts": [],
-            "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 260],
+            "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 188],
         })
 
     spawns = [
@@ -648,40 +596,39 @@ def scene():
         for s in spots
     ]
 
-    zone_rects = [[*r, z.key] for z in L.ZONES for r in z.ground]
+    # Z-aware zoneRects & areas for multi-story castle + bailey yards!
+    zone_rects, areas = [], []
+    for z in L.ZONES:
+        if z.key == "wall_zone":
+            continue
+        for poly in L.ZONE_POLYS[z.key]:
+            x1, y1, x2, y2 = L.poly_bbox(poly)
+            zone_rects.append([round(x1), round(y1), round(x2), round(y2), z.key, z.z_min, z.z_max])
+            areas.append([z.name, round(x1), round(y1), round(x2), round(y2), z.z_min, z.z_max])
     for st in L.STAIRS:
-        zone_rects.append([st.x1, st.y1, st.x2, st.y2, st.zone])
+        z_obj = L.ZONE_BY_KEY[st.zone]
+        zone_rects.append([st.x1, st.y1, st.x2, st.y2, st.zone, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
+        areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
 
-    areas = [[z.name, *r] for z in L.ZONES for r in z.ground]
-    for st in L.STAIRS:
-        areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2])
-
-    plan_polys = [[L.outer_building_geom(ob)["poly"], "#6d5b49" if ob.roof_mat == "shingle" else "#48525e"] for ob in L.OUTER_BUILDINGS]
-    plan_polys += [[poly, z.colour] for z in L.ZONES for poly in L.ZONE_POLYS[z.key]]
+    plan_polys = [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.OUTER_BUILDINGS]
+    plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone") for poly in L.ZONE_POLYS[z.key]]
+    plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
-    plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if b.kind == "bell_tower" else "#5c5750"] for b in L.STRUCTURES if b.kind != "hoist_pad"]
+    plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if b.z1 < 240]
 
     gravel = [
-        ["line", 200, [[0, -448], [0, 880]]],
-        ["line", 160, [[-1180, -160], [1400, -160]]],
-        ["line", 150, [[-1180, -960], [1024, -960]]],
-        ["line", 140, [[-784, 1520], [1120, 1520]]],
+        ["line", 180, [[0, -1600], [0, -512]]],
+        ["line", 180, [[0, 640], [0, 1744]]],
+        ["line", 160, [[-1960, 64], [-768, 64]]],
+        ["line", 160, [[768, 64], [1960, 64]]],
     ]
-    worn = [[0, -128, 220], [0, 608, 240], [-960, -160, 180], [960, -800, 180]]
-    puddles = [[-960, -960, 110], [0, -1248, 100], [180, -288, 72]]
-    lush = [[-1152, -160, 160], [-760, -160, 120], [-1088, 864, 180]]
-
-    grass = [
-        [-1280, -512, -640, 192],
-        [-1280, 256, -640, 928],
-    ]
-
-    land_box = [-2900, -2600, 5800, 5300]
-    shadow_box = [-2688, 2688, -2368, 2496, -40, 800]
-    plan_box = [-2688, -2368, 2688, 2496]
+    worn = [[0, -960, 220], [1120, 64, 220], [-1120, 64, 220], [0, 1120, 220]]
+    puddles = [[-1280, -960, 110], [-1280, 1024, 110], [1152, -700, 90]]
+    lush = [[-1280, 200, 180], [-1280, -200, 160], [0, 1280, 180]]
+    grass = [[-1900, -512, -768, 640], [-768, 640, 768, 1700]]
 
     start_spot = L.STARTS[0]
-    out = {
+    return {
         "models": MODELS,
         "world": world,
         "place": place,
@@ -697,7 +644,7 @@ def scene():
         "labels": labels,
         "doors": doors,
         "spawns": spawns,
-        "start": [start_spot.x, start_spot.y, round(pi / 2, 4)],
+        "start": [start_spot.x, start_spot.y, round(pi / 2, 4), start_spot.z],
         "areas": areas,
         "zoneRects": zone_rects,
         "plan": [],
@@ -708,15 +655,14 @@ def scene():
         "lush": lush,
         "inside": [list(r) for r in L.INDOORS],
         "grass": grass,
-        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES],
-        "jumps": [[z.name, *L.home_of(z.key)] for z in L.ZONES],
-        "landBox": land_box,
-        "shadowBox": shadow_box,
-        "planBox": plan_box,
+        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if b.z1 < 240],
+        "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES],
+        "landBox": [-2900, -2600, 5800, 5300],
+        "shadowBox": [-2688, 2688, -2368, 2496, -40, 1020],
+        "planBox": [-2688, -2368, 2688, 2496],
         "size": [L.GX, L.GY, L.GW * L.STEP, L.GH * L.STEP],
         "routes": [[r.key, r.name, bool(r.closed), r.points] for r in L.ROUTES],
     }
-    return out
 
 
 def tidy(v):
