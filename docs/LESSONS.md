@@ -1,0 +1,32 @@
+# Lessons
+
+What broke or surprised us, and how to avoid it. Every new chat reads this page first — keep it short.
+
+## How Black Ops III works
+
+- **Buttons / triggers:** Players can only use a trigger if they can see its center from close by (~40 units above floor, never buried inside solid geometry).
+- **Zone file & packing:** Asking for a script or asset not listed in `usermap/zone_source/zm_zvonov.zone` stops the map with `Error linking script`.
+- **Model names:** Two models with the same name cause the game to draw one in both places.
+- **Mystery box:** Each spot needs its own unique name plus `<name>_zbarrier`; the box starts at the first spot with `start_chest` in its name.
+- **Zones & doors:** Outside every zone volume, players die quickly. Every door needs `zm_zonemgr::add_adjacent_zone` with its door flag or zombies won't cross it.
+- **Dog rounds:** `level.dog_rounds_allowed = false;` must sit ABOVE `zm_usermap::main()` in `zm_zvonov.gsc`, or the template turns dog rounds on.
+- **Power-locked doors:** Set `level.local_doors_stay_open = true;` so electric/power gates stay open permanently once power is on.
+- **Round shapes:** Leave a `0.2` gap between adjacent round brushes to avoid `Convex hull has too many vertices` at Compile.
+- **Signs on flat sheets:** 1,024 = one full copy of any picture regardless of brush size.
+- **Model walls:** Faces are single-sided; open barrels, wells, and tubs need inside faces too.
+- **Normal maps:** Use DirectX orientation (OpenGL makes stones look pushed in).
+
+## Building & tooling
+
+- **What to run:** Scripts-only change = Link only. Geometry or collision change = Compile, Light, and Link.
+- **Game locks files:** Close Black Ops III before running `sync.ps1 built-to-game` or `load-build`; the game holds `.ff`/`.xpak` open while running.
+- **Spaces-in-path warning:** The warning at the end of Link about spaces in the folder path is harmless. Verify Link printed `done` and updated `zm_zvonov.ff`.
+- **Radiant safety:** Never edit `map/zm_zvonov.map` while Radiant is open. Run `sync.ps1 from-game` first.
+- **PowerShell PATH:** `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` and may be missing from default shell `PATH`. `sync.ps1` prepends them automatically; prepend them in manual commands too.
+- **Build backups:** Every BO3 build is saved in `D:\Castle Zvonov builds` (outside OneDrive so ~2 GB builds don't sync). Never delete a saved build unless asked.
+
+## Checking & layout
+
+- **"It finished" isn't "it worked":** Always read tool output and exit codes.
+- **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
+- **Layout constraints:** No stacked floors (at most one walkable floor slab per `(x, y)`), and keep staircase step rise ≤ 18 units.

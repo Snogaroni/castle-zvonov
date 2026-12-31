@@ -10,10 +10,11 @@
 #   builds         list the saved versions
 #   load-build     put a saved version back in the game, by its number in that list or its version:  sync.ps1 load-build 0.1
 #   share          put a zip of the version in the game in the folder named in share-path.txt
+#   release        create a GitHub release for the newest built version in CHANGELOG.md (notes only, no map files)
 # Steam may put the Mod Tools in the game's folder or in a folder of their own. This finds either.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('where', 'import', 'from-game', 'to-game', 'map-to-game', 'build', 'built-to-game', 'save-build', 'builds', 'load-build', 'share')]
+    [ValidateSet('where', 'import', 'from-game', 'to-game', 'map-to-game', 'build', 'built-to-game', 'save-build', 'builds', 'load-build', 'share', 'release')]
     [string]$Action,
     [string]$Which
 )
@@ -22,6 +23,9 @@ $MapName = 'zm_zvonov'
 $Title = 'Castle Zvonov'
 $Repo = $PSScriptRoot
 $Steam = 'C:\Program Files (x86)\Steam'
+foreach ($dir in @('C:\Program Files\Git\cmd', 'C:\Program Files\GitHub CLI')) {
+    if ((Test-Path -LiteralPath $dir) -and ($env:Path -notlike "*$dir*")) { $env:Path = "$dir;$env:Path" }
+}
 
 function Find-App($id) {
     $vdf = "$Steam\steamapps\libraryfolders.vdf"
@@ -264,7 +268,30 @@ if ($Action -eq 'load-build') {
 }
 
 if ($Action -eq 'release') {
-    throw 'Release action is disabled.'
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI (gh) was not found. Install it from cli.github.com and run: gh auth login' }
+    $newest = Get-Versions | Where-Object Built | Select-Object -First 1
+    if (-not $newest) { throw 'No version in CHANGELOG.md has been marked ready yet.' }
+    $tag = "v$($newest.Number)"
+    Push-Location $Repo
+    try {
+        & git fetch -q --tags
+        if (& git status --porcelain -- CHANGELOG.md) { throw 'CHANGELOG.md has uncommitted changes. Commit and push them first.' }
+        $commit = (& git rev-parse HEAD).Trim()
+        if ($commit -ne (& git rev-parse '@{upstream}').Trim()) { throw 'Latest commits are not pushed to GitHub yet. Push them first.' }
+        if (& gh release list --limit 200 --json tagName --jq '.[].tagName' | Where-Object { $_ -eq $tag }) { Write-Host "$tag is on the Releases page already."; return }
+        $url = (& gh repo view --json url --jq .url).Trim()
+        $branch = (& git rev-parse --abbrev-ref HEAD).Trim()
+        $file = New-TemporaryFile
+        try {
+            [IO.File]::WriteAllText($file.FullName, "$($newest.Notes)`n`n---`n`nNo built map or game files are attached. Full version history is in [CHANGELOG.md]($url/blob/$branch/CHANGELOG.md).`n")
+            & gh release create $tag --title "$($newest.Number): $($newest.Name)" --notes-file $file.FullName --target $commit
+            if ($LASTEXITCODE) { throw 'GitHub refused to create the release. See message above.' }
+            Write-Host "Created GitHub release $tag ($($newest.Number): $($newest.Name))."
+        }
+        finally { Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue }
+    }
+    finally { Pop-Location }
+    return
 }
 
 if (-not $Tools) {
@@ -318,7 +345,7 @@ switch ($Action) {
     'build' {
         Need $ToolsMap $hintNew
         if (Get-Process radiant_modtools -ErrorAction SilentlyContinue) { throw 'Radiant is open. Save your work, close it, and run this again.' }
-        $keep, $new = (Test-Path -LiteralPath $Builds), (Get-Versions | Select-Object -First 1)
+        $keep, $new = $true, (Get-Versions | Select-Object -First 1)
         if ($keep -and (-not $new -or $new.Built -and (Get-Builds | Where-Object { $_.Name.StartsWith("$($new.Number) (") }))) {
             throw "There is no new version to build. Add one at the top of CHANGELOG.md first."
         }
@@ -371,7 +398,7 @@ switch ($Action) {
             throw 'The map has not been built yet.'
         }
         Assert-GameClosed
-        $keep = Test-Path -LiteralPath $Builds
+        $keep = $true
         if ($keep) { $was = Save-Build $GameUser }
         Copy-Folder $ToolsUser $GameUser
         Add-MenuFile $GameUser
