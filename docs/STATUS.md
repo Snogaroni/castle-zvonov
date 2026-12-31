@@ -4,20 +4,19 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 **Last changed:** 30 December 2026
 
-## What works now (Version 0.1)
+## What works now (Version 0.2)
 
-- **Browser 3D castle (`docs/castle-3d.html`):** Walkable at game scale (`1 unit = 1 inch`) with 10 areas, 13 doors (192 wide), 8 staircases (step rise 16), 68 non-overlapping floor slabs, corner bastion towers, Bell Tower spire (`Z 760`), zombies, X/Y/Z HUD, and area jump keys `1`–`9` and `0`. Verified in browser with 0 errors. Also generates `docs/castle-map.svg` and `docs/LAYOUT.md`.
-- **Black Ops III greybox (`Castle Zvonov 0.1`):** Built 30 December 2026 at 10:26 PM (`List 7s / Compile 7s / Light 83s / Link 101s`, 0 errors), deployed to BO3 `usermaps\zm_zvonov`, backed up in `D:\Castle Zvonov builds`, and released on GitHub as `v0.1`.
-  - All 10 zones (`Toll Yard`, `Stables`, `Herb Garden`, `Forge`, `Dry Ditch`, `Upper Ward`, `Great Hall`, `Wall Walk`, `Chapel`, `Crypt`), 11 buyable doors + 2 power-locked iron portcullis gates into the Crypt, 8 smooth staircases, 40 zombie spawns, 7 perk machines, 5 mystery box spots, Pack-a-Punch, 6 wall guns, and a temporary power switch in the Forge.
+- **Browser 3D castle (`docs/castle-3d.html`):** Rebuilt with centered courtyard (`X = 0`), narrowed outer battlements (`Wall Walk` `256` wide, `368` at turret bastion), and aged medieval brick/stone palette. 10 areas, 13 doors (192 wide), 8 staircases (step rise 16), 73 non-overlapping floor slabs. Automated layout checks passed (10 loops `96–368` wide; grand castle lap `13,600` units). Also updated `docs/castle-map.svg` and `docs/LAYOUT.md`.
+- **Black Ops III map (`Castle Zvonov 0.2`):** Built 30 December 2026 at 10:45 PM (`List 7s / Compile 7s / Light 50s / Link 71s`, 0 errors, 0 warnings), deployed to BO3 `usermaps\zm_zvonov`, and backed up in `D:\Castle Zvonov builds\0.2 (2026-12-30 10.45 PM)` (0.1 preserved).
+  - Older stock medieval materials: `t7_brick_irregular_worn_02`, `t7_brick_worn_heavy_grout_brown`, `t7_rock_wall_grouted`, `t7_brick_rock_wall_moss_01`, `t7_stone_cobblestone_01`, `t7_stone_flagstone_floor`, `t7_stone_slate_roof_tile_01`.
+  - All 10 zones, 11 buyable doors + 2 power-locked iron portcullis gates into Crypt, 8 smooth stairs, 40 zombie spawns, 7 perks, 5 mystery box spots, Pack-a-Punch, 6 wall guns, and temporary power switch in Forge.
 
 ## Not tried yet
 
-- **Browser castle walkthrough:** Walk `docs/castle-3d.html` to check scale, sightlines, and training loops, and note X/Y coordinates for changes.
-- **BO3 playtest (`Castle Zvonov 0.1`):**
-  - Buying all 11 doors and crossing every zone without dying or zombies stalling.
-  - Climbing all 8 staircases smoothly.
-  - Flipping the temporary power switch in the Forge to open both Crypt portcullis gates.
-  - Testing all 7 perks, 5 mystery box spots, Pack-a-Punch, and 6 wall guns.
+- **BO3 playtest (`Castle Zvonov 0.2`):**
+  - Check the centered courtyard sightlines, narrowed Wall Walk battlements (open waist-high parapets on both sides), and new aged brick/cobblestone/slate textures.
+  - Buying all 11 doors, climbing all 8 staircases, flipping power in Forge for Crypt gates, perks, mystery box, Pack-a-Punch, and 6 wall guns.
+- **Browser castle walkthrough:** Walk the updated `docs/castle-3d.html` if you want to check spots by X/Y.
 
 ## Made, not in a version yet
 

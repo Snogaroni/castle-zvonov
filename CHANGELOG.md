@@ -6,6 +6,14 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.2: Centered courtyard, narrow battlements, aged brick
+
+*30 December 2026, 10:45 PM*
+
+- Moved the courtyard (`Toll Yard` + `Upper Ward` + `Bell Tower`) dead-center in the castle at `X = 0`, surrounded on all four sides by the keep wings (`Chapel` and `Great Hall`), `Herb Garden`, `Crypt`, `Dry Ditch`, `Forge`, `Stables`, and `Wall Walk`.
+- Narrowed the outer battlements (`Wall Walk`) from `576` wide down to `256` wide (`368` at the turret bastion) and opened the inner west parapet so you can overlook the entire central courtyard and Bell Tower.
+- Upgraded BO3 masonry to older, more weathered stock medieval textures: irregular worn old brick (`t7_brick_irregular_worn_02`), earthy heavy-grout brown brick (`t7_brick_worn_heavy_grout_brown`), rough grouted stone (`t7_rock_wall_grouted`), mossy rock/brick (`t7_brick_rock_wall_moss_01`), cobblestone courtyards (`t7_stone_cobblestone_01`), worn flagstones (`t7_stone_flagstone_floor`), and slate roof tiles (`t7_stone_slate_roof_tile_01`).
+
 ## 0.1: First playable castle
 
 *30 December 2026, 10:26 PM*

@@ -26,7 +26,8 @@
 - [x] Add `tools/greybox.py` + `tools/mapfile.py` + `sync.ps1` + `tools/check_scripts.py`
 - [x] Build `zm_zvonov` (`0.1`) in plain stock materials with all 10 zones, 13 doors (11 buyable + 2 power-locked iron portcullis gates), 8 smooth stairs, 40 zombie spawns, 7 perks, 5 box spots, Pack-a-Punch, 6 wall guns, and temporary power switch in the Forge (`List 7s / Compile 7s / Light 83s / Link 101s`, 0 errors)
 - [x] Deploy `Castle Zvonov 0.1` to `D:\Steam Games\steamapps\common\Call of Duty Black Ops III\usermaps\zm_zvonov`
-- [ ] Playtest in Black Ops III; tweak layout/spots and replace temp power switch with waterwheel quest
+- [x] Deployed `Castle Zvonov 0.2` (centered courtyard at `X = 0`, narrow `256`-wide outer battlements with open parapets both sides, aged medieval brick/stone/cobblestone/slate textures) to `D:\Steam Games\steamapps\common\Call of Duty Black Ops III\usermaps\zm_zvonov` (`List 7s / Compile 7s / Light 50s / Link 71s`, 0 errors)
+- [ ] Playtest `0.2` in Black Ops III; tweak layout/spots and replace temp power switch with waterwheel quest
 
 ### 4. Looks, Fun Parts & Release
 - [ ] Dress one area at a time (stock, CC0 + `docs/CREDITS.md`, custom models)

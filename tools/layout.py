@@ -39,42 +39,47 @@ MIN_PATH = 96       # minimum main path width
 
 # Grid for layout verification and zombie pathfinding
 STEP = 16
-GX, GY = -2240, -1920
-GW, GH = 272, 256   # covers X: -2240..2112, Y: -1920..2176
+GX, GY = -2048, -1792
+GW, GH = 224, 232   # covers X: -2048..1536, Y: -1792..1920
 
-# --- 10 Zones (non-overlapping, side-by-side, 64-unit masonry wall strips) ------------------
+# --- 10 Zones (central courtyard surrounded on all 4 sides, narrow outer battlements) -------
 
 ZONES = [
     Zone("start_zone", "Toll Yard", "#f0d9a8", 64, [
-        (-384, -576, 832, 640),
+        (-576, -640, 576, 192),
     ]),
     Zone("stable_zone", "Stables", "#d8c49a", 64, [
-        (896, -1792, 1920, -448),
-        (896, -448, 1280, 0),
+        (640, -1664, 1280, -320),
+        (640, -320, 960, 192),
     ]),
     Zone("garden_zone", "Herb Garden", "#b8d29c", 64, [
-        (-1344, -576, -448, 640),
+        (-1280, -640, -640, 192),
     ]),
     Zone("forge_zone", "Forge", "#d9a98b", 32, [
-        (-384, -1792, 832, -640),
+        (-576, -1664, 576, -704),
     ]),
     Zone("ditch_zone", "Dry Ditch", "#b8afa0", 0, [
-        (-1344, -1792, -448, -640),
+        (-1280, -1664, -640, -704),
     ]),
     Zone("ward_zone", "Upper Ward", "#e6d8c3", 128, [
-        (-384, 704, 832, 1920),
+        (-576, 256, 576, 1216),
+        (576, 256, 960, 704),
     ]),
     Zone("hall_zone", "Great Hall", "#d4a6a0", 128, [
-        (896, 704, 1920, 1920),
+        (32, 1280, 1280, 1792),
+        (640, 768, 1280, 1280),
     ]),
     Zone("wall_zone", "Wall Walk", "#c7ced6", 192, [
-        (1344, -384, 1920, 640),
+        (1024, -256, 1280, 64),
+        (1024, 64, 1392, 384),
+        (1024, 384, 1280, 704),
     ]),
     Zone("chapel_zone", "Chapel", "#c9bfd8", 128, [
-        (-1344, 704, -448, 1920),
+        (-1280, 256, -640, 1792),
+        (-640, 1280, -32, 1792),
     ]),
     Zone("crypt_zone", "Crypt", "#9fa4ad", 0, [
-        (-2112, -1152, -1408, 1152),
+        (-1856, -1152, -1344, 1024),
     ]),
 ]
 ZONE_BY_KEY = {z.key: z for z in ZONES}
@@ -82,33 +87,32 @@ ZONE_BY_KEY = {z.key: z for z in ZONES}
 # --- 13 Doors (all 192 wide, cost 0 = opens with power) ------------------------------------
 
 DOORS = [
-    Door(1, "start_zone", "stable_zone", 750, 64, 832, -320, 896, -128),
-    Door(2, "start_zone", "garden_zone", 750, 64, -448, -64, -384, 128),
-    Door(3, "start_zone", "ward_zone", 1250, 64, 128, 640, 320, 704),
-    Door(4, "stable_zone", "forge_zone", 1000, 64, 832, -1280, 896, -1088),
-    Door(5, "garden_zone", "chapel_zone", 1000, 64, -992, 640, -800, 704),
-    Door(6, "forge_zone", "ditch_zone", 1000, 32, -448, -1280, -384, -1088),
-    Door(7, "ditch_zone", "crypt_zone", 0, 0, -1408, -1024, -1344, -832),
-    Door(8, "garden_zone", "ditch_zone", 1000, 64, -992, -640, -800, -576),
-    Door(9, "ward_zone", "hall_zone", 1000, 128, 832, 1216, 896, 1408),
-    Door(10, "ward_zone", "chapel_zone", 1000, 128, -448, 1216, -384, 1408),
-    Door(11, "hall_zone", "wall_zone", 1000, 128, 1536, 640, 1728, 704),
-    Door(12, "wall_zone", "stable_zone", 1000, 192, 1536, -448, 1728, -384),
-    Door(13, "chapel_zone", "crypt_zone", 0, 128, -1408, 832, -1344, 1024),
+    Door(1, "start_zone", "stable_zone", 750, 64, 576, -288, 640, -96),
+    Door(2, "start_zone", "garden_zone", 750, 64, -640, -288, -576, -96),
+    Door(3, "start_zone", "ward_zone", 1250, 64, -96, 192, 96, 256),
+    Door(4, "stable_zone", "forge_zone", 1000, 64, 576, -1280, 640, -1088),
+    Door(5, "garden_zone", "chapel_zone", 1000, 64, -1056, 192, -864, 256),
+    Door(6, "forge_zone", "ditch_zone", 1000, 32, -640, -1280, -576, -1088),
+    Door(7, "ditch_zone", "crypt_zone", 0, 0, -1344, -1024, -1280, -832),
+    Door(8, "garden_zone", "ditch_zone", 1000, 64, -1056, -704, -864, -640),
+    Door(9, "ward_zone", "hall_zone", 1000, 128, 576, 896, 640, 1088),
+    Door(10, "ward_zone", "chapel_zone", 1000, 128, -640, 896, -576, 1088),
+    Door(11, "hall_zone", "wall_zone", 1000, 128, 1056, 704, 1248, 768),
+    Door(12, "wall_zone", "stable_zone", 1000, 192, 1056, -320, 1248, -256),
+    Door(13, "chapel_zone", "crypt_zone", 0, 128, -1344, 672, -1280, 864),
 ]
 
 # --- 8 Staircases (every step 16 rise <= STEP_UP=18, 32 tread) -----------------------------
-# dir is the direction going FROM z_from TO z_to ("N", "S", "E", "W").
 
 STAIRS = [
-    Stair("Door 3 steps", "ward_zone", 3, 128, 704, 320, 800, "N", 64, 128, 3),
-    Stair("Door 4 steps", "forge_zone", 4, 800, -1280, 832, -1088, "W", 64, 32, 1),
-    Stair("Door 5 steps", "chapel_zone", 5, -992, 704, -800, 800, "N", 64, 128, 3),
-    Stair("Door 6 steps", "ditch_zone", 6, -480, -1280, -448, -1088, "W", 32, 0, 1),
-    Stair("Door 8 steps", "ditch_zone", 8, -992, -736, -800, -640, "S", 64, 0, 3),
-    Stair("Door 11 steps", "wall_zone", 11, 1536, 544, 1728, 640, "S", 128, 192, 3),
-    Stair("Door 12 steps", "stable_zone", 12, 1536, -672, 1728, -448, "S", 192, 64, 7),
-    Stair("Door 13 steps", "crypt_zone", 13, -1632, 832, -1408, 1024, "W", 128, 0, 7),
+    Stair("Door 3 steps", "ward_zone", 3, -96, 256, 96, 352, "N", 64, 128, 3),
+    Stair("Door 4 steps", "forge_zone", 4, 544, -1280, 576, -1088, "W", 64, 32, 1),
+    Stair("Door 5 steps", "chapel_zone", 5, -1056, 256, -864, 352, "N", 64, 128, 3),
+    Stair("Door 6 steps", "ditch_zone", 6, -672, -1280, -640, -1088, "W", 32, 0, 1),
+    Stair("Door 8 steps", "ditch_zone", 8, -1056, -800, -864, -704, "S", 64, 0, 3),
+    Stair("Door 11 steps", "wall_zone", 11, 1056, 608, 1248, 704, "S", 128, 192, 3),
+    Stair("Door 12 steps", "stable_zone", 12, 1056, -544, 1248, -320, "S", 192, 64, 7),
+    Stair("Door 13 steps", "crypt_zone", 13, -1568, 672, -1344, 864, "W", 128, 0, 7),
 ]
 
 
@@ -173,10 +177,9 @@ def build_floors():
 
 FLOOR_SLABS = build_floors()
 
-# --- Perimeter & Zone-Divider Walls (cleanly split around every door) ---------------------
+# --- Perimeter & Zone-Divider Walls (zero overlaps, cleanly split around every door) -------
 
 def _split_wall_h(name, x1, x2, y1, y2, z2, door_list, kind="wall"):
-    """Split a horizontal wall strip [x1..x2] x [y1..y2] around doors sitting inside it."""
     cuts = sorted(
         (d.x1, d.x2) for d in door_list
         if d.y1 < y2 and d.y2 > y1 and d.x1 < x2 and d.x2 > x1
@@ -192,7 +195,6 @@ def _split_wall_h(name, x1, x2, y1, y2, z2, door_list, kind="wall"):
 
 
 def _split_wall_v(name, x1, x2, y1, y2, z2, door_list, kind="wall"):
-    """Split a vertical wall strip [x1..x2] x [y1..y2] around doors sitting inside it."""
     cuts = sorted(
         (d.y1, d.y2) for d in door_list
         if d.x1 < x2 and d.x2 > x1 and d.y1 < y2 and d.y2 > y1
@@ -209,298 +211,279 @@ def _split_wall_v(name, x1, x2, y1, y2, z2, door_list, kind="wall"):
 
 def _build_walls():
     w = []
-    # Outer north curtain wall (y: 1920..1984)
+    # Outer north & south curtain walls
     w += [
-        Wall("North wall west", -1408, 1920, -32, -448, 1984, 384, "curtain"),
-        Wall("North wall ward", -448, 1920, -32, 896, 1984, 384, "curtain"),
-        Wall("North wall hall", 896, 1920, -32, 1984, 1984, 416, "curtain"),
+        Wall("North curtain wall", -1344, 1792, -32, 1344, 1856, 416, "curtain"),
+        Wall("South curtain wall", -1344, -1728, -32, 1344, -1664, 320, "curtain"),
     ]
-    # Outer south curtain wall (y: -1856..-1792)
+    # Outer east walls + narrow Wall Walk outer crenellated parapets + turret bastion
     w += [
-        Wall("South wall ditch", -1408, -1856, -32, -448, -1792, 320, "curtain"),
-        Wall("South wall forge", -448, -1856, -32, 896, -1792, 320, "curtain"),
-        Wall("South wall stables", 896, -1856, -32, 1984, -1792, 320, "curtain"),
+        Wall("East wall stables", 1280, -1664, -32, 1344, -256, 360, "curtain"),
+        Wall("East parapet south", 1280, -256, -32, 1344, 0, 240, "parapet"),
+        Wall("Bastion parapet south", 1280, 0, -32, 1392, 64, 240, "parapet"),
+        Wall("Bastion parapet east", 1392, 0, -32, 1456, 448, 240, "parapet"),
+        Wall("Bastion parapet north", 1280, 384, -32, 1392, 448, 240, "parapet"),
+        Wall("East parapet north", 1280, 448, -32, 1344, 704, 240, "parapet"),
+        Wall("East wall hall", 1280, 704, -32, 1344, 1792, 416, "curtain"),
     ]
-    # Outer east curtain wall (x: 1920..1984)
+    # Inner west parapet of Wall Walk (waist-high so you overlook the entire central courtyard & Bell Tower!)
     w += [
-        Wall("East wall stables", 1920, -1792, -32, 1984, -384, 360, "curtain"),
-        # Waist-high crenellated parapet on Wall Walk so player looks out over the valley!
-        Wall("East parapet wall walk", 1920, -384, -32, 1984, 640, 240, "parapet"),
-        Wall("East wall hall", 1920, 640, -32, 1984, 1920, 416, "curtain"),
+        Wall("Wall walk west parapet", 960, -256, -32, 1024, 704, 240, "parapet"),
     ]
-    # Outer west wall of Crypt (x: -2176..-2112) & north/south Crypt ends
+    # Outer Crypt walls & flanking west curtain walls
     w += [
-        Wall("Crypt west wall", -2176, -1216, -32, -2112, 1216, 288, "curtain"),
-        Wall("Crypt north wall", -2112, 1152, -32, -1344, 1216, 288, "curtain"),
-        Wall("Crypt south wall", -2112, -1216, -32, -1344, -1152, 288, "curtain"),
+        Wall("Crypt west wall", -1920, -1216, -32, -1856, 1088, 288, "curtain"),
+        Wall("Crypt north wall", -1856, 1024, -32, -1344, 1088, 288, "curtain"),
+        Wall("Crypt south wall", -1856, -1216, -32, -1344, -1152, 288, "curtain"),
+        Wall("Ditch west wall south", -1344, -1664, -32, -1280, -1152, 320, "curtain"),
+        Wall("Chapel west wall north", -1344, 1024, -32, -1280, 1792, 384, "curtain"),
     ]
-    # Outer west wall south of Crypt (Ditch) and north of Crypt (Chapel)
+    # Inner vertical dividers (zero corner overlaps)
+    w += _split_wall_v("West inner divider", -1344, -1280, -1152, 1024, 320, DOORS, "wall")
+    w += _split_wall_v("Mid-west divider", -640, -576, -1664, 1216, 352, DOORS, "wall")
+    w += _split_wall_v("Mid-east divider S", 576, 640, -1664, 256, 352, DOORS, "wall")
+    w += _split_wall_v("Mid-east divider N", 576, 640, 704, 1216, 352, DOORS, "wall")
+    w += [Wall("Keep north divider", -32, 1280, -32, 32, 1792, 384, "wall")]
+
+    # Inner horizontal dividers (flush to vertical dividers, zero corner overlaps)
+    w += _split_wall_h("South ditch divider", -1280, -640, -704, -640, 288, DOORS, "wall")
+    w += [Wall("South forge divider", -576, -704, -32, 576, -640, 288, "wall")]
+    w += _split_wall_h("North garden divider", -1280, -640, 192, 256, 352, DOORS, "wall")
+    w += _split_wall_h("North toll divider", -576, 576, 192, 256, 352, DOORS, "wall")
+    w += [Wall("North stables divider", 640, 192, -32, 960, 256, 320, "wall")]
+    w += _split_wall_h("Hall south divider", 640, 1280, 704, 768, 352, DOORS, "wall")
+    w += [Wall("Upper ward north wall", -640, 1216, -32, 640, 1280, 384, "wall")]
+    w += _split_wall_h("Wall walk south wall", 960, 1280, -320, -256, 360, DOORS, "wall")
+
+    # Stair side retaining / parapet walls
     w += [
-        Wall("Ditch west wall south", -1408, -1792, -32, -1344, -1152, 320, "curtain"),
-        Wall("Chapel west wall north", -1408, 1152, -32, -1344, 1920, 384, "curtain"),
-    ]
-    # Divider between Crypt and Ditch/Garden/Chapel (x: -1408..-1344), split at Doors 7 & 13
-    w += _split_wall_v("West inner divider", -1408, -1344, -1152, 1152, 320, DOORS, "wall")
-
-    # Divider between (Ditch+Garden+Chapel) and (Forge+Toll+Ward) (x: -448..-384), split at Doors 2, 6, 10
-    w += _split_wall_v("Mid-west divider", -448, -384, -1792, 1920, 352, DOORS, "wall")
-
-    # Divider between (Forge+Toll+Ward) and (Stables+Bastion+Hall) (x: 832..896), split at Doors 1, 4, 9
-    w += _split_wall_v("Mid-east divider", 832, 896, -1792, 1920, 352, DOORS, "wall")
-
-    # Horizontal divider south: between (Ditch+Forge) and (Garden+Toll) (y: -640..-576), split at Door 8
-    w += _split_wall_h("South inner divider", -1344, 832, -640, -576, 288, DOORS, "wall")
-
-    # Horizontal divider north: between (Garden+Toll+Hall) and (Chapel+Ward+Hall) (y: 640..704), split at Doors 3, 5, 11
-    w += _split_wall_h("North inner divider", -1344, 1920, 640, 704, 352, DOORS, "wall")
-
-    # Horizontal divider between Stables and Wall Walk (y: -448..-384, x: 1280..1920), split at Door 12
-    w += _split_wall_h("Wall walk south wall", 1280, 1920, -448, -384, 360, DOORS, "wall")
-
-    # Solid bastion/solar wing between Toll Yard (x=832), Wall Walk (x=1344), and Stables (y=0)
-    w += [
-        Wall("East bastion solar", 896, 0, -32, 1280, 640, 360, "bastion"),
-        Wall("East bastion neck", 1280, -384, -32, 1344, 640, 360, "bastion"),
-    ]
-
-    # Stair side retaining / parapet walls so nobody steps sideways off stairs onto higher slabs
-    w += [
-        Wall("Door 3 rail W", 112, 704, 64, 128, 800, 176, "rail"),
-        Wall("Door 3 rail E", 320, 704, 64, 336, 800, 176, "rail"),
-        Wall("Door 5 rail W", -1008, 704, 64, -992, 800, 176, "rail"),
-        Wall("Door 5 rail E", -800, 704, 64, -784, 800, 176, "rail"),
-        Wall("Door 8 rail W", -1008, -736, 0, -992, -640, 112, "rail"),
-        Wall("Door 8 rail E", -800, -736, 0, -784, -640, 112, "rail"),
-        Wall("Door 11 rail W", 1520, 544, 128, 1536, 640, 240, "rail"),
-        Wall("Door 11 rail E", 1728, 544, 128, 1744, 640, 240, "rail"),
-        Wall("Door 12 rail W", 1520, -672, 64, 1536, -448, 224, "rail"),
-        Wall("Door 12 rail E", 1728, -672, 64, 1744, -448, 224, "rail"),
-        Wall("Door 13 rail S", -1632, 816, 0, -1408, 832, 160, "rail"),
-        Wall("Door 13 rail N", -1632, 1024, 0, -1408, 1040, 160, "rail"),
+        Wall("Door 3 rail W", -112, 256, 128, -96, 352, 176, "rail"),
+        Wall("Door 3 rail E", 96, 256, 128, 112, 352, 176, "rail"),
+        Wall("Door 5 rail W", -1072, 256, 128, -1056, 352, 176, "rail"),
+        Wall("Door 5 rail E", -864, 256, 128, -848, 352, 176, "rail"),
+        Wall("Door 8 rail W", -1072, -800, 0, -1056, -704, 112, "rail"),
+        Wall("Door 8 rail E", -864, -800, 0, -848, -704, 112, "rail"),
+        Wall("Door 11 rail W", 1040, 608, 192, 1056, 704, 240, "rail"),
+        Wall("Door 11 rail E", 1248, 608, 192, 1264, 704, 240, "rail"),
+        Wall("Door 12 rail W", 1040, -544, 64, 1056, -320, 224, "rail"),
+        Wall("Door 12 rail E", 1248, -544, 64, 1264, -320, 224, "rail"),
+        Wall("Door 13 rail S", -1568, 656, 0, -1344, 672, 160, "rail"),
+        Wall("Door 13 rail N", -1568, 864, 0, -1344, 880, 160, "rail"),
     ]
     return w
 
 
 WALLS = _build_walls()
 
-# --- Landmarks, Buildings & Playable Obstacles (every area has something to circle) ---------
+# --- Landmarks, Buildings & Playable Obstacles ---------------------------------------------
 
 STRUCTURES = [
-    # Toll Yard (start_zone, z=64)
-    Box("Toll Cart", "start_zone", 144, -112, 304, 112, 64, 136, "cart"),
-    Box("Matous's Toll Booth", "start_zone", -192, -384, -32, -224, 64, 224, "booth"),
+    # Toll Yard (start_zone, z=64) — central entry courtyard
+    Box("Toll Cart", "start_zone", -80, -256, 80, -64, 64, 136, "cart"),
+    Box("Matous's Toll Booth", "start_zone", -448, -544, -304, -400, 64, 224, "booth"),
 
-    # Upper Ward (ward_zone, z=128) — The Bell Tower landmark visible from everywhere!
-    Box("Bell Tower", "ward_zone", 96, 1216, 352, 1472, 128, 760, "bell_tower"),
-    Box("Hoist Pad Upper", "ward_zone", -368, 1664, -224, 1808, 128, 138, "hoist_pad"),
+    # Upper Ward (ward_zone, z=128) — central courtyard around THE BELL TOWER!
+    Box("Bell Tower", "ward_zone", -128, 640, 128, 896, 128, 760, "bell_tower"),
+    Box("Hoist Pad Upper", "ward_zone", -528, 1040, -384, 1184, 128, 138, "hoist_pad"),
+    Box("Terrace Planter", "ward_zone", 704, 416, 832, 544, 128, 164, "herb_bed"),
 
-    # Stables (stable_zone, z=64) — open-ended timber barn with wide central lane
-    Box("Stable wall W", "stable_zone", 1088, -1536, 1120, -896, 64, 208, "stable_wall"),
-    Box("Stable wall E", "stable_zone", 1440, -1536, 1472, -896, 64, 208, "stable_wall"),
-    Box("Hay wagon", "stable_zone", 1632, -1344, 1744, -1184, 64, 116, "wagon"),
+    # Stables (stable_zone, z=64) — open-ended timber barn + paddock
+    Box("Stable wall W", "stable_zone", 800, -1472, 832, -896, 64, 208, "stable_wall"),
+    Box("Stable wall E", "stable_zone", 1088, -1472, 1120, -896, 64, 208, "stable_wall"),
+    Box("Hay wagon", "stable_zone", 752, 16, 848, 128, 64, 116, "wagon"),
 
-    # Herb Garden (garden_zone, z=64) — central well + 4 low herb beds
-    Box("Stone Well", "garden_zone", -960, -64, -832, 64, 64, 160, "well"),
-    Box("Herb bed NW", "garden_zone", -1184, 256, -1024, 384, 64, 96, "herb_bed"),
-    Box("Herb bed NE", "garden_zone", -768, 256, -608, 384, 64, 96, "herb_bed"),
-    Box("Herb bed SW", "garden_zone", -1184, -320, -1024, -192, 64, 96, "herb_bed"),
-    Box("Herb bed SE", "garden_zone", -768, -320, -608, -192, 64, 96, "herb_bed"),
+    # Herb Garden (garden_zone, z=64) — central stone well + 2 herb beds
+    Box("Stone Well", "garden_zone", -1024, -288, -896, -160, 64, 160, "well"),
+    Box("Herb bed S", "garden_zone", -1152, -480, -1024, -400, 64, 96, "herb_bed"),
+    Box("Herb bed N", "garden_zone", -1152, -48, -1024, 32, 64, 96, "herb_bed"),
 
-    # Forge (forge_zone, z=32) — smithy island + waterwheel housing
-    Box("Smithy Hearth & Bell", "forge_zone", 64, -1344, 384, -1024, 32, 160, "smithy"),
-    Box("Waterwheel trough", "forge_zone", 64, -1792, 384, -1664, 32, 160, "waterwheel"),
+    # Forge (forge_zone, z=32) — smithy pavilion + waterwheel trough
+    Box("Smithy Hearth & Bell", "forge_zone", -160, -1344, 160, -1024, 32, 160, "smithy"),
+    Box("Waterwheel trough", "forge_zone", -160, -1664, 160, -1536, 32, 160, "waterwheel"),
 
-    # Dry Ditch (ditch_zone, z=0) — ruined masonry pier island
-    Box("Ruined Pier", "ditch_zone", -1024, -1344, -768, -1024, 0, 112, "ruin"),
+    # Dry Ditch (ditch_zone, z=0) — ruined masonry pier
+    Box("Ruined Pier", "ditch_zone", -1056, -1312, -864, -1056, 0, 112, "ruin"),
 
-    # Great Hall (hall_zone, z=128) — two banquet tables + kitchen partition with twin >=192 doors
-    Box("Banquet Table W", "hall_zone", 1120, 960, 1216, 1440, 128, 168, "table"),
-    Box("Banquet Table E", "hall_zone", 1472, 960, 1568, 1440, 128, 168, "table"),
-    Box("Kitchen wall W", "hall_zone", 896, 1584, 960, 1616, 128, 304, "inner_wall"),
-    Box("Kitchen wall M", "hall_zone", 1184, 1584, 1472, 1616, 128, 304, "inner_wall"),
-    Box("Kitchen wall E", "hall_zone", 1696, 1584, 1920, 1616, 128, 304, "inner_wall"),
-    Box("Kitchen counter", "hall_zone", 1216, 1776, 1472, 1872, 128, 168, "counter"),
+    # Great Hall (hall_zone, z=128) — L-shaped north & east keep wing
+    Box("Kitchen counter", "hall_zone", 64, 1472, 160, 1664, 128, 168, "counter"),
+    Box("Banquet Table W", "hall_zone", 256, 1472, 704, 1568, 128, 168, "table"),
+    Box("Banquet Table E", "hall_zone", 832, 1472, 1120, 1568, 128, 168, "table"),
+    Box("East Hall Pillar", "hall_zone", 912, 976, 1008, 1072, 128, 352, "pillar"),
 
-    # Wall Walk (wall_zone, z=192) — central roofed watch turret (leaving >=192 on both sides)
-    Box("Watch Turret", "wall_zone", 1568, 64, 1712, 208, 192, 424, "turret"),
+    # Wall Walk (wall_zone, z=192) — narrow outer battlement with central watch turret
+    Box("Watch Turret", "wall_zone", 1152, 160, 1264, 288, 192, 408, "turret"),
 
-    # Chapel (chapel_zone, z=128) — hollow Gothic Nave with wide south & west doorways + graveyard
-    Box("Chapel E wall", "chapel_zone", -608, 1152, -576, 1728, 128, 352, "chapel_wall"),
-    Box("Chapel N wall", "chapel_zone", -928, 1696, -576, 1728, 128, 352, "chapel_wall"),
-    Box("Chapel S wall W", "chapel_zone", -928, 1152, -896, 1184, 128, 352, "chapel_wall"),
-    Box("Chapel S wall E", "chapel_zone", -688, 1152, -576, 1184, 128, 352, "chapel_wall"),
-    Box("Chapel W wall S", "chapel_zone", -928, 1152, -896, 1344, 128, 352, "chapel_wall"),
-    Box("Chapel W wall N", "chapel_zone", -928, 1536, -896, 1728, 128, 352, "chapel_wall"),
-    Box("Altar block", "chapel_zone", -800, 1600, -688, 1664, 128, 176, "altar"),
-    Box("Grave marker W", "chapel_zone", -1184, 1392, -1104, 1488, 128, 184, "gravestone"),
+    # Chapel (chapel_zone, z=128) — graveyard south/west + Gothic Chapel Nave north
+    Box("Grave monument", "chapel_zone", -1024, 672, -896, 864, 128, 196, "gravestone"),
+    Box("Chapel Altar Island", "chapel_zone", -448, 1472, -224, 1600, 128, 176, "altar"),
 
-    # Crypt (crypt_zone, z=0) — sunken hall with twin central sarcophagus islands
-    Box("Sarcophagus N", "crypt_zone", -1824, 160, -1696, 480, 0, 88, "tomb"),
-    Box("Sarcophagus S", "crypt_zone", -1824, -480, -1696, -160, 0, 88, "tomb"),
-    Box("Crypt Pillar N", "crypt_zone", -1808, 656, -1712, 752, 0, 224, "pillar"),
-    Box("Crypt Pillar S", "crypt_zone", -1808, -752, -1712, -656, 0, 224, "pillar"),
-    Box("Hoist Pad Crypt", "crypt_zone", -1552, 160, -1424, 288, 0, 10, "hoist_pad"),
+    # Crypt (crypt_zone, z=0) — sunken hall on west flank
+    Box("Sarcophagus N", "crypt_zone", -1648, 96, -1552, 416, 0, 88, "tomb"),
+    Box("Sarcophagus S", "crypt_zone", -1648, -480, -1552, -160, 0, 88, "tomb"),
+    Box("Crypt Pillar S", "crypt_zone", -1648, -736, -1552, -640, 0, 224, "pillar"),
+    Box("Hoist Pad Crypt", "crypt_zone", -1488, 160, -1360, 288, 0, 10, "hoist_pad"),
 ]
 
 # Indoor boxes used for lighting (x1, y1, x2, y2, z1, z2)
 INDOORS = [
-    (896, 704, 1920, 1920, 128, 416),    # Great Hall
-    (-928, 1152, -576, 1728, 128, 384),  # Chapel Nave
-    (1088, -1536, 1472, -896, 64, 240),  # Stables Barn
-    (-2112, -1152, -1408, 1152, 0, 288), # Crypt
-    (64, -1344, 384, -1024, 32, 200),    # Smithy Pavilion
+    (32, 1280, 1280, 1792, 128, 416),    # Great Hall north wing
+    (640, 768, 1280, 1280, 128, 416),    # Great Hall east wing
+    (-640, 1280, -32, 1792, 128, 384),   # Chapel Nave
+    (800, -1472, 1120, -896, 64, 240),   # Stables Barn
+    (-1856, -1152, -1344, 1024, 0, 288), # Crypt
+    (-160, -1344, 160, -1024, 32, 200),  # Smithy Pavilion
 ]
 
 # --- Player Start, Items, Perks, Mystery Box, Power & Spawns --------------------------------
 
 STARTS = [
-    Spot("spawn_1", "start_zone", 224, -400, 64, "player", "Facing north past the Toll Cart toward the Bell Tower"),
+    Spot("spawn_1", "start_zone", 0, -480, 64, "player", "Centered in Toll Yard facing north toward Bell Tower"),
 ]
 
 ITEMS = [
     # 7 Perks (Brother Havel's barrels)
-    Item("Quick Revive", "perk", "start_zone", -304, 16, 64, 0, "West wall near Door 2"),
-    Item("Mule Kick", "perk", "stable_zone", 1840, -1696, 64, 180, "Southeast corner of Stables"),
-    Item("Speed Cola", "perk", "garden_zone", -1264, -48, 64, 0, "West garden wall by beehives"),
-    Item("Double Tap", "perk", "forge_zone", -304, -1696, 32, 0, "Southwest corner of Forge"),
-    Item("Juggernog", "perk", "hall_zone", 1840, 1344, 128, 180, "East wall of Great Hall"),
-    Item("Stamin-Up", "perk", "wall_zone", 1840, 136, 192, 180, "East battlement across from watch turret"),
-    Item("Deadshot", "perk", "chapel_zone", -1264, 1744, 128, 0, "Northwest corner of graveyard"),
+    Item("Quick Revive", "perk", "start_zone", -512, 64, 64, 0, "Northwest corner of Toll Yard"),
+    Item("Mule Kick", "perk", "stable_zone", 1200, -1568, 64, 180, "Southeast corner of Stables"),
+    Item("Speed Cola", "perk", "garden_zone", -1216, -224, 64, 0, "West garden wall"),
+    Item("Double Tap", "perk", "forge_zone", -496, -1568, 32, 0, "Southwest corner of Forge"),
+    Item("Juggernog", "perk", "hall_zone", 1200, 1280, 128, 180, "East wall of Great Hall"),
+    Item("Stamin-Up", "perk", "wall_zone", 1224, -96, 192, 180, "South stretch of Wall Walk"),
+    Item("Deadshot", "perk", "chapel_zone", -1200, 1696, 128, 0, "Northwest corner of Chapel graveyard"),
 
     # 5 Mystery Box spots (Pedlar's trunk)
-    Item("chest_stable", "box", "stable_zone", 1040, -640, 64, 0, "North paddock of Stables"),
-    Item("chest_garden", "box", "garden_zone", -1264, 480, 64, 0, "North wall of Herb Garden"),
-    Item("chest_ward", "box", "ward_zone", 720, 1744, 128, 180, "Northeast corner of Upper Ward"),
-    Item("chest_hall", "box", "hall_zone", 1024, 1840, 128, 270, "Dorota's kitchen"),
-    Item("chest_chapel", "box", "chapel_zone", -640, 1824, 128, 270, "North wall behind Chapel"),
+    Item("chest_stable", "box", "stable_zone", 720, -480, 64, 0, "Stables west paddock"),
+    Item("chest_garden", "box", "garden_zone", -1216, 96, 64, 0, "Herb Garden north wall"),
+    Item("chest_ward", "box", "ward_zone", 496, 1136, 128, 180, "Northeast corner of Upper Ward"),
+    Item("chest_hall", "box", "hall_zone", 1120, 1712, 128, 270, "Great Hall north wall"),
+    Item("chest_chapel", "box", "chapel_zone", -720, 1712, 128, 270, "Chapel north wall"),
 
     # Key objectives
-    Item("Pack-a-Punch", "pap", "crypt_zone", -2016, 0, 0, 0, "Hidden furnace in the Crypt"),
-    Item("Waterwheel Power", "power", "forge_zone", 224, -1600, 32, 90, "South wall of Forge beside waterwheel"),
-    Item("Sluice Crank", "part", "garden_zone", -1264, -464, 64, 0, "Herb Garden southwest corner"),
-    Item("Drive Belt", "part", "stable_zone", 1840, -832, 64, 180, "Stables east rack"),
-    Item("Pot of Tallow", "part", "ditch_zone", -1248, -1696, 0, 0, "Dry Ditch southwest mud"),
+    Item("Pack-a-Punch", "pap", "crypt_zone", -1776, 0, 0, 0, "Hidden furnace in the Crypt"),
+    Item("Waterwheel Power", "power", "forge_zone", 0, -1488, 32, 90, "South wall of Forge beside waterwheel"),
+    Item("Sluice Crank", "part", "garden_zone", -1200, -560, 64, 0, "Herb Garden southwest corner"),
+    Item("Drive Belt", "part", "stable_zone", 1200, -832, 64, 180, "Stables east rack"),
+    Item("Pot of Tallow", "part", "ditch_zone", -1200, -1568, 0, 0, "Dry Ditch southwest mud"),
 ]
 
-# Zombie spawns (3-4 per zone, on open walkable ground)
+# Zombie spawns (4 per zone, on open walkable ground)
 SPAWNS = {
     "start_zone": [
-        Spot("S1", "start_zone", -256, 480, 64),
-        Spot("S2", "start_zone", 688, 480, 64),
-        Spot("S3", "start_zone", 688, -448, 64),
-        Spot("S4", "start_zone", -256, -448, 64),
+        Spot("S1", "start_zone", -448, 80, 64),
+        Spot("S2", "start_zone", 448, 80, 64),
+        Spot("S3", "start_zone", 448, -512, 64),
+        Spot("S4", "start_zone", -224, -512, 64),
     ],
     "stable_zone": [
-        Spot("ST1", "stable_zone", 1008, -1664, 64),
-        Spot("ST2", "stable_zone", 1808, -1600, 64),
-        Spot("ST3", "stable_zone", 1808, -960, 64),
-        Spot("ST4", "stable_zone", 1008, -160, 64),
+        Spot("ST1", "stable_zone", 720, -1568, 64),
+        Spot("ST2", "stable_zone", 1200, -1408, 64),
+        Spot("ST3", "stable_zone", 1200, -704, 64),
+        Spot("ST4", "stable_zone", 720, -128, 64),
     ],
     "garden_zone": [
-        Spot("G1", "garden_zone", -1200, 512, 64),
-        Spot("G2", "garden_zone", -560, 512, 64),
-        Spot("G3", "garden_zone", -1200, -448, 64),
-        Spot("G4", "garden_zone", -560, -448, 64),
+        Spot("G1", "garden_zone", -736, 96, 64),
+        Spot("G2", "garden_zone", -736, -512, 64),
+        Spot("G3", "garden_zone", -1184, -320, 64),
+        Spot("G4", "garden_zone", -1088, 96, 64),
     ],
     "forge_zone": [
-        Spot("F1", "forge_zone", -240, -768, 32),
-        Spot("F2", "forge_zone", 672, -768, 32),
-        Spot("F3", "forge_zone", 672, -1664, 32),
-        Spot("F4", "forge_zone", -240, -1568, 32),
+        Spot("F1", "forge_zone", -448, -832, 32),
+        Spot("F2", "forge_zone", 448, -832, 32),
+        Spot("F3", "forge_zone", 448, -1568, 32),
+        Spot("F4", "forge_zone", -368, -1568, 32),
     ],
     "ditch_zone": [
-        Spot("D1", "ditch_zone", -1216, -768, 0),
-        Spot("D2", "ditch_zone", -576, -768, 0),
-        Spot("D3", "ditch_zone", -576, -1664, 0),
-        Spot("D4", "ditch_zone", -1216, -1568, 0),
+        Spot("D1", "ditch_zone", -1184, -832, 0),
+        Spot("D2", "ditch_zone", -736, -832, 0),
+        Spot("D3", "ditch_zone", -736, -1568, 0),
+        Spot("D4", "ditch_zone", -1184, -1408, 0),
     ],
     "ward_zone": [
-        Spot("W1", "ward_zone", -256, 864, 128),
-        Spot("W2", "ward_zone", 688, 864, 128),
-        Spot("W3", "ward_zone", 688, 1760, 128),
-        Spot("W4", "ward_zone", -160, 1760, 128),
+        Spot("W1", "ward_zone", -448, 384, 128),
+        Spot("W2", "ward_zone", 448, 384, 128),
+        Spot("W3", "ward_zone", 448, 1088, 128),
+        Spot("W4", "ward_zone", -320, 1088, 128),
     ],
     "hall_zone": [
-        Spot("H1", "hall_zone", 1024, 832, 128),
-        Spot("H2", "hall_zone", 1792, 832, 128),
-        Spot("H3", "hall_zone", 1792, 1760, 128),
-        Spot("H4", "hall_zone", 1024, 1760, 128),
+        Spot("H1", "hall_zone", 752, 864, 128),
+        Spot("H2", "hall_zone", 1184, 864, 128),
+        Spot("H3", "hall_zone", 1184, 1696, 128),
+        Spot("H4", "hall_zone", 192, 1712, 128),
     ],
     "wall_zone": [
-        Spot("WL1", "wall_zone", 1456, 448, 192),
-        Spot("WL2", "wall_zone", 1808, 448, 192),
-        Spot("WL3", "wall_zone", 1456, -272, 192),
-        Spot("WL4", "wall_zone", 1808, -272, 192),
+        Spot("WL1", "wall_zone", 1104, 512, 192),
+        Spot("WL2", "wall_zone", 1328, 160, 192),
+        Spot("WL3", "wall_zone", 1088, -160, 192),
+        Spot("WL4", "wall_zone", 1104, 384, 192),
     ],
     "chapel_zone": [
-        Spot("CH1", "chapel_zone", -1216, 832, 128),
-        Spot("CH2", "chapel_zone", -544, 832, 128),
-        Spot("CH3", "chapel_zone", -1216, 1792, 128),
-        Spot("CH4", "chapel_zone", -544, 1808, 128),
+        Spot("CH1", "chapel_zone", -1184, 384, 128),
+        Spot("CH2", "chapel_zone", -736, 480, 128),
+        Spot("CH3", "chapel_zone", -1184, 1520, 128),
+        Spot("CH4", "chapel_zone", -160, 1712, 128),
     ],
     "crypt_zone": [
-        Spot("CR1", "crypt_zone", -1984, 960, 0),
-        Spot("CR2", "crypt_zone", -1536, -992, 0),
-        Spot("CR3", "crypt_zone", -1984, -992, 0),
-        Spot("CR4", "crypt_zone", -1536, 624, 0),
+        Spot("CR1", "crypt_zone", -1760, 896, 0),
+        Spot("CR2", "crypt_zone", -1440, -1024, 0),
+        Spot("CR3", "crypt_zone", -1760, -1024, 0),
+        Spot("CR4", "crypt_zone", -1440, 560, 0),
     ],
 }
 
 # Preferred spawn/jump landing point per zone
 HOMES = {
-    "start_zone": (224, -400),
-    "stable_zone": (1280, -640),
-    "garden_zone": (-896, -240),
-    "forge_zone": (224, -832),
-    "ditch_zone": (-896, -864),
-    "ward_zone": (224, 960),
-    "hall_zone": (1344, 864),
-    "wall_zone": (1632, -160),
-    "chapel_zone": (-896, 960),
-    "crypt_zone": (-1952, 0),
+    "start_zone": (0, -480),
+    "stable_zone": (832, -640),
+    "garden_zone": (-960, -400),
+    "forge_zone": (0, -832),
+    "ditch_zone": (-960, -912),
+    "ward_zone": (0, 464),
+    "hall_zone": (768, 960),
+    "wall_zone": (1120, -64),
+    "chapel_zone": (-960, 512),
+    "crypt_zone": (-1712, 0),
 }
 
 # Closed training loops (every zone has one + 1 grand castle loop)
 ROUTES = [
     Route("L1", "Toll Yard cart loop", "start_zone", True, [
-        (0, -160), (480, -160), (480, 288), (0, 288), (0, -160),
+        (-224, -368), (224, -368), (224, 64), (-224, 64), (-224, -368),
     ]),
     Route("L2", "Stables barn loop", "stable_zone", True, [
-        (1280, -1664), (1280, -768), (1568, -768), (1568, -1664), (1280, -1664),
+        (960, -1568), (960, -768), (1200, -768), (1200, -1568), (960, -1568),
     ]),
     Route("L3", "Herb Garden well loop", "garden_zone", True, [
-        (-1024, -128), (-768, -128), (-768, 128), (-1024, 128), (-1024, -128),
+        (-1120, -368), (-784, -368), (-784, -80), (-1120, -80), (-1120, -368),
     ]),
     Route("L4", "Forge smithy loop", "forge_zone", True, [
-        (-128, -1472), (576, -1472), (576, -896), (-128, -896), (-128, -1472),
+        (-320, -1440), (320, -1440), (320, -864), (-320, -864), (-320, -1440),
     ]),
     Route("L5", "Dry Ditch pier loop", "ditch_zone", True, [
-        (-1184, -1504), (-608, -1504), (-608, -896), (-1184, -896), (-1184, -1504),
+        (-1168, -1440), (-752, -1440), (-752, -928), (-1168, -928), (-1168, -1440),
     ]),
     Route("L6", "Upper Ward Bell Tower loop", "ward_zone", True, [
-        (-128, 992), (576, 992), (576, 1696), (-128, 1696), (-128, 992),
+        (-320, 448), (320, 448), (320, 1056), (-320, 1056), (-320, 448),
     ]),
-    Route("L7", "Great Hall table loop", "hall_zone", True, [
-        (1008, 864), (1680, 864), (1680, 1504), (1008, 1504), (1008, 864),
+    Route("L7", "Great Hall wing loop", "hall_zone", True, [
+        (768, 864), (1136, 864), (1136, 1360), (768, 1360), (768, 864),
     ]),
     Route("L8", "Wall Walk turret loop", "wall_zone", True, [
-        (1456, -96), (1808, -96), (1808, 368), (1456, 368), (1456, -96),
+        (1088, 96), (1328, 96), (1328, 352), (1088, 352), (1088, 96),
     ]),
-    Route("L9", "Chapel nave & graveyard loop", "chapel_zone", True, [
-        (-768, 1024), (-768, 1440), (-1056, 1440), (-1056, 1024), (-768, 1024),
+    Route("L9", "Chapel choir & altar loop", "chapel_zone", True, [
+        (-544, 1376), (-128, 1376), (-128, 1696), (-544, 1696), (-544, 1376),
     ]),
     Route("L10", "Crypt tomb loop", "crypt_zone", True, [
-        (-1968, -608), (-1552, -608), (-1552, 608), (-1968, 608), (-1968, -608),
+        (-1744, -560), (-1456, -560), (-1456, 512), (-1744, 512), (-1744, -560),
     ]),
     Route("G", "Grand castle lap", "start_zone", True, [
-        (512, -224), (1120, -224), (1120, -640), (1280, -640), (1280, -1664),
-        (1008, -1664), (1008, -1184), (544, -1184), (544, -1472), (-160, -1472),
-        (-160, -1184), (-576, -1184), (-576, -896), (-896, -896), (-896, -128),
-        (-640, -128), (-640, 128), (-896, 128), (-896, 960), (-512, 960),
-        (-512, 1312), (-160, 1312), (-160, 1024), (544, 1024), (544, 1312),
-        (1008, 1312), (1008, 864), (1632, 864), (1632, 448), (1456, 448),
-        (1456, -224), (1632, -224), (1632, -736), (1120, -736), (1120, -224),
-        (512, -224),
+        (320, -192), (832, -192), (832, -640), (960, -640), (960, -1568),
+        (720, -1568), (720, -1184), (320, -1184), (320, -1440), (-320, -1440),
+        (-320, -1184), (-752, -1184), (-752, -928), (-960, -928), (-960, -368),
+        (-784, -368), (-784, -80), (-960, -80), (-960, 512), (-768, 512),
+        (-768, 992), (-320, 992), (-320, 448), (320, 448), (320, 992),
+        (768, 992), (768, 864), (1152, 864), (1152, 480), (1088, 480),
+        (1088, -192), (1152, -192), (1152, -640), (832, -640), (832, -192),
+        (320, -192),
     ]),
 ]
 
@@ -512,7 +495,6 @@ def home_of(key):
 # --- Geometry & Grid Helpers ----------------------------------------------------------------
 
 def floor_at(x, y):
-    """Return highest walkable floor z at (x, y), or None if outside walkable ground."""
     best = None
     for x1, y1, x2, y2, z, _, _ in FLOOR_SLABS:
         if x1 <= x <= x2 and y1 <= y <= y2:
@@ -522,7 +504,6 @@ def floor_at(x, y):
 
 
 def zone_at(x, y):
-    """Return zone key containing (x, y), or None."""
     for x1, y1, x2, y2, _, zkey, _ in FLOOR_SLABS:
         if x1 <= x <= x2 and y1 <= y <= y2:
             return zkey
@@ -543,7 +524,6 @@ def _block_rect(grid, x1, y1, x2, y2, z1, z2):
 
 
 def walk_grid(open_doors=(), structures=True):
-    """Return GH x GW grid of walkable floor height z, or -1 if blocked/void."""
     grid = [[-1] * GW for _ in range(GH)]
     for x1, y1, x2, y2, z, _, _ in FLOOR_SLABS:
         i1 = max(0, int((x1 - GX) // STEP))
@@ -573,7 +553,6 @@ def cell(x, y):
 
 
 def flood(grid, sx, sy):
-    """Flood-fill on step-height-aware grid where neighbor |z_a - z_b| <= STEP_UP."""
     ci, cj = cell(sx, sy)
     seen = [[0] * GW for _ in range(GH)]
     if not (0 <= ci < GW and 0 <= cj < GH) or grid[cj][ci] < 0:
@@ -599,7 +578,6 @@ def at(seen, x, y):
 
 
 def clear_width(grid, x, y):
-    """Approximate clear corridor width (units) centered at (x, y) honoring step height."""
     ci, cj = cell(x, y)
     if not (0 <= ci < GW and 0 <= cj < GH) or grid[cj][ci] < 0:
         return 0
@@ -643,13 +621,11 @@ def check():
     names = {z.key: z.name for z in ZONES}
     all_doors = [d.n for d in DOORS]
 
-    # 1. No overlapping floor slabs (no stacked floors)
     for i, a in enumerate(FLOOR_SLABS):
         for b in FLOOR_SLABS[i + 1:]:
             if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
                 problems.append(f"Floor slabs overlap: {a[:5]} ({a[5]}) and {b[:5]} ({b[5]})")
 
-    # 2. With all doors shut, every zone is isolated
     shut = walk_grid()
     reach = {z.key: flood(shut, *home_of(z.key)) for z in ZONES}
     for z in ZONES:
@@ -659,7 +635,6 @@ def check():
             if z.key != other.key and at(reach[z.key], *home_of(other.key)):
                 problems.append(f"{z.name} leaks into {other.name} with all doors shut")
 
-    # 3. Each door connects EXACTLY (d.a, d.b)
     for d in DOORS:
         wide = max(d.x2 - d.x1, d.y2 - d.y1)
         if wide < DOORWAY:
@@ -674,14 +649,9 @@ def check():
                     f"but {names[z.key]} reachable={actual}"
                 )
 
-    # 4. With all doors open, every zone home, start, spawn, and item is reachable
     open_grid = walk_grid(all_doors)
     everywhere = flood(open_grid, *home_of("start_zone"))
-    lost = 0
-    for j in range(GH):
-        for i in range(GW):
-            if open_grid[j][i] >= 0 and not everywhere[j][i]:
-                lost += 1
+    lost = sum(1 for j in range(GH) for i in range(GW) if open_grid[j][i] >= 0 and not everywhere[j][i])
     if lost:
         problems.append(f"{lost} walkable floor cells cannot be reached from Toll Yard")
 
@@ -700,7 +670,6 @@ def check():
         if not at(everywhere, it.x, it.y):
             problems.append(f"Item {it.name} at ({it.x}, {it.y}) is not reachable")
 
-    # 5. Every zone has >= 2 ways out; with power doors shut, non-Crypt zones form one graph with >= 2 ways out
     for z in ZONES:
         ways = sum(z.key in (d.a, d.b) for d in DOORS)
         if ways < 2:
@@ -717,14 +686,12 @@ def check():
         if ways < 2:
             problems.append(f"{z.name} has only {ways} non-power door(s) (need >= 2)")
 
-    # 6. Check every training loop clear width
     for r in ROUTES:
         worst = min((clear_width(open_grid, x, y), round(x), round(y)) for x, y in walk_along(r))
         narrow[r.key] = worst[0]
         if r.closed and worst[0] < PINCH:
             problems.append(f"Loop {r.key} ({r.name}) narrows to {worst[0]} near {worst[1:]}")
 
-    # 7. Check staircase step heights <= STEP_UP
     for st in STAIRS:
         rise = abs(st.z_to - st.z_from) / (st.steps + 1)
         if rise > STEP_UP:
@@ -736,8 +703,8 @@ def check():
 # --- SVG Plan & LAYOUT.md Generator ---------------------------------------------------------
 
 def picture():
-    xmin, ymin, xmax, ymax = -2240, -1920, 2060, 2060
-    scale = 0.22
+    xmin, ymin, xmax, ymax = -1984, -1792, 1520, 1920
+    scale = 0.24
     pad = 40
     w = int((xmax - xmin) * scale) + pad * 2
     h = int((ymax - ymin) * scale) + pad * 2
@@ -748,34 +715,29 @@ def picture():
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Segoe UI, system-ui, sans-serif">',
         f'<rect width="{w}" height="{h}" fill="#1b1c1e"/>',
     ]
-    # Zone floors
     for z in ZONES:
         for x1, y1, x2, y2 in z.ground:
             parts.append(
                 f'<rect x="{sx(x1):.1f}" y="{sy(y2):.1f}" width="{(x2 - x1) * scale:.1f}" '
                 f'height="{(y2 - y1) * scale:.1f}" fill="{z.colour}" stroke="#333" stroke-width="1"/>'
             )
-    # Stairs
     for st in STAIRS:
         parts.append(
             f'<rect x="{sx(st.x1):.1f}" y="{sy(st.y2):.1f}" width="{(st.x2 - st.x1) * scale:.1f}" '
             f'height="{(st.y2 - st.y1) * scale:.1f}" fill="#8f8370" stroke="#222" stroke-width="1"/>'
         )
-    # Walls
     for wall in WALLS:
         col = "#4a4e54" if wall.kind != "parapet" else "#737a82"
         parts.append(
             f'<rect x="{sx(wall.x1):.1f}" y="{sy(wall.y2):.1f}" width="{max(1.5, (wall.x2 - wall.x1) * scale):.1f}" '
             f'height="{max(1.5, (wall.y2 - wall.y1) * scale):.1f}" fill="{col}"/>'
         )
-    # Structures
     for b in STRUCTURES:
         col = "#a67c52" if b.kind != "bell_tower" else "#5c3d2e"
         parts.append(
             f'<rect x="{sx(b.x1):.1f}" y="{sy(b.y2):.1f}" width="{(b.x2 - b.x1) * scale:.1f}" '
             f'height="{(b.y2 - b.y1) * scale:.1f}" fill="{col}" stroke="#222" stroke-width="1"/>'
         )
-    # Doors
     for d in DOORS:
         col = "#ff7a1a" if d.cost > 0 else "#a855f7"
         parts.append(
@@ -787,14 +749,12 @@ def picture():
             f'<text x="{sx(cx):.1f}" y="{sy(cy) + 4:.1f}" font-size="11" font-weight="700" '
             f'fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" text-anchor="middle">{d.n}</text>'
         )
-    # Labels
     for z in ZONES:
         hx, hy = home_of(z.key)
         parts.append(
             f'<text x="{sx(hx):.1f}" y="{sy(hy) - 10:.1f}" font-size="14" font-weight="700" '
             f'fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">{z.name} (z={z.z})</text>'
         )
-    # Items
     for it in ITEMS:
         col = {"perk": "#1d4ed8", "box": "#92400e", "pap": "#6d28d9", "power": "#ca8a04", "part": "#15803d"}[it.kind]
         parts.append(f'<circle cx="{sx(it.x):.1f}" cy="{sy(it.y):.1f}" r="4.5" fill="{col}" stroke="#fff" stroke-width="1"/>')
@@ -820,7 +780,9 @@ def write_doc(narrow):
 Generated by `tools/layout.py`. Do not edit by hand — change `tools/layout.py` and rebuild.
 
 - Scale: 1 unit = 1 inch (Black Ops III Radiant units)
-- Overall footprint: `X -2112..1920` (4,032 wide), `Y -1792..1920` (3,712 deep), Bell Tower spire `Z 760`
+- Overall footprint: `X -1856..1392` (3,248 wide), `Y -1664..1792` (3,456 deep), Bell Tower spire `Z 760`
+- Courtyard centered at `X = 0` (`Toll Yard` + `Upper Ward` surrounded on all four sides)
+- Outer battlements (`Wall Walk`): narrowed to `256` wide (`368` at central turret bastion) with open waist-high parapets overlooking both the courtyard and valley
 - Walkable preview: `docs/castle-3d.html`
 - Overhead plan: `docs/castle-map.svg`
 
@@ -864,7 +826,7 @@ def main():
     print("Wrote", DOC_FILE.relative_to(ROOT))
 
     if "3d" in sys.argv or not WALK_FILE.exists():
-        import scene  # imported here because scene.py imports layout
+        import scene
         WALK_FILE.write_text(scene.page(WALK_TEMPLATE.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
         print("Wrote", WALK_FILE.relative_to(ROOT))
 
