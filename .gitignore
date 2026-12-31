@@ -16,6 +16,8 @@ __pycache__/
 *.sabl
 *.sabs
 usermaps/
+build.log
+map/*.bak
 
 # OS / Editor
 .DS_Store
