@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.10 round arches & iron gates
+
+- **Asked for:** Rounded archways on every opening in the castle walls instead of square ones, and iron gates instead of wooden doors.
+- **Changed:** `tools/castle.py` got `arch`, `wall_arches`, and `gate`. `layout.py` collects them as `ARCHES`, with `door_arch` setting every doorway's height, and both `scene.py` and `greybox.py` draw from them. The script and door types are unchanged.
+- **Checked:** Layout checks, 5,931 brushes with 0 problems (including that every gate's trigger is visible between the bars), and the full browser play-test.
+- **Version:** `0.10` (not compiled in BO3 Mod Tools yet).
+- **Left over:** In BO3, check if shooting zombies through closed gates feels too strong, and check frame rate, since gates no longer block the view.
+
 ## 31 December 2026: getting ready for Der Eisendrache textures
 
 - **Asked for:** Use Der Eisendrache textures on the castle walls, castle floors, and ground in the BO3 version.

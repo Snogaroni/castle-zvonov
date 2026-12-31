@@ -30,5 +30,6 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **"It finished" isn't "it worked":** Always read tool output and exit codes.
 - **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
 - **Layout constraints:** Stacked multi-story floors (e.g. the 3-story central castle) require distinct non-overlapping Z-range `info_volume`s, floor cutouts over stairwells, and staircase step rise ≤ 18 units.
+- **Gates and triggers:** A gate needs a gap at its very middle, about 72 above the floor, or the game can't see the trigger through the bars. `greybox.py` checks this.
 - **Balcony over a yard:** Zone volumes must not overlap in height. The yards stop at Z 240 under the balcony, or the player would count as being in both places.
 - **Bulges on the castle:** Every part in `tools/castle.py` has to be convex and overlap the core rectangle. Keep new walls clear of the four castle stairs, which lean on the old rectangle.

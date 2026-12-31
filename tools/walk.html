@@ -511,6 +511,21 @@ class Mesh {
       if (i > 1) this.tri([...outline[0], z], [x, y, z], [...outline[i - 1], z], [0, 0, -1]);
     });
   }
+  u(x, y, ux, uy, shape, near, far, colour, pat) {
+    this.paint(colour, pat);
+    const put = ([s, z], d) => [x + ux * s - uy * d, y + uy * s + ux * d, z];
+    let area = 0;
+    shape.forEach(([a, b], i) => { const [c, d] = shape[(i + 1) % shape.length]; area += a * d - c * b; });
+    const pts = area < 0 ? [...shape].reverse() : shape;
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length], n = norm([ux * (q[1] - p[1]), uy * (q[1] - p[1]), p[0] - q[0]]);
+      this.quad(put(p, near), put(q, near), put(q, far), put(p, far), n);
+      if (i > 1) {
+        this.tri(put(pts[0], near), put(pts[i - 1], near), put(p, near), [uy, -ux, 0]);
+        this.tri(put(pts[0], far), put(p, far), put(pts[i - 1], far), [-uy, ux, 0]);
+      }
+    });
+  }
   f(low, high, z1, z2, colour, pat) {
     this.paint(colour, pat);
     low.forEach(([x, y], i) => {

@@ -407,17 +407,6 @@ def tower_posts():
 def details():
     """Everything only for show, that you can walk through: (kind, outline, bottom, top)."""
     out = [("corbel", *c) for c in corbels()]
-    for side in SIDES:
-        arches = [g for g in (gap_for(side, *d) for d in BALCONY_DOORS) if g]
-        views = [(g, 396, 26) for g in windows(side, arches)] + [(g, 404, 34) for g in arches]
-        if side.tower:
-            views += [(g, 580, 22) for g in windows(side)]
-        for (s0, s1), top, drop in views:  # stepped corners turn a square hole into a round arch
-            w = s1 - s0
-            for part, d in ((.12, drop), (.26, drop * .45)):
-                for a, b in ((s0, s0 + w * part), (s1 - w * part, s1)):
-                    corner = [side.at(a), side.at(b), side.at(b, WALL), side.at(a, WALL)]
-                    out += [("arch", p, round(top - d), top) for p in tidy([corner])]
     for name, (top, _) in TOWERS.items():  # beams under the inner half of each tower roof
         ring, back = ROOMS[name], offset(ROOMS[name], -20)
         for k in range(len(ring)):
@@ -519,3 +508,70 @@ def footings(doors):
             if area(low) > 20 and area(top) > 1:
                 out.append(("footing", [(round(x, 2), round(y, 2)) for x, y in low], [(round(x, 2), round(y, 2)) for x, y in top], 32, 108))
     return out
+
+
+# --- Round arches ---------------------------------------------------------------------------
+# An upright piece is (what, (x, y, ux, uy), [(along, height), ...], near, far): a shape drawn on a wall that starts at
+# (x, y) and runs along (ux, uy), then pushed through the wall from near to far.
+
+def arch_curve(s0, s1, crown, slices):
+    """Points along a half circle that fills the opening from s0 to s1, with its highest point at crown."""
+    r = (s1 - s0) / 2
+    return [((s0 + s1) / 2 - r * cos(pi * k / slices), crown - r + r * sin(pi * k / slices)) for k in range(slices + 1)]
+
+
+def arch(frame, s0, s1, crown, thick, slices, solid, ring=0):
+    """The stone that turns the top of a square opening into a round one, and a ring of wedge stones around it."""
+    out = []
+    curve = arch_curve(s0, s1, crown, slices)
+    for (a, za), (b, zb) in zip(curve, curve[1:]):
+        shape = [(a, za), (b, zb)] + ([(b, crown)] if crown - zb > .3 else []) + ([(a, crown)] if crown - za > .3 else [])
+        if len(shape) > 2:
+            out.append(("fill" if solid else "show", frame, [(round(p, 2), round(q, 2)) for p, q in shape], 0, thick))
+    if ring:
+        c, r, n = (s0 + s1) / 2, (s1 - s0) / 2, 11
+        for k in range(n):
+            t0, t1 = pi * k / n, pi * (k + 1) / n
+            deep = ring + (5 if k == n // 2 else 0)  # the keystone stands out
+            shape = [(c - q * cos(t), crown - r + q * sin(t)) for q, t in ((r + 1.4, t0), (r + deep, t0), (r + deep, t1), (r + 1.4, t1))]
+            out.append(("ring", frame, [(round(p, 2), round(q, 2)) for p, q in shape], -5, thick + 5))
+    return out
+
+
+def wall_arches():
+    """Arches for every window, tower opening and balcony doorway in the castle wall."""
+    out = []
+    for side in SIDES:
+        frame = (round(side.a[0], 3), round(side.a[1], 3), round(side.u[0], 6), round(side.u[1], 6))
+        doors = [g for g in (gap_for(side, *d) for d in BALCONY_DOORS) if g]
+        for s0, s1 in doors:
+            out += arch(frame, s0, s1, 404, WALL, 12, True, 13)
+        for s0, s1 in windows(side, doors):
+            out += arch(frame, s0, s1, 396, WALL, 6, False)
+        if side.tower:
+            for s0, s1 in windows(side):
+                out += arch(frame, s0, s1, 580, WALL, 6, False)
+    return out
+
+
+def corners(piece):
+    """The two faces of an upright piece, as 3D points."""
+    _, (x, y, ux, uy), shape, near, far = piece
+    return [[(x + ux * s - uy * d, y + uy * s + ux * d, z) for s, z in shape] for d in (near, far)]
+
+
+def gate(crown, close):
+    """An iron gate for a 192-wide arch, crown high: (what, left, right, bottom, top) around the middle, then its curved rim.
+    Closer bars and more bands for the power gates. The very middle stays open, so the game can see the trigger there."""
+    half, r = 92, 96
+    top = lambda s: crown - r + (r * r - s * s) ** .5
+    gap = 15 if close else 22
+    spots = [k * gap + gap / 2 for k in range(int((half - 6) / gap) + 1) if k * gap + gap / 2 < half - 6]
+    bars = [("bar", s * d - 2.5, s * d + 2.5, 3, round(top(s) - 5, 1)) for s in spots for d in (-1, 1)]
+    bars += [("stile", d * half - 4, d * half + 4, 0, round(top(half) - 2, 1)) for d in (-1, 1)]
+    for z in ((10, 46, 92, 124) if close else (12, 92)):
+        wide = half if z <= crown - r else ((r - 6) ** 2 - (z - crown + r) ** 2) ** .5
+        bars.append(("band", round(-wide, 1), round(wide, 1), z, z + (9 if close else 11)))
+    inner, outer = arch_curve(-r + 8, r - 8, crown - 8, 10), arch_curve(-r + 1, r - 1, crown - 1, 10)
+    rim = [[(round(x, 2), round(z, 2)) for x, z in (inner[k], inner[k + 1], outer[k + 1], outer[k])] for k in range(10)]
+    return bars, rim

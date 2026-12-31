@@ -152,6 +152,15 @@ def _bastion_tower(world, name, cx, cy, z1, z2, r=92, roof_h=156, body_mat=CURTA
     world.append(_cone(f"{name} roof", ring(r + 18), z2 + 20, (cx, cy, z2 + 20 + roof_h), ROOF))
 
 
+def _upright(name, piece, paint, ghost=True):
+    """A brush for an upright piece from tools/castle.py: a shape on a wall, pushed through it."""
+    front, back = C.corners(piece)
+    n = len(front)
+    middle = tuple(sum(p[k] for p in front + back) / (2 * n) for k in range(3))
+    faces = [tuple(front[:3]), tuple(back[:3])] + [(front[k], front[(k + 1) % n], back[k]) for k in range(n)]
+    return _convex_brush(name, faces, middle, paint, ghost)
+
+
 def _loft(name, low, high, z1, z2, paint):
     """A brush that leans in from one outline to another with the same number of corners."""
     a, b = [(*p, z1) for p in low], [(*p, z2) for p in high]
@@ -310,14 +319,7 @@ def build():
 
     # --- 3. All 19 Door Archways & 4 Cardinal Wall Walk Gatehouse Roofs --------------------
     for d in L.DOORS:
-        if d.n in (16, 17, 18, 19):
-            z_top, clear_top = 384, 368
-        elif d.n in (9, 10, 11, 14, 15):
-            z_top, clear_top = 320, d.z + 188
-        elif d.n in (1, 2, 3, 4, 5, 6, 12, 13):
-            z_top, clear_top = 240, 212
-        else:
-            z_top, clear_top = 432, 404
+        clear_top, z_top = L.door_arch(d)
         arch_mat = DARK_STONE if d.n in (12, 13) else BLOCK_STONE
         if z_top > clear_top:
             add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (arch_mat, arch_mat, arch_mat))
@@ -332,6 +334,10 @@ def build():
                 add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
                 world.append(M.prism(f"gate {d.n} roof", [(d.x1 - 24, z_top), (d.x2 + 24, z_top), ((d.x1 + d.x2) / 2, z_top + 68)], "y", d.y1 - 40, d.y2 + 40, ROOF, ghost=True))
 
+    for idx, stone in enumerate(L.ARCHES):
+        what = stone[0]
+        world.append(_upright(f"arch {what} {idx}", stone, AGED_STONE if what == "ring" else BLOCK_STONE, ghost=what != "fill"))
+
     # --- 4. 8 Outer Bastions, Castle Tower Tops, Roofs & Trim, and 28 Inner/Outer Wall Buildings -----
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
@@ -343,7 +349,7 @@ def build():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
         world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
-    trim = {"corbel": AGED_STONE, "arch": BLOCK_STONE, "beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
+    trim = {"corbel": AGED_STONE, "beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
         world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
 
@@ -412,21 +418,21 @@ def build():
         span = (d.x2 - d.x1) if across else (d.y2 - d.y1)
         mid = ((d.y1 + d.y2) / 2) if across else ((d.x1 + d.x2) / 2)
         base_z = d.z
-        door_h = 148 if d.n in (1, 2, 3, 4, 5, 6, 7, 8, 12, 13) else 188
+        door_h = L.door_arch(d)[0] - d.z
 
         def put_bar(a0, a1, z0, z1, half):
             if across:
                 return (d.x1 + a0, mid - half, base_z + z0, d.x1 + a1, mid + half, base_z + z1)
             return (mid - half, d.y1 + a0, base_z + z0, mid + half, d.y1 + a1, base_z + z1)
 
-        vis = []
+        bars, rim = C.gate(door_h, close=d.cost == 0)
+        half = span / 2
+        vis = [M.block(f"{name} {what} {k}", put_bar(half + a0, half + a1, z0, z1, 3 if what == "bar" else 5), IRON)
+               for k, (what, a0, a1, z0, z1) in enumerate(bars)]
+        frame = ((d.x1 + d.x2) / 2, mid, 1, 0) if across else (mid, (d.y1 + d.y2) / 2, 0, 1)
+        for k, shape in enumerate(rim):
+            vis.append(_upright(f"{name} rim {k}", ("rim", frame, [(p, base_z + q) for p, q in shape], -5, 5), IRON, ghost=False))
         if d.cost > 0:
-            vis.append(M.block(f"{name} lower", put_bar(16, span - 16, 4, 54, 6), DARK_WOOD))
-            vis.append(M.block(f"{name} upper", put_bar(16, span - 16, 76, door_h - 4, 6), DARK_WOOD))
-            vis.append(M.block(f"{name} band low", put_bar(16, span - 16, 24, 34, 8), IRON))
-            vis.append(M.block(f"{name} band hi", put_bar(16, span - 16, 108, 118, 8), IRON))
-            vis.append(M.block(f"{name} post 0", put_bar(0, 16, 0, door_h, 10), DARK_WOOD))
-            vis.append(M.block(f"{name} post 1", put_bar(span - 16, span, 0, door_h, 10), DARK_WOOD))
             solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1}
             trig_keys = {
                 "script_flag": f"{name}_open",
@@ -436,10 +442,6 @@ def build():
                 "cursorhint": "HINT_ACTIVATE",
             }
         else:
-            vis.append(M.block(f"{name} bot beam", put_bar(0, span, 0, 14, 8), IRON))
-            vis.append(M.block(f"{name} top beam", put_bar(0, span, door_h - 14, door_h, 8), IRON))
-            for off in (12, 36, 60, 128, 152, 176):
-                vis.append(M.block(f"{name} bar {off}", put_bar(off - 4, off + 4, 14, door_h - 14, 5), IRON))
             solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1, "script_vector": "0 0 180"}
             trig_keys = {
                 "script_flag": f"{name}_open",

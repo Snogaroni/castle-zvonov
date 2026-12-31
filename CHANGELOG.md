@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.10: Round arches and iron gates
+
+*31 December 2026, 4:11 PM*
+
+- **Round arches everywhere:** Every doorway, balcony archway, tower opening, and window in the castle and its walls is now a true half circle. Doorways have a ring of wedge-shaped stones with a keystone at the top.
+- **Iron gates:** All 17 wooden doors are now iron gates with round bars, rusty bands, and a curved top that fits the arch. The 2 power gates to the Crypt have closer bars, more bands, and spiked feet, so you can tell them apart.
+- **You can see through closed gates now,** into the next area.
+- **BO3 map source:** 5,931 brushes, 0 problems. Prices, triggers, and how the gates open are the same as before. Not compiled yet.
+
 ## 0.9: Worn, rounded, weathered stone
 
 *31 December 2026, 3:38 PM*

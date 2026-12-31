@@ -27,6 +27,8 @@ SHINGLE = "#42342a"
 SLATE = "#363d46"
 DARK_SLATE = "#2b3038"
 IRON = "#2a2d32"
+GATE_IRON = "#4a4e55"
+RUST_IRON = "#5b4a40"
 BRONZE = "#947338"
 STRAW = "#bfa150"
 GOLD = "#e0b548"
@@ -63,6 +65,10 @@ class Shapes(list):
 
     def spire(self, outline, z, tip, colour, pattern=FLAT):
         self.append(["k", [list(p) for p in outline], z, list(tip), colour, pattern])
+        return self
+
+    def upright(self, frame, shape, near, far, colour, pattern=FLAT):
+        self.append(["u", *frame, [list(p) for p in shape], near, far, colour, pattern])
         return self
 
     def loft(self, low, high, z1, z2, colour, pattern=FLAT):
@@ -231,19 +237,16 @@ def _gable_roof_x(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
     world.slab(0, x1, x2, [(y1 - 12, z_base), (y2 + 12, z_base), (my, z_base + peak_h)], col, ROOFING)
 
 
-def _archway(world, d, z_top=320, col=ASHLAR):
-    clear_top = 368 if d.z == 208 else min(z_top - 24, d.z + 188)
-    if z_top > clear_top:
-        world.box(d.x1, d.y1, clear_top, d.x2, d.y2, z_top, col, STONE)
-    if d.x2 - d.x1 > d.y2 - d.y1:
-        world.box(d.x1 - 10, d.y1 - 6, clear_top - 8, d.x2 + 10, d.y2 + 6, clear_top + 10, STONE_DARK, STONE)
-        if d.z == 208:
+def _archway(world, d, col=ASHLAR):
+    """The wall above a doorway, and a little roof over the Wall Walk gatehouses. L.ARCHES makes the opening round."""
+    crown, z_top = L.door_arch(d)
+    world.box(d.x1, d.y1, crown, d.x2, d.y2, z_top, col, STONE)
+    if d.z == 208:
+        if d.x2 - d.x1 > d.y2 - d.y1:
             world.box(d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top, col, STONE)
             world.box(d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top, col, STONE)
             _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
-    else:
-        world.box(d.x1 - 6, d.y1 - 10, clear_top - 8, d.x2 + 6, d.y2 + 10, clear_top + 10, STONE_DARK, STONE)
-        if d.z == 208:
+        else:
             world.box(d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top, col, STONE)
             world.box(d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top, col, STONE)
             _gable_roof_y(world, d.x1 - 24, d.x2 + 24, d.y1 - 40, d.y2 + 40, z_top, 68, SLATE)
@@ -365,7 +368,7 @@ def scene():
         if "Prow" not in name:
             world.tube(tip[0], tip[1], tip[2] - 6, tip[2] + 30, 2.5, 1.5, GOLD, METAL, 6)
             world.ball(tip[0], tip[1], tip[2] + 4, 5, 5, 5, GOLD, METAL)
-    trim = {"corbel": LIMESTONE, "arch": LIMESTONE, "beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
+    trim = {"corbel": LIMESTONE, "beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
     for kind, poly, z1, z2 in C.details():
         world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
 
@@ -405,16 +408,9 @@ def scene():
 
     # ---- 5. All 19 Doorway Archways & 4 Cardinal Wall Walk Gatehouses ----------------------
     for d in L.DOORS:
-        if d.n in (16, 17, 18, 19):
-            _archway(world, d, z_top=384)
-        elif d.n in (9, 10, 11, 14, 15):
-            _archway(world, d, z_top=320)
-        elif d.n in (12, 13):
-            _archway(world, d, z_top=240, col=CRYPT_GRANITE)
-        elif d.n in (1, 2, 3, 4, 5, 6):
-            _archway(world, d, z_top=240)
-        else:
-            _archway(world, d, z_top=432)
+        _archway(world, d, col=CRYPT_GRANITE if d.n in (12, 13) else ASHLAR)
+    for what, frame, shape, near, far in L.ARCHES:
+        world.upright(frame, shape, near, far, LIMESTONE if what == "ring" else ASHLAR, STONE)
 
     # Castle Zvonov heraldic sign above South Main Portcullis (Door 1)
     world.box(-108, -518, 416, 108, -512, 488, IRON, METAL)
@@ -583,21 +579,19 @@ def scene():
     for d in L.DOORS:
         m = Shapes()
         long_x = (d.x2 - d.x1) > (d.y2 - d.y1)
-        span = max(d.x2 - d.x1, d.y2 - d.y1)
         cx, cy = (d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2
-        a = span / 2
-        if d.cost == 0:
-            m.box(-a, -8, 168, a, 8, 188, IRON, METAL)
-            m.box(-a, -8, 0, a, 8, 20, IRON, METAL)
-            t = -a + 10
-            while t < a - 4:
-                m.box(t - 4, -5, 0, t + 4, 5, 184, IRON, METAL)
-                t += 22
-        else:
-            m.box(-a, -10, 0, a, 10, 168, DARK_OAK, PLANKS)
-            for zbar in (34, 88, 140):
-                m.box(-a, -14, zbar, a, 14, zbar + 14, IRON, METAL)
-            m.box(-a, -12, 164, a, 12, 176, OAK)
+        bars, rim = C.gate(L.door_arch(d)[0] - d.z, close=d.cost == 0)
+        for what, x1, x2, z1, z2 in bars:
+            if what == "bar":
+                m.tube((x1 + x2) / 2, 0, z1, z2, 3, 3, GATE_IRON, METAL, 8)
+                if d.cost == 0:
+                    m.tube((x1 + x2) / 2, 0, 0, z1 + 4, .5, 3.4, GATE_IRON, METAL, 6)
+            else:
+                m.box(x1, -5, z1, x2, 5, z2, RUST_IRON if what == "band" else GATE_IRON, METAL)
+        for shape in rim:
+            m.upright((0, 0, 1, 0), shape, -5, 5, GATE_IRON, METAL)
+        for s in (-46, 46) if d.cost else ():
+            m.ball(s, 0, 97.5, 9, 7, 9, GATE_IRON, METAL)  # a boss on the middle band, either side
         doors.append({
             "n": d.n,
             "zones": [d.a, d.b],
