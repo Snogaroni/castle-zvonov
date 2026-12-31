@@ -25,3 +25,8 @@ Thumbs.db
 desktop.ini
 *.swp
 *.tmp
+
+# Settings that are only for one person's PC
+CLAUDE.local.md
+game-path.txt
+share-path.txt
