@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castle Zvonov: walk around the castle</title>
+<!-- docs/castle-3d.html is made from tools/walk.html by tools/layout.py. Edit those, not the copy in docs. -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #4a5a6a; color: #fff; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 4px #000c; }
+  #where { top: 16px; left: 18px; background: #141210bb; padding: 8px 14px; border-radius: 8px; border: 1px solid #ffffff22; }
+  #where b { display: block; font-size: 20px; line-height: 1.25; color: #ffe8b0; }
+  #where span, #train { font-variant-numeric: tabular-nums; font-size: 15px; }
+  #train { top: 88px; left: 18px; font-weight: 600; background: #14121099; padding: 4px 10px; border-radius: 6px; }
+  #train:empty { display: none; }
+  #plan { top: 16px; right: 16px; border-radius: 8px; background: #161412dd; border: 1px solid #ffffff28; }
+  #hint { bottom: 15%; left: 0; right: 0; text-align: center; font-size: 19px; font-weight: 600; }
+  #keys { bottom: 14px; left: 18px; font-size: 13px; background: #14121099; padding: 5px 10px; border-radius: 6px; }
+  #cross { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; }
+  #hurt { inset: 0; background: radial-gradient(#c92a2a22, #c92a2acc); opacity: 0; }
+  kbd { display: inline-block; min-width: 26px; padding: 1px 7px; border: 1px solid #7d7365; border-radius: 5px; background: #2c2620;
+    font: 600 14px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center; }
+  #menu { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: #141210e8; overflow: auto; }
+  #menu > div { max-width: 720px; }
+  h1 { margin: 0 0 4px; font-size: 34px; line-height: 1.2; color: #ffe8b0; }
+  h2 { margin: 18px 0 6px; font-size: 17px; color: #e2c98d; }
+  p { margin: 0 0 8px; color: #e6e0d4; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; align-items: center; }
+  dd { margin: 0; }
+  .areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; margin-top: 4px; font-size: 14px; color: #dfd7c6; }
+  button { margin-top: 20px; padding: 11px 24px; border: 0; border-radius: 8px; background: #e2b84a; color: #241904; font: 700 18px/1.3 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  button:hover:enabled { background: #f0cf6b; }
+  button:disabled { opacity: .7; cursor: progress; }
+  button:focus-visible { outline: 3px solid #74c0fc; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="hud" id="hurt"></div>
+<div class="hud" id="where"><b id="area"></b><span id="spot"></span></div>
+<div class="hud" id="train"></div>
+<canvas class="hud" id="plan" width="220" height="210"></canvas>
+<div class="hud" id="cross"></div>
+<div class="hud" id="hint" role="status"></div>
+<div class="hud" id="keys"></div>
+<div id="menu">
+  <div>
+    <h1>Castle Zvonov</h1>
+    <p>Original Bohemia, autumn 1388 &mdash; full game size (1 unit = 1 inch). Walk-through layout mock-up to test proportions, loops, sightlines, and doors before building in Black Ops III.</p>
+    <h2>Controls</h2>
+    <dl>
+      <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move. Look around with the mouse (or drag if pointer lock is off)</dd>
+      <dt><kbd>Shift</kbd> <kbd>Space</kbd></dt><dd>Sprint and jump</dd>
+      <dt><kbd>F</kbd> <kbd>O</kbd></dt><dd>Open the door you're next to, or open every door</dd>
+      <dt><kbd>Z</kbd></dt><dd>Let zombies out, or put them away. They can't kill you</dd>
+      <dt><kbd>1</kbd>&ndash;<kbd>9</kbd>, <kbd>0</kbd></dt><dd>Jump straight to any of the 10 areas</dd>
+      <dt><kbd>L</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Toggle names, return to Toll Yard start, pause</dd>
+    </dl>
+    <h2>Areas</h2>
+    <div class="areas" id="areaList"></div>
+    <p style="margin-top:10px; font-size:14px;">Spot something to move, widen, or tighten? Note the <strong>X and Y</strong> in the top-left corner.</p>
+    <button id="go" type="button" disabled>Building the castle...</button>
+  </div>
+</div>
+<script>
+'use strict';
+const D = /*LAYOUT*/null;
+const $ = id => document.getElementById(id);
+if (!D) {
+  document.body.textContent = 'This is only the template. Open docs/castle-3d.html instead.';
+  throw new Error('No layout in the template');
+}
+
+// Populate area list in menu
+D.jumps.forEach(([name], i) => {
+  const key = i < 9 ? String(i + 1) : '0';
+  const row = document.createElement('div');
+  row.innerHTML = `<kbd>${key}</kbd> ${name}`;
+  $('areaList').appendChild(row);
+});
+
+// ---- Walking around -----------------------------------------------------------------------
+const HALF = 16, TALL = 72, EYE = 60, STEP_UP = 18, WALK = 190, SPRINT = 285, GRAVITY = 800, JUMP = Math.sqrt(2 * GRAVITY * 39), BIN = 128;
+const keys = new Set(), p = {}, opened = new Set();
+let bins = new Map(), floorBins = new Map();
+
+function addToBins(map, list) {
+  for (const s of list) {
+    for (let i = Math.floor(s[0] / BIN); i <= Math.floor(s[3] / BIN); i++)
+      for (let j = Math.floor(s[1] / BIN); j <= Math.floor(s[4] / BIN); j++) {
+        const k = i * 8192 + j;
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(s);
+      }
+  }
+}
+
+function setSolids() {
+  bins = new Map();
+  addToBins(bins, D.solids);
+  addToBins(bins, D.doors.filter(d => !opened.has(d.n)).map(d => d.solid));
+  floorBins = new Map();
+  addToBins(floorBins, D.floors);
+}
+
+function eachIn(map, x, y, half, look) {
+  for (let i = Math.floor((x - half) / BIN); i <= Math.floor((x + half) / BIN); i++)
+    for (let j = Math.floor((y - half) / BIN); j <= Math.floor((y + half) / BIN); j++) {
+      const list = map.get(i * 8192 + j);
+      if (list) for (const s of list) if (x + half > s[0] && x - half < s[3] && y + half > s[1] && y - half < s[4]) look(s);
+    }
+}
+const each = (x, y, half, look) => eachIn(bins, x, y, half, look);
+
+// Highest walkable floor slab top at (x, y), or -1 if outside the castle walkable floors.
+function floorAt(x, y) {
+  let best = -1;
+  eachIn(floorBins, x, y, 0.25, s => { if (s[5] > best) best = s[5]; });
+  return best;
+}
+
+// Top of whatever solid is in the way of a standing body here, or -1 if clear.
+function inTheWay(x, y, z, tall = TALL, half = HALF) {
+  let top = -1;
+  each(x, y, half, s => { if (z + tall > s[2] && z < s[5] && s[5] > top) top = s[5]; });
+  return top;
+}
+function floorUnder(x, y, z, half = HALF) {
+  let floor = -20;
+  each(x, y, half, s => { if (s[5] <= z + 0.01 && s[5] > floor) floor = s[5]; });
+  return floor;
+}
+
+function goTo(x, y, yaw = p.yaw ?? Math.PI / 2) {
+  const fz = Math.max(0, floorAt(x, y));
+  Object.assign(p, { x, y, z: fz, vx: 0, vy: 0, vz: 0, yaw, pitch: 0.04, grounded: true, eye: fz + EYE });
+}
+const toStart = () => goTo(D.start[0], D.start[1], D.start[2]);
+
+function slide(dx, dy) {
+  const x = p.x + dx, y = p.y + dy, top = inTheWay(x, y, p.z);
+  if (top < 0) { p.x = x; p.y = y; return; }
+  if (p.grounded && top - p.z <= STEP_UP && inTheWay(x, y, top) < 0) { p.x = x; p.y = y; p.z = top; return; }
+  if (dx) p.vx = 0; else p.vy = 0;
+}
+
+function step(dt) {
+  const ahead = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')), right = keys.has('KeyD') - keys.has('KeyA');
+  p.yaw += (keys.has('ArrowLeft') - keys.has('ArrowRight')) * 2.4 * dt;
+  const fast = ahead > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
+  const speed = (fast ? SPRINT : WALK) / (Math.hypot(ahead, right) || 1), c = Math.cos(p.yaw), s = Math.sin(p.yaw), grip = 1 - Math.exp(-dt * (p.grounded ? 14 : 3));
+  p.vx += ((c * ahead + s * right) * speed - p.vx) * grip;
+  p.vy += ((s * ahead - c * right) * speed - p.vy) * grip;
+  if (keys.has('Space') && p.grounded) { p.vz = JUMP; p.grounded = false; }
+  slide(p.vx * dt, 0);
+  slide(0, p.vy * dt);
+  p.vz -= GRAVITY * dt;
+  let z = p.z + p.vz * dt;
+  const floor = floorUnder(p.x, p.y, p.z);
+  if (p.vz <= 0 && (z <= floor || (p.grounded && p.z - floor <= STEP_UP && p.z - floor >= -0.01))) { z = floor; p.vz = 0; p.grounded = true; }
+  else { p.grounded = false; if (p.vz > 0 && inTheWay(p.x, p.y, z) >= 0) { z = p.z; p.vz = 0; } }
+  p.z = z;
+  p.eye += (p.z + EYE - p.eye) * (1 - Math.exp(-dt * 18));
+}
+
+const nearDoor = () => D.doors.find(d =>
+  !opened.has(d.n) &&
+  p.x > d.rect[0] - 88 && p.x < d.rect[2] + 88 &&
+  p.y > d.rect[1] - 88 && p.y < d.rect[3] + 88 &&
+  Math.abs(p.z - d.z) < 96
+);
+function openDoors(list) {
+  for (const d of list) opened.add(d.n);
+  setSolids();
+  mapPaths();
+  castShadows();
+}
+
+// ---- Zombies ------------------------------------------------------------------------------
+// Elevation-aware distance field over 16-unit squares (no height cap: works from z=0 Crypt to z=192 Wall Walk).
+const CELL = 16, [X0, Y0] = D.size, NX = D.size[2] / CELL, NY = D.size[3] / CELL, MOST = 24, RING = 15;
+const floors = new Int16Array(NX * NY), dist = new Int32Array(NX * NY), zombies = [];
+const rings = Array.from({ length: RING }, () => new Int32Array(1 << 15)), used = new Int32Array(RING);
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [i + j * NX, i, j * NX, i && j ? 14 : 10]);
+let loose = false, looseFor = 0, nextSpawn = 0, nextPath = 0, hurt = 0, hitWait = 0, safeFor = 0, bestSafe = 0, zone = 'start_zone';
+
+function mapPaths() {
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
+    const floor = floorAt(x, y);
+    if (floor < 0) { floors[j * NX + i] = -1; continue; }
+    floors[j * NX + i] = inTheWay(x, y, floor + STEP_UP + 0.5, TALL - STEP_UP - 1, 14) < 0 ? floor : -1;
+  }
+}
+const cellAt = (x, y) => {
+  const i = Math.floor((x - X0) / CELL), j = Math.floor((y - Y0) / CELL);
+  if (i < 0 || j < 0 || i >= NX || j >= NY) return -1;
+  return j * NX + i;
+};
+const canGo = (a, b) => a >= 0 && b >= 0 && floors[a] >= 0 && floors[b] >= 0 && Math.abs(floors[a] - floors[b]) <= STEP_UP;
+const canTurn = (a, [to, i, j, cost]) => canGo(a, a + to) && (cost === 10 || (canGo(a, a + i) && canGo(a, a + j)));
+
+function measure() {
+  dist.fill(-1);
+  used.fill(0);
+  let from = cellAt(p.x, p.y);
+  if (from < 0) return;
+  if (!(floors[from] >= 0)) {
+    const near = AROUND.find(n => from + n[0] >= 0 && from + n[0] < NX * NY && floors[from + n[0]] >= 0);
+    if (near) from += near[0]; else return;
+  }
+  dist[from] = 0; rings[0][0] = from; used[0] = 1;
+  for (let d = 0, empty = 0; empty < RING; d++) {
+    const r = d % RING;
+    if (!used[r]) { empty++; continue; }
+    empty = 0;
+    for (let k = 0; k < used[r]; k++) {
+      const a = rings[r][k];
+      if (dist[a] !== d) continue;
+      for (const n of AROUND) {
+        const b = a + n[0], cost = d + n[3];
+        if (b >= 0 && b < NX * NY && (dist[b] < 0 || cost < dist[b]) && canTurn(a, n)) {
+          dist[b] = cost;
+          const q = cost % RING;
+          if (used[q] < 32768) rings[q][used[q]++] = b;
+        }
+      }
+    }
+    used[r] = 0;
+  }
+}
+function downhill(a) {
+  let best = a;
+  if (a < 0) return a;
+  for (const n of AROUND) { const b = a + n[0]; if (b >= 0 && b < NX * NY && dist[b] >= 0 && (dist[best] < 0 || dist[b] < dist[best]) && canTurn(a, n)) best = b; }
+  return best;
+}
+
+function spawnZombie() {
+  const on = new Set([zone]);
+  for (const d of D.doors) if (opened.has(d.n) && d.zones.includes(zone)) d.zones.forEach(z => on.add(z));
+  const far = s => Math.hypot(s.x - p.x, s.y - p.y);
+  const open = D.spawns.filter(s => on.has(s.zone) && far(s) > 220).sort((a, b) => far(a) - far(b));
+  const s = open[Math.floor(Math.random() * Math.min(8, open.length))];
+  if (s) {
+    const baseZ = s.z ?? Math.max(0, floorAt(s.x, s.y));
+    zombies.push({ x: s.x, y: s.y, z: baseZ - 76, baseZ, yaw: Math.random() * 6, path: s.path || null, age: 0, pace: 0.92 + Math.random() * 0.16, look: Math.floor(Math.random() * 6), swing: Math.random() * 6 });
+  }
+}
+
+function moveZombies(dt) {
+  const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]);
+  if (here) zone = here[4];
+  hurt = Math.max(0, hurt - dt * 1.6);
+  hitWait -= dt;
+  if (!loose) return;
+  looseFor += dt; safeFor += dt; bestSafe = Math.max(bestSafe, safeFor);
+  if ((nextSpawn -= dt) <= 0 && zombies.length < MOST) { spawnZombie(); nextSpawn = 0.7; }
+  if ((nextPath -= dt) <= 0) { measure(); nextPath = 0.22; }
+  const base = 115 + 90 * Math.min(1, looseFor / 50);
+  for (const z of zombies) {
+    z.age += dt;
+    const near = Math.hypot(p.x - z.x, p.y - z.y);
+    if (z.age < 1.5 && z.z < z.baseZ - 1) { z.z = Math.min(z.baseZ, (z.baseZ - 76) + 76 * z.age / 1.4); continue; }
+    const at = cellAt(z.x, z.y);
+    let tx = p.x, ty = p.y;
+    if (near > 64 && at >= 0) {
+      const c = downhill(downhill(at));
+      if (dist[at] < 0 || dist[at] > 2300) z.lost = (z.lost || 0) + dt; else z.lost = 0;
+      tx = X0 + (c % NX + 0.5) * CELL; ty = Y0 + (Math.floor(c / NX) + 0.5) * CELL;
+    }
+    let dx = tx - z.x, dy = ty - z.y;
+    const n = Math.hypot(dx, dy) || 1;
+    dx /= n; dy /= n;
+    for (const o of zombies) {
+      const ox = z.x - o.x, oy = z.y - o.y, d = Math.hypot(ox, oy);
+      if (o !== z && d < 32 && d > 0.1) { dx += ox / d * 0.6; dy += oy / d * 0.6; }
+    }
+    z.going = near > 34;
+    if (z.going) {
+      const v = base * z.pace * dt, x = z.x + dx * v, y = z.y + dy * v;
+      if (canGo(at, cellAt(x, z.y))) z.x = x;
+      if (canGo(cellAt(z.x, z.y), cellAt(z.x, y))) z.y = y;
+      z.swing += v * 0.075;
+    }
+    const cNow = cellAt(z.x, z.y);
+    const targetZ = cNow >= 0 && floors[cNow] >= 0 ? floors[cNow] : z.baseZ;
+    z.z += (targetZ - z.z) * Math.min(1, dt * 14);
+    const turn = Math.atan2(dy, dx) - z.yaw;
+    z.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8);
+    if (near < 40 && Math.abs(z.z - p.z) < 44 && hitWait <= 0) { hurt = 1; hitWait = 0.9; safeFor = 0; }
+  }
+  for (let i = zombies.length - 1; i >= 0; i--) if (zombies[i].lost > 1.5) zombies.splice(i, 1);
+}
+
+function toggleZombies() {
+  loose = !loose;
+  zombies.length = 0;
+  nextSpawn = 0.3; nextPath = 0; looseFor = safeFor = bestSafe = 0;
+  flash(loose ? 'Zombies are out. Press Z to put them away' : 'Zombies are gone');
+}
+
+// ---- Turning shapes into triangles ---------------------------------------------------------
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const norm = v => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const LEAVES = 9;
+
+class Mesh {
+  constructor(room = 1 << 16) { this.a = new Float32Array(room * 10); this.n = 0; this.m = null; this.hue = [1, 1, 1]; this.pat = 0; }
+  place(x, y, z, yaw = 0, tilt = 0, size = 1) {
+    const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), u = Math.cos(tilt * Math.PI / 180), t = Math.sin(tilt * Math.PI / 180);
+    this.m = [c * u, -s, c * t, s * u, c, s * t, -t, 0, u, x, y, z, size];
+  }
+  point(p, n) {
+    if (this.n * 10 + 10 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    const m = this.m, o = this.n++ * 10, a = this.a;
+    if (m) {
+      const k = m[12], x = p[0] * k, y = p[1] * k, z = p[2] * k;
+      a[o] = m[0] * x + m[1] * y + m[2] * z + m[9]; a[o + 1] = m[3] * x + m[4] * y + m[5] * z + m[10]; a[o + 2] = m[6] * x + m[7] * y + m[8] * z + m[11];
+      a[o + 3] = m[0] * n[0] + m[1] * n[1] + m[2] * n[2]; a[o + 4] = m[3] * n[0] + m[4] * n[1] + m[5] * n[2]; a[o + 5] = m[6] * n[0] + m[7] * n[1] + m[8] * n[2];
+    } else { a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = n[0]; a[o + 4] = n[1]; a[o + 5] = n[2]; }
+    a[o + 6] = this.hue[0]; a[o + 7] = this.hue[1]; a[o + 8] = this.hue[2]; a[o + 9] = this.pat;
+  }
+  quad(a, b, c, d, na, nb = na, nc = na, nd = na) { this.point(a, na); this.point(b, nb); this.point(c, nc); this.point(a, na); this.point(c, nc); this.point(d, nd); }
+  tri(a, b, c, n) { this.point(a, n); this.point(b, n); this.point(c, n); }
+  add(shapes) { for (const s of shapes) this[s[0]](...s.slice(1)); return this; }
+  paint(colour, pat) { this.hue = rgb(colour); this.pat = pat; }
+
+  b(x1, y1, z1, x2, y2, z2, colour, pat) {
+    this.paint(colour, pat);
+    this.quad([x1, y1, z2], [x2, y1, z2], [x2, y2, z2], [x1, y2, z2], [0, 0, 1]);
+    this.quad([x1, y1, z1], [x1, y2, z1], [x2, y2, z1], [x2, y1, z1], [0, 0, -1]);
+    this.quad([x1, y1, z1], [x2, y1, z1], [x2, y1, z2], [x1, y1, z2], [0, -1, 0]);
+    this.quad([x2, y2, z1], [x1, y2, z1], [x1, y2, z2], [x2, y2, z2], [0, 1, 0]);
+    this.quad([x1, y2, z1], [x1, y1, z1], [x1, y1, z2], [x1, y2, z2], [-1, 0, 0]);
+    this.quad([x2, y1, z1], [x2, y2, z1], [x2, y2, z2], [x2, y1, z2], [1, 0, 0]);
+  }
+  c(x, y, z1, z2, r1, r2, colour, pat, sides) {
+    this.paint(colour, pat);
+    const rise = (r1 - r2) / Math.max(0.01, z2 - z1);
+    for (let k = 0; k < sides; k++) {
+      const a = k / sides * 6.2832, b = (k + 1) / sides * 6.2832, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), na = norm([ca, sa, rise]), nb = norm([cb, sb, rise]);
+      this.quad([x + ca * r1, y + sa * r1, z1], [x + cb * r1, y + sb * r1, z1], [x + cb * r2, y + sb * r2, z2], [x + ca * r2, y + sa * r2, z2], na, nb, nb, na);
+      if (r2 > 0.4) this.tri([x, y, z2], [x + ca * r2, y + sa * r2, z2], [x + cb * r2, y + sb * r2, z2], [0, 0, 1]);
+      if (r1 > 0.4) this.tri([x, y, z1], [x + cb * r1, y + sb * r1, z1], [x + ca * r1, y + sa * r1, z1], [0, 0, -1]);
+    }
+  }
+  s(x, y, z, rx, ry, rz, colour, pat) {
+    this.paint(colour, pat);
+    const big = Math.max(rx, ry, rz), across = big > 24 ? 9 : big > 6 ? 8 : 6, down = big > 24 ? 6 : big > 6 ? 5 : 4, leafy = pat === LEAVES && big > 12;
+    const at = (i, j) => {
+      const a = i / across * 6.2832, b = j / down * Math.PI, d = [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)];
+      const q = i % across, seed = j === 0 || j === down ? j * 7.1 : q * 12.9898 + j * 78.233, k = leafy ? 0.84 + 0.3 * Math.abs(Math.sin((seed + x * 0.13 + y * 0.07 + z * 0.11) * 43.7585) % 1) : 1;
+      return [[x + d[0] * rx * k, y + d[1] * ry * k, z + d[2] * rz * k], norm([d[0] / rx, d[1] / ry, d[2] / rz])];
+    };
+    for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
+      const [a, na] = at(i, j), [b, nb] = at(i, j + 1), [c, nc] = at(i + 1, j + 1), [d, nd] = at(i + 1, j);
+      if (j < down - 1) { this.point(a, na); this.point(b, nb); this.point(c, nc); } else { this.point(a, na); this.point(b, nb); this.point(d, nd); }
+      if (j > 0 && j < down - 1) { this.point(a, na); this.point(c, nc); this.point(d, nd); }
+    }
+  }
+  d(axis, x, y, z, r, w, colour, pat) {
+    this.paint(colour, pat);
+    const n = r > 9 ? 16 : r > 4 ? 12 : 8, at = (a, off) => { const u = Math.cos(a), v = Math.sin(a); return axis === 0 ? [[x + off, y + u * r, z + v * r], [0, u, v]] : [[x + u * r, y + off, z + v * r], [u, 0, v]]; };
+    const mid = off => axis === 0 ? [x + off, y, z] : [x, y + off, z], face = s => axis === 0 ? [s, 0, 0] : [0, s, 0];
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, [p1, n1] = at(a, -w / 2), [p2, n2] = at(b, -w / 2), [p3] = at(b, w / 2), [p4] = at(a, w / 2);
+      this.quad(p1, p2, p3, p4, n1, n2, n2, n1);
+      this.tri(mid(-w / 2), p1, p2, face(-1));
+      this.tri(mid(w / 2), p4, p3, face(1));
+    }
+  }
+  e(axis, a, b, outline, colour, pat) {
+    this.paint(colour, pat);
+    let area = 0;
+    outline.forEach(([u, v], i) => { const [s, t] = outline[(i + 1) % outline.length]; area += u * t - s * v; });
+    const pts = area < 0 ? [...outline].reverse() : outline, put = (u, v, w) => axis === 0 ? [w, u, v] : axis === 1 ? [u, w, v] : [u, v, w];
+    pts.forEach(([u, v], i) => {
+      const [s, t] = pts[(i + 1) % pts.length], n = norm(put(t - v, u - s, 0));
+      this.quad(put(u, v, a), put(s, t, a), put(s, t, b), put(u, v, b), n);
+    });
+    const left = pts.map((_, i) => i), turn = (q, r, s) => (r[0] - q[0]) * (s[1] - q[1]) - (r[1] - q[1]) * (s[0] - q[0]);
+    let guard = 0;
+    while (left.length > 2 && guard++ < 200) {
+      for (let i = 0; i < left.length; i++) {
+        const [q, r, s] = [-1, 0, 1].map(o => pts[left[(i + o + left.length) % left.length]]);
+        if (turn(q, r, s) <= 0 && left.length > 3) continue;
+        if (left.some(k => { const o = pts[k]; return o !== q && o !== r && o !== s && turn(q, r, o) > 1e-6 && turn(r, s, o) > 1e-6 && turn(s, q, o) > 1e-6; })) continue;
+        for (const [w, sign] of [[a, -1], [b, 1]]) this.tri(put(...q, w), put(...r, w), put(...s, w), put(0, 0, sign));
+        left.splice(i, 1);
+        break;
+      }
+    }
+  }
+  h(outline, levels, colour, pat) {
+    this.paint(colour, pat);
+    const ring = ([k, z]) => outline.map(([x, y]) => [x * (0.7 + 0.3 * k), y * k, z]), all = levels.map(ring);
+    for (let i = 0; i + 1 < all.length; i++) outline.forEach((_, j) => {
+      const k = (j + 1) % outline.length, [a, b, c, d] = [all[i][j], all[i][k], all[i + 1][k], all[i + 1][j]];
+      let n = norm(cross([c[0] - a[0], c[1] - a[1], c[2] - a[2]], [d[0] - b[0], d[1] - b[1], d[2] - b[2]]));
+      if (n[0] * (a[0] + c[0]) + n[1] * (a[1] + c[1]) < 0) n = n.map(v => -v);
+      this.quad(a, b, c, d, n);
+    });
+    for (const [r, s] of [[all[0], -1], [all[all.length - 1], 1]]) for (let j = 1; j + 1 < r.length; j++) this.tri(r[0], r[j], r[j + 1], [0, 0, s]);
+  }
+  w(x1, y1, z1, x2, y2, z2, sag, thick, colour) {
+    this.paint(colour, 0);
+    const parts = sag ? 9 : 1, sides = thick < 1.3 ? 3 : 5, along = norm([x2 - x1, y2 - y1, z2 - z1]), u = norm(cross(along, Math.abs(along[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])), v = cross(along, u), r = thick / 2;
+    const mid = t => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t - sag * 4 * t * (1 - t)];
+    for (let q = 0; q < parts; q++) {
+      const a = mid(q / parts), b = mid((q + 1) / parts);
+      for (let k = 0; k < sides; k++) {
+        const n1 = [0, 1, 2].map(i => u[i] * Math.cos(k / sides * 6.2832) + v[i] * Math.sin(k / sides * 6.2832)), n2 = [0, 1, 2].map(i => u[i] * Math.cos((k + 1) / sides * 6.2832) + v[i] * Math.sin((k + 1) / sides * 6.2832));
+        const o = (c, n) => [c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r];
+        this.quad(o(a, n1), o(a, n2), o(b, n2), o(b, n1), n1, n2, n2, n1);
+      }
+    }
+  }
+}
+
+// ---- Painted Castle Zvonov signs -----------------------------------------------------------
+const SERIF = 'Georgia, "Times New Roman", serif', PLAIN = '"Segoe UI", system-ui, sans-serif', FAT = 'Impact, "Arial Black", sans-serif';
+function words(g, text, x, y, size, colour, font = SERIF, wide = 1e9, align = 'center') {
+  g.font = `700 ${size}px ${font}`;
+  g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'middle';
+  g.fillText(text, x, y, wide);
+}
+function rough(g, w, h, amount = 0.14) {
+  for (let i = 0; i < w * h / 260; i++) {
+    g.fillStyle = Math.random() < 0.5 ? `rgba(30,20,10,${Math.random() * amount})` : `rgba(255,245,220,${Math.random() * amount * 0.5})`;
+    g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 8, 1 + Math.random() * 2.4);
+  }
+}
+const flat = (colour, ...lines) => (g, w, h) => {
+  g.fillStyle = colour; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#c2a460aa'; g.lineWidth = Math.max(3, h * 0.04); g.strokeRect(g.lineWidth, g.lineWidth, w - g.lineWidth * 2, h - g.lineWidth * 2);
+  for (const [text, x, y, size, c, font] of lines) words(g, text, x * w, y * h, size * h, c, font, w * 0.92);
+  rough(g, w, h);
+};
+const ART = {
+  castle: flat('#2b211a', ['CASTLE ZVONOV', 0.5, 0.38, 0.44, '#e8c468', SERIF], ['ANNO DOMINI 1388', 0.5, 0.78, 0.22, '#d5c7a9', SERIF]),
+  toll: flat('#3d2b1c', ['MATOUS\'S TOLL', 0.5, 0.30, 0.28, '#f0cf6b', SERIF], ['PAY FOR EVERY GATE', 0.5, 0.60, 0.19, '#ede3cf', PLAIN], ['NO EXCEPTIONS', 0.5, 0.84, 0.16, '#e07a5f', PLAIN]),
+  menu(g, w, h) {
+    flat('#1e1a16', ['DOROTA\'S KITCHEN', 0.5, 0.11, 0.095, '#e8c468', SERIF])(g, w, h);
+    ['ROAST BOAR', 'VENISON STEW', 'BARLEY PORRIDGE', 'TURNIP SOUP', 'TURNIP WATER'].forEach((t, i) => {
+      const y = (0.26 + i * 0.12) * h;
+      words(g, t, 0.5 * w, y, 0.068 * h, '#e8e2d5', SERIF, w * 0.84);
+      if (i < 4) { g.strokeStyle = '#c94a38'; g.lineWidth = h * 0.012; g.beginPath(); g.moveTo(w * 0.12, y + 2); g.lineTo(w * 0.88, y - 2); g.stroke(); }
+    });
+    words(g, 'TRY THE BELL', 0.5 * w, 0.89 * h, 0.075 * h, '#e8c468', SERIF, w * 0.9);
+  },
+  power: flat('#5e3315', ['WATERWHEEL POWER', 0.5, 0.40, 0.34, '#ffd43b', PLAIN], ['CRANK  •  BELT  •  TALLOW', 0.5, 0.76, 0.19, '#f2e6cf', PLAIN]),
+  box: flat('#4c341e', ['?   ?   ?', 0.5, 0.54, 0.9, '#ffd23f', FAT]),
+  pap: flat('#2c1f40', ['BELL FURNACE', 0.5, 0.34, 0.36, '#e5dbff', SERIF], ['PACK-A-PUNCH', 0.5, 0.74, 0.28, '#ffd43b', FAT]),
+};
+const PERK = {
+  'Quick Revive': ['#1864ab', '#d0ebff'],
+  'Double Tap': ['#b8650b', '#fff3bf'],
+  'Stamin-Up': ['#a8860b', '#fff9db'],
+  'Mule Kick': ['#1f6b2f', '#d3f9d8'],
+  'Speed Cola': ['#227a35', '#e9fac8'],
+  Juggernog: ['#9c1f1f', '#ffe3e3'],
+  Deadshot: ['#3c3c46', '#e9ecef'],
+};
+function perkArt(name) {
+  return (g, w, h) => {
+    const [dark, pale] = PERK[name] || ['#4a4a4a', '#eee'];
+    const s = g.createLinearGradient(0, 0, 0, h);
+    s.addColorStop(0, pale); s.addColorStop(0.55, dark); s.addColorStop(1, '#120e0b');
+    g.fillStyle = s; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d4b468'; g.lineWidth = Math.max(2, w * 0.04); g.strokeRect(4, 4, w - 8, h - 8);
+    const parts = name.split(/[ -]/);
+    words(g, parts[0].toUpperCase(), w / 2, h * 0.24, h * 0.125, '#181410', SERIF, w * 0.88);
+    if (parts[1]) words(g, parts[1].toUpperCase(), w / 2, h * 0.40, h * 0.12, '#181410', SERIF, w * 0.88);
+    words(g, "HAVEL'S", w / 2, h * 0.70, h * 0.08, '#f8f3e6', SERIF, w * 0.84);
+    words(g, 'BREW', w / 2, h * 0.82, h * 0.08, '#f8f3e6', SERIF, w * 0.84);
+    rough(g, w, h, 0.12);
+  };
+}
+
+// ---- Drawing (WebGL 2) ---------------------------------------------------------------------
+const view = $('view'), gl = view.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+const SUN = norm([-0.55, -0.45, 0.70]);
+let showLabels = true, draw = () => {}, castShadows = () => {}, sharp = 1;
+
+const COMMON = `
+  const vec3 SUN = vec3(${SUN.map(v => v.toFixed(4)).join(',')}), HAZE = vec3(.72,.73,.75);
+  uniform float uTime;
+  float hash(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
+  float noise(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+  float fbm(vec2 q) { return noise(q) * .55 + noise(q * 2.1 + 7.) * .28 + noise(q * 4.3 + 3.) * .17; }
+  vec3 sky(vec3 d) {
+    float s = max(dot(d, SUN), 0.);
+    vec3 c = mix(HAZE, vec3(.24, .37, .56), pow(clamp(d.z, 0., 1.), .52)) + vec3(1., .80, .52) * (pow(s, 360.) * 2. + pow(s, 10.) * .18);
+    if (d.z > .01) {
+      vec2 q = d.xy / (d.z + .14) * 1.4 + uTime * .003;
+      c = mix(c, vec3(.86, .84, .82) - .14 * fbm(q * 2.5), smoothstep(.42, .74, fbm(q * 1.1 + fbm(q * .6) * .85)) * smoothstep(.01, .2, d.z) * .88);
+    }
+    return c;
+  }
+  vec3 hazy(vec3 c, float d) { return mix(c, HAZE, 1. - exp(-pow(d / 7400., 1.6))); }`;
+
+const SHADE = `
+  uniform highp sampler2DShadow uShadow;
+  float sunlit(vec4 q) {
+    vec3 s = q.xyz / q.w * .5 + .5;
+    if (s.x < .002 || s.y < .002 || s.x > .998 || s.y > .998) return 1.;
+    float t = .8 / float(textureSize(uShadow, 0).x), z = s.z - .00045;
+    return (texture(uShadow, vec3(s.xy + vec2(-t, -t), z)) + texture(uShadow, vec3(s.xy + vec2(t, -t), z)) + texture(uShadow, vec3(s.xy + vec2(-t, t), z)) + texture(uShadow, vec3(s.xy + vec2(t, t), z))) * .25;
+  }`;
+
+function program(vs, fs) {
+  const pr = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(pr, sh);
+  }
+  gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  const u = {};
+  for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const name = gl.getActiveUniform(pr, i).name; u[name.replace('[0]', '')] = gl.getUniformLocation(pr, name); }
+  return { pr, u };
+}
+function buffer(data, layout, stride) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  layout.forEach(([n, off], at) => { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride * 4, off * 4); });
+  return { vao, n: data.length / stride };
+}
+const upload = m => buffer(m.a.subarray(0, m.n * 10), [[3, 0], [3, 3], [3, 6], [1, 9]], 10);
+function times(a, b) {
+  const m = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) m[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return m;
+}
+function texture(canvas, repeat = false) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  return t;
+}
+const paper = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(4, Math.round(w)); c.height = Math.max(4, Math.round(h)); return c; };
+
+// Ground splat picture driven by D.landBox
+const LAND = D.landBox;
+function groundPicture() {
+  const c = paper(1024, Math.round(1024 * LAND[3] / LAND[2])), g = c.getContext('2d', { willReadFrequently: true });
+  const k = c.width / LAND[2], X = x => (x - LAND[0]) * k, Y = y => c.height - (y - LAND[1]) * k;
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'lighter';
+  g.lineCap = g.lineJoin = 'round';
+  g.filter = 'blur(5px)';
+  g.strokeStyle = '#f00';
+  for (const [, wide, pts] of D.gravel) {
+    g.lineWidth = wide * k; g.globalAlpha = 0.85;
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const blob = (x, y, r, colour) => {
+    const s = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * k);
+    s.addColorStop(0, colour); s.addColorStop(0.55, colour); s.addColorStop(1, '#000');
+    g.fillStyle = s; g.fillRect(X(x) - r * k, Y(y) - r * k, 2 * r * k, 2 * r * k);
+  };
+  for (const [x, y, r] of D.worn) blob(x, y, r, '#a00');
+  for (const [x, y, r] of D.puddles) { blob(x, y, r, '#0b0'); blob(x + r * 0.4, y + r * 0.3, r * 0.7, '#080'); }
+  for (const [x, y, r] of D.lush) blob(x, y, r * 1.15, '#00d');
+  g.filter = 'none';
+  const px = g.getImageData(0, 0, c.width, c.height).data;
+  return { canvas: c, at: (x, y) => { const i = Math.round(X(x)), j = Math.round(Y(y)), o = (j * c.width + i) * 4; return i < 0 || j < 0 || i >= c.width || j >= c.height ? [0, 0, 0] : [px[o], px[o + 1], px[o + 2]]; } };
+}
+
+function growGrass(ground) {
+  const v = [], covered = (x, y) => D.covered.some(r => x > r[0] - 8 && x < r[2] + 8 && y > r[1] - 8 && y < r[3] + 8);
+  let seed = 1388;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const tuft = (x, y, zBase, high, green) => {
+    for (let k = 0; k < 3; k++) {
+      const a = rnd() * 6.28, w = 0.9 + rnd() * 0.8, bx = x + (rnd() - 0.5) * 9, by = y + (rnd() - 0.5) * 9, h = high * (0.6 + rnd() * 0.6), lean = h * 0.35;
+      const c = [0.28 + rnd() * 0.14 - green * 0.08, 0.38 + rnd() * 0.15 + green * 0.10, 0.14 + rnd() * 0.06];
+      const low = c.map(q => q * 0.58), dx = Math.cos(a) * w, dy = Math.sin(a) * w;
+      v.push(bx - dx, by - dy, zBase, 0, ...low, bx + dx, by + dy, zBase, 0, ...low, bx + Math.cos(a * 3) * lean, by + Math.sin(a * 3) * lean, zBase + h, 1, ...c);
+    }
+  };
+  for (const [x1, y1, x2, y2] of D.grass) {
+    const count = Math.min(2600, Math.floor((x2 - x1) * (y2 - y1) / 380));
+    for (let k = 0; k < count; k++) {
+      const x = x1 + rnd() * (x2 - x1), y = y1 + rnd() * (y2 - y1), m = ground.at(x, y);
+      if (m[0] > 90 || m[1] > 90 || covered(x, y)) continue;
+      const zBase = floorAt(x, y);
+      if (zBase < 0 || inTheWay(x, y, zBase + 20, 40, 10) >= 0) continue;
+      tuft(x, y, zBase, 5 + rnd() * 6, 0);
+    }
+  }
+  return new Float32Array(v);
+}
+
+function setUpDrawing() {
+  const VERTEX = `
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol; layout(location=3) in float aPat;
+    uniform mat4 uView, uModel, uSun;
+    out vec3 vPos, vNor, vCol; out vec4 vSun; flat out int vPat;
+    void main() {
+      vec4 w = uModel * vec4(aPos, 1.);
+      vPos = w.xyz; vNor = mat3(uModel) * aNor; vCol = aCol; vPat = int(aPat + .5);
+      vSun = uSun * vec4(w.xyz + vNor * 2.2, 1.);
+      gl_Position = uView * w;
+    }`;
+  const solid = program(VERTEX, COMMON + SHADE + `
+    in vec3 vPos, vNor, vCol; in vec4 vSun; flat in int vPat;
+    uniform vec3 uEye, uCloth; uniform sampler2D uLand; uniform vec4 uLandBox, uIn[8]; uniform vec2 uInZ[8];
+    out vec4 colour;
+    float line(float v, float wide) { float d = min(v, 1. - v), w = fwidth(v); return 1. - smoothstep(wide, wide + w * 1.5, d); }
+    void main() {
+      vec3 n = normalize(vNor), c = vCol, to = uEye - vPos; float d = length(to), close = 1. - smoothstep(350., 1400., d); vec3 e = to / d;
+      bool up = abs(n.z) > .6; float along = abs(n.x) > abs(n.y) ? vPos.y : vPos.x, shine = 0., wrap = 0., low = 1.;
+      bool indoors = false;
+      for (int i = 0; i < 8; i++)
+        if (vPos.x > uIn[i].x + 2. && vPos.y > uIn[i].y + 2. && vPos.x < uIn[i].z - 2. && vPos.y < uIn[i].w - 2. && vPos.z >= uInZ[i].x && vPos.z < uInZ[i].y)
+          indoors = true;
+      if (vPat == 13) {
+        vec2 w = vPos.xy / 44.; float t = uTime * .35;
+        vec2 g = vec2(noise(w + vec2(t, 0.)) - noise(w + vec2(t + .7, .2)), noise(w * 1.2 + vec2(3., t)) - noise(w * 1.2 + vec2(3.3, t + .8))) * (1. - smoothstep(500., 5000., d)) * .7;
+        vec3 m = normalize(vec3(g, 1.)), r = reflect(-e, m); r.z = abs(r.z);
+        c = mix(vec3(.07, .19, .24), sky(r), .25 + .68 * pow(1. - max(dot(m, e), 0.), 3.));
+        colour = vec4(hazy(c, d), 1.); return;
+      }
+      if (vPat == 12) { colour = vec4(hazy(c * (1.2 + 0.14 * sin(uTime * 7. + vPos.x * .1)), d), 1.); return; }
+      if (vPat == 5) {
+        vec3 m = texture(uLand, vec2((vPos.x - uLandBox.x) / uLandBox.z, 1. - (vPos.y - uLandBox.y) / uLandBox.w)).rgb;
+        float a = fbm(vPos.xy / 52.), b = noise(vPos.xy / 6.), k = noise(vPos.xy / 1.8);
+        c = mix(c * (.80 + .28 * a), c * vec3(.86, .80, .70), smoothstep(.35, .65, m.r + (a - .5) * .3) * .55);
+        c = mix(c, vec3(.22, .30, .14) * (.75 + .35 * b), smoothstep(.15, .8, m.b) * .45);
+        float wet = smoothstep(.46, .66, m.g + (a - .5) * .28);
+        c *= (.90 + .16 * b + .08 * k);
+        vec3 r = reflect(-e, vec3(0., 0., 1.));
+        c = mix(c, mix(vec3(.20, .18, .15), sky(r), .45), wet * .65);
+      } else if (vPat == 14) { // Castle ashlar masonry stone
+        float rowH = 18., brickW = 36.;
+        float u = up ? vPos.x : along, v = up ? vPos.y : vPos.z;
+        float r = floor(v / rowH);
+        float ox = mod(r, 2.) * brickW * .5;
+        float f = fbm(vec2(u, v) / 14.);
+        float mortar = max(line(fract((u + ox) / brickW), .045), line(fract(v / rowH), .08));
+        float id = hash(vec2(floor((u + ox) / brickW), r));
+        c *= (.80 + .26 * id) * (.86 + .24 * f) * (1. - .36 * close * mortar);
+      } else if (vPat == 3 || vPat == 4) {
+        float q = up ? (vPat == 3 ? vPos.y : vPos.x) : along, v = up ? (vPat == 3 ? vPos.x : vPos.y) : vPos.z, id = floor(q / 9.);
+        c *= (.80 + .28 * hash(vec2(id, 3.))) * (.90 + .16 * noise(vec2(q * 1.1, v / 11. + id))) * (1. - .42 * close * line(fract(q / 9.), .05));
+      } else if (vPat == 7) {
+        float u = up ? vPos.x : along, v = up ? vPos.y : vPos.z;
+        c *= (.80 + .28 * fbm(vec2(u, v) / 14.)) * (1. - .28 * close * line(fract(v / 10.), .06));
+      } else if (vPat == 9) {
+        c *= .55 + .50 * noise(vPos.xy / 14. + vPos.z / 10.) + .36 * noise(vec2(vPos.x + vPos.y * .7, vPos.z) / 5.); wrap = .5;
+      } else if (vPat == 10) {
+        c *= .90 + .12 * noise(vec2(along / 9., vPos.z / 21.)); shine = .35;
+      } else if (vPat == 16) {
+        c *= .48 + .95 * fbm(vec2(along, vPos.z) / 13.);
+      } else if (vPat == 19) {
+        c *= uCloth * (.86 + .2 * noise(vPos.xz / 3.));
+      }
+      if (!indoors && !up && (vPat == 14 || vPat == 3)) {
+        c *= .90 + .18 * fbm(vec2(along / 42., vPos.z / 20.));
+        c = mix(c * vec3(.72, .68, .60), c, smoothstep(0., 70., vPos.z));
+      }
+      float s = sunlit(vSun), facing = dot(n, SUN), direct = max(mix(facing, 1., wrap * .5), 0.) * (vPat == 9 ? .35 + .65 * s : s);
+      vec3 light = indoors ? vec3(.84, .76, .66) * (.78 + .22 * n.z) + vec3(1., .86, .62) * .28 * max(dot(n, e), 0.) * pow(clamp(1. - d / 640., 0., 1.), 1.3)
+                           : vec3(.48, .54, .64) * (.70 + .30 * n.z) * low + vec3(.17, .16, .12) * (.5 - .5 * n.z);
+      light += vec3(1.06, .91, .70) * direct;
+      c = c * light + vec3(1., .92, .76) * shine * s * pow(max(dot(reflect(-SUN, n), e), 0.), 26.);
+      colour = vec4(hazy(c, d), 1.);
+    }`);
+  const depth = program(`layout(location=0) in vec3 aPos; uniform mat4 uSun; void main() { gl_Position = uSun * vec4(aPos, 1.); }`, `void main() {}`);
+  const heavens = program(`out vec2 vAt; void main() { vAt = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(vAt, 1., 1.); }`,
+    COMMON + `in vec2 vAt; uniform vec3 uF, uR, uU; uniform vec2 uLens; out vec4 colour; void main() { colour = vec4(sky(normalize(uF + uR * vAt.x * uLens.x + uU * vAt.y * uLens.y)), 1.); }`);
+  const lawn = program(`
+    layout(location=0) in vec3 aPos; layout(location=1) in float aTip; layout(location=2) in vec3 aCol;
+    uniform mat4 uView, uSun; uniform vec3 uEye; uniform float uTime; out vec3 vCol; out vec4 vSun; out float vFar;
+    void main() {
+      vec3 q = aPos; float d = distance(q.xy, uEye.xy), keep = 1. - smoothstep(900., 1500., d);
+      q.z += 0.; q.xy += aTip * vec2(sin(uTime * 1.7 + q.x * .013 + q.y * .021), cos(uTime * 1.3 + q.x * .017)) * 2.5 * keep;
+      vCol = aCol; vFar = d; vSun = uSun * vec4(aPos.xy, aPos.z + 4., 1.); gl_Position = keep < .02 ? vec4(2., 2., 2., 1.) : uView * vec4(q, 1.);
+    }`, COMMON + SHADE + `in vec3 vCol; in vec4 vSun; in float vFar; out vec4 colour; void main() { colour = vec4(hazy(vCol * (vec3(.50, .54, .58) + vec3(.78, .70, .52) * sunlit(vSun)), vFar), 1.); }`);
+  const card = program(`
+    layout(location=0) in vec2 aPos; uniform mat4 uView, uSun; uniform vec3 uAt, uSide, uUp; out vec2 vUv; out vec4 vSun; out vec3 vPos;
+    void main() { vUv = vec2(aPos.x + .5, .5 - aPos.y); vPos = uAt + uSide * aPos.x + uUp * aPos.y; vSun = uSun * vec4(vPos + normalize(cross(uSide, uUp)) * 3., 1.); gl_Position = uView * vec4(vPos, 1.); }`,
+    COMMON + SHADE + `in vec2 vUv; in vec4 vSun; in vec3 vPos; uniform sampler2D uTex; uniform float uFade, uLit; uniform vec3 uEye; out vec4 colour;
+    void main() { vec4 t = texture(uTex, vUv); if (uLit > .5) { t.rgb *= .68 + .42 * sunlit(vSun); t.rgb = mix(t.rgb, HAZE * t.a, 1. - exp(-pow(distance(vPos, uEye) / 7400., 1.6))); } colour = t * uFade; }`);
+  const blot = program(`layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec4 uAt; out vec2 vUv; void main() { vUv = aPos * 2.; gl_Position = uView * vec4(uAt.xy + aPos * uAt.w, uAt.z, 1.); }`,
+    `in vec2 vUv; out vec4 colour; void main() { colour = vec4(0., 0., 0., .42 * (1. - smoothstep(.35, 1., length(vUv)))); }`);
+
+  // Build static Bohemian hillside ground outside castle + all castle geometry
+  const all = new Mesh(1 << 19);
+  const bx0 = LAND[0] - 4500, by0 = LAND[1] - 4500, bx1 = LAND[0] + LAND[2] + 4500, by1 = LAND[1] + LAND[3] + 4500;
+  all.b(bx0, by0, -40, bx1, by1, -8, '#4e5b34', 5);
+  all.add(D.world);
+  for (const [name, x, y, z, yaw, tilt, size] of D.place) { all.place(x, y, z, yaw, tilt, size); all.add(D.models[name]); }
+  all.m = null;
+  const world = upload(all);
+  const doorMesh = new Map(D.doors.map(d => {
+    const m = new Mesh(4096);
+    m.place(d.at[0], d.at[1], d.z, d.at[2]); m.add(d.shapes);
+    return [d.n, upload(m)];
+  }));
+
+  const SKIN = '#93a27c', PANTS = '#3b3730', body = shapes => upload(new Mesh(2048).add(shapes));
+  const torso = body([['s', 0, 0, 47, 7.4, 11, 14, '#ffffff', 19], ['s', 0, 0, 35, 6.8, 9.6, 7, PANTS, 0], ['c', 1, 0, 57, 64, 3.3, 3, SKIN, 0, 8], ['s', 2.4, 0, 69, 6, 5.2, 7.4, SKIN, 0], ['s', 0.4, 0, 72, 6, 5.7, 5.4, '#352b24', 0],
+    ['s', 7.4, -2.2, 70, 1.2, 1.1, 1, '#b8ff5a', 12], ['s', 7.4, 2.2, 70, 1.2, 1.1, 1, '#b8ff5a', 12], ['b', 6.6, -2.3, 64.6, 8.5, 2.3, 66.4, '#2b0f0f', 0]]);
+  const arm = body([['c', 0, 0, -13, 2, 3.4, 4, '#ffffff', 19, 8], ['c', 0, 0, -27, -13, 2.3, 2.9, SKIN, 0, 8], ['s', 0.6, 0, -30, 2.4, 2.8, 3.6, SKIN, 0]]);
+  const leg = body([['c', 0, 0, -34, 1, 3.4, 5, PANTS, 0, 8], ['b', -4, -3.4, -38, 8, 3.4, -33, '#231f1c', 0]]);
+  const CLOTH = [[.52, .20, .18], [.28, .32, .40], [.58, .52, .42], [.28, .38, .24], [.44, .34, .24], [.30, .29, .32]];
+
+  const land = groundPicture(), landTex = texture(land.canvas), grass = buffer(growGrass(land), [[3, 0], [1, 3], [3, 4]], 7);
+  const square = buffer(new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), [[2, 0]], 2);
+  const pictures = new Map();
+  const signs = D.boards.map(([art, x, y, z, yaw, wide, high]) => {
+    const id = art + wide + 'x' + high;
+    if (!pictures.has(id)) {
+      const k = Math.min(7, 1000 / wide), c = paper(wide * k, high * k);
+      (art.startsWith('perk:') ? perkArt(art.slice(5)) : ART[art])(c.getContext('2d'), c.width, c.height);
+      pictures.set(id, texture(c));
+    }
+    const a = yaw * Math.PI / 180;
+    return { at: [x, y, z], side: [-Math.sin(a) * wide, Math.cos(a) * wide, 0], up: [0, 0, high], face: [Math.cos(a), Math.sin(a)], tex: pictures.get(id) };
+  });
+  const tag = (text, x, y, z, size, colour, extra = {}) => {
+    const c = paper(10, 10), g = c.getContext('2d'), font = `600 52px ${PLAIN}`;
+    g.font = font; c.width = Math.ceil(g.measureText(text).width) + 36; c.height = 76;
+    g.font = font; g.textBaseline = 'middle'; g.fillStyle = '#141210a8'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 14); g.fill(); g.fillStyle = colour; g.fillText(text, 18, 40);
+    return { at: [x, y, z], wide: size * c.width / c.height, high: size, tex: texture(c), ...extra };
+  };
+  const tags = [
+    ...D.labels.map(l => tag(...l)),
+    ...D.doors.map(d => tag(d.cost ? `Door ${d.n}: ${d.cost}` : `Door ${d.n}: Power`, d.at[0], d.at[1], d.z + 128, 28, d.cost ? '#ffc078' : '#d0bfff', { door: d.n })),
+  ];
+
+  // Shadow map driven by D.shadowBox (covers full castle up to Bell Tower spire z=800)
+  const [sx0, sx1, sy0, sy1, sz0, sz1] = D.shadowBox;
+  const size = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), side = norm(cross([0, 0, 1], SUN)), top = cross(SUN, side), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ends = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+  for (const x of [sx0, sx1]) for (const y of [sy0, sy1]) for (const z of [sz0, sz1]) [side, top, SUN].forEach((a, i) => { const v = dot(a, [x, y, z]); ends[i * 2] = Math.min(ends[i * 2], v); ends[i * 2 + 1] = Math.max(ends[i * 2 + 1], v); });
+  const [l, r, b, t, n0, f0] = ends, sx = 2 / (r - l), sy = 2 / (t - b), sz = -2 / (f0 - n0);
+  const sunView = new Float32Array([side[0] * sx, top[0] * sy, SUN[0] * sz, 0, side[1] * sx, top[1] * sy, SUN[1] * sz, 0, side[2] * sx, top[2] * sy, SUN[2] * sz, 0, -(r + l) / (r - l), -(t + b) / (t - b), (f0 + n0) / (f0 - n0), 1]);
+  const shade = gl.createTexture(), target = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, shade);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shade, 0);
+  gl.enable(gl.DEPTH_TEST);
+  castShadows = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, size, size);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+    gl.useProgram(depth.pr);
+    gl.uniformMatrix4fv(depth.u.uSun, false, sunView);
+    gl.bindVertexArray(world.vao); gl.drawArrays(gl.TRIANGLES, 0, world.n);
+    for (const [n, m] of doorMesh) if (!opened.has(n)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  castShadows();
+
+  const still = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  const roomsXY = new Float32Array(32).fill(9e6), roomsZ = new Float32Array(16).fill(9e6);
+  D.inside.slice(0, 8).forEach((box, i) => {
+    roomsXY.set(box.slice(0, 4), i * 4);
+    roomsZ.set(box.slice(4, 6), i * 2);
+  });
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const common = (pr, cam, e, time) => {
+    gl.useProgram(pr.pr);
+    if (pr.u.uView) gl.uniformMatrix4fv(pr.u.uView, false, cam);
+    if (pr.u.uSun) gl.uniformMatrix4fv(pr.u.uSun, false, sunView);
+    if (pr.u.uEye) gl.uniform3fv(pr.u.uEye, e);
+    if (pr.u.uTime) gl.uniform1f(pr.u.uTime, time);
+    if (pr.u.uShadow) gl.uniform1i(pr.u.uShadow, 1);
+  };
+  const pose = (x, y, z, yaw, lean) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = Math.cos(lean), t = Math.sin(lean); return [c * u, s * u, -t, 0, -s, c, 0, 0, c * t, s * t, u, 0, x, y, z, 1]; };
+
+  draw = time => {
+    const scale = Math.min(devicePixelRatio || 1, 1.5) * sharp, w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
+    if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shade); gl.activeTexture(gl.TEXTURE0);
+    const e = [p.x, p.y, p.eye], cy = Math.cos(p.yaw), sy2 = Math.sin(p.yaw), cp = Math.cos(p.pitch), sp = Math.sin(p.pitch);
+    const f = [cy * cp, sy2 * cp, sp], rt = [sy2, -cy, 0], u = [-cy * sp, -sy2 * sp, cp];
+    const tan = Math.min(1.5, Math.max(0.55, 0.62 * h / w)), near = 3, far = 16000;
+    const look = [rt[0], u[0], -f[0], 0, rt[1], u[1], -f[1], 0, rt[2], u[2], -f[2], 0, -dot(rt, e), -dot(u, e), dot(f, e), 1];
+    const cam = times([h / w / tan, 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0], look);
+
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    common(solid, cam, e, time);
+    gl.uniformMatrix4fv(solid.u.uModel, false, still);
+    gl.uniform4fv(solid.u.uLandBox, LAND);
+    gl.uniform4fv(solid.u.uIn, roomsXY);
+    gl.uniform2fv(solid.u.uInZ, roomsZ);
+    gl.uniform1i(solid.u.uLand, 0);
+    gl.uniform3f(solid.u.uCloth, 1, 1, 1);
+    gl.bindTexture(gl.TEXTURE_2D, landTex);
+    gl.bindVertexArray(world.vao); gl.drawArrays(gl.TRIANGLES, 0, world.n);
+    for (const [n, m] of doorMesh) if (!opened.has(n)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    const part = (m, matrix) => { gl.uniformMatrix4fv(solid.u.uModel, false, matrix); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
+    for (const z of zombies) {
+      const s = Math.sin(z.swing), c = Math.cos(z.yaw), q = Math.sin(z.yaw), bob = Math.abs(Math.cos(z.swing)) * 1.6, sway = 0.12 + s * 0.04, base = z.z + 2 + bob;
+      gl.uniform3fv(solid.u.uCloth, CLOTH[z.look]);
+      part(torso, pose(z.x, z.y, base, z.yaw + s * 0.07, sway));
+      for (const k of [-1, 1]) {
+        part(leg, pose(z.x - q * 5 * k, z.y + c * 5 * k, base + 36, z.yaw, k * s * (z.going ? 0.62 : 0.06)));
+        const lift = -1.25 - 0.18 * Math.sin(z.swing * 0.7 + k), ax = 8 * sway + 5;
+        part(arm, pose(z.x - q * 12.5 * k + c * ax, z.y + c * 12.5 * k + q * ax, base + 56, z.yaw - k * 0.12, lift));
+      }
+    }
+    common(lawn, cam, e, time);
+    gl.bindVertexArray(grass.vao); gl.drawArrays(gl.TRIANGLES, 0, grass.n);
+    gl.depthFunc(gl.LEQUAL);
+    common(heavens, cam, e, time);
+    gl.uniform3fv(heavens.u.uF, f); gl.uniform3fv(heavens.u.uR, rt); gl.uniform3fv(heavens.u.uU, u); gl.uniform2f(heavens.u.uLens, tan * w / h, tan);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.bindVertexArray(square.vao);
+    common(blot, cam, e, time);
+    for (const z of zombies) if (z.z > z.baseZ - 30) { gl.uniform4f(blot.u.uAt, z.x, z.y, z.z + 1, 52); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    common(card, cam, e, time);
+    gl.uniform1i(card.u.uTex, 0); gl.uniform1f(card.u.uLit, 1); gl.uniform1f(card.u.uFade, 1);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
+    for (const s of signs) {
+      if ((e[0] - s.at[0]) * s.face[0] + (e[1] - s.at[1]) * s.face[1] < 0) continue;
+      gl.uniform3fv(card.u.uAt, s.at); gl.uniform3fv(card.u.uSide, s.side); gl.uniform3fv(card.u.uUp, s.up);
+      gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    if (showLabels) {
+      gl.uniform1f(card.u.uLit, 0);
+      for (const s of tags) {
+        const d = Math.hypot(s.at[0] - e[0], s.at[1] - e[1]), reach = s.high > 40 ? 3200 : s.high < 24 ? 800 : 1400;
+        if (d > reach || opened.has(s.door)) continue;
+        const k = Math.min(1, d / 420);
+        gl.uniform1f(card.u.uFade, Math.min(1, (reach - d) / 300) * Math.min(1, s.high > 40 ? Math.max(0, d - 500) / 300 : d / 60));
+        gl.uniform3fv(card.u.uAt, s.at); gl.uniform3f(card.u.uSide, rt[0] * s.wide * k, rt[1] * s.wide * k, 0); gl.uniform3f(card.u.uUp, 0, 0, s.high * k);
+        gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    gl.depthMask(true);
+    gl.depthFunc(gl.LESS);
+  };
+  return { corners: all.n, blades: grass.n };
+}
+
+// ---- On-screen text and data-driven small map ----------------------------------------------
+const [PX0, PY0, PX1, PY1] = D.planBox;
+const plan = $('plan'), pen = plan.getContext('2d'), sheet = paper(plan.width, plan.height);
+const pScale = Math.min((plan.width - 12) / (PX1 - PX0), (plan.height - 12) / (PY1 - PY0));
+const mapX = x => 6 + (x - PX0) * pScale, mapY = y => plan.height - 6 - (y - PY0) * pScale;
+{
+  const g = sheet.getContext('2d');
+  for (const [x1, y1, x2, y2, colour] of D.plan) {
+    g.fillStyle = colour;
+    g.fillRect(mapX(x1), mapY(y2), (x2 - x1) * pScale + 0.5, (y2 - y1) * pScale + 0.5);
+  }
+}
+let message = '', messageUntil = 0;
+function flash(text) { message = text; messageUntil = performance.now() + 3500; }
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function showText(now) {
+  const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4]), door = nearDoor();
+  if (here) $('area').textContent = here[0];
+  $('spot').textContent = `X ${Math.round(p.x)}   Y ${Math.round(p.y)}   Z ${Math.round(p.z)}`;
+  $('hint').textContent = door
+    ? (door.cost
+        ? `Press F to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (${door.cost} points in game)`
+        : `Press F to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (opens with the power in game)`)
+    : now < messageUntil ? message : '';
+  $('hurt').style.opacity = hurt;
+  const behind = zombies.filter(z => Math.hypot(z.x - p.x, z.y - p.y) < 1100 && (z.x - p.x) * Math.cos(p.yaw) + (z.y - p.y) * Math.sin(p.yaw) < 0).length;
+  $('train').textContent = loose ? `${behind} of ${zombies.length} zombies behind you. ${clock(safeFor)} without a hit, best ${clock(bestSafe)}` : '';
+  pen.clearRect(0, 0, plan.width, plan.height);
+  pen.drawImage(sheet, 0, 0);
+  for (const d of D.doors) if (!opened.has(d.n)) {
+    const [a, b, c, e] = d.rect;
+    pen.fillStyle = d.cost ? '#ff7a1a' : '#a855f7';
+    pen.fillRect(mapX(a), mapY(e), Math.max(3, (c - a) * pScale), Math.max(3, (e - b) * pScale));
+  }
+  pen.fillStyle = '#e03131';
+  for (const z of zombies) { pen.beginPath(); pen.arc(mapX(z.x), mapY(z.y), 2.3, 0, 7); pen.fill(); }
+  pen.save();
+  pen.translate(mapX(p.x), mapY(p.y)); pen.rotate(-p.yaw);
+  pen.fillStyle = '#1c7ed6'; pen.strokeStyle = '#fff'; pen.lineWidth = 1.4;
+  pen.beginPath(); pen.moveTo(8, 0); pen.lineTo(-5, 5); pen.lineTo(-5, -5); pen.closePath(); pen.fill(); pen.stroke();
+  pen.restore();
+}
+
+// ---- Controls -----------------------------------------------------------------------------
+let playing = false, dragging = false, locked = false;
+function play() {
+  playing = true;
+  $('menu').hidden = true;
+  try { const wait = view.requestPointerLock(); if (wait && wait.catch) wait.catch(noLock); } catch { noLock(); }
+}
+function noLock() { flash('Hold left mouse and drag to look around'); }
+function pause() { playing = false; keys.clear(); $('menu').hidden = false; $('go').textContent = 'Keep walking'; $('go').focus(); }
+$('go').addEventListener('click', play);
+document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && playing) pause(); });
+document.addEventListener('pointerlockerror', noLock);
+view.addEventListener('mousedown', () => { dragging = true; });
+addEventListener('mouseup', () => { dragging = false; });
+addEventListener('mousemove', e => {
+  if (!playing || !(locked || dragging)) return;
+  p.yaw -= e.movementX * 0.0024;
+  p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch - e.movementY * 0.0024));
+});
+addEventListener('keydown', e => {
+  if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.repeat) return;
+  const door = nearDoor(), jump = /^Digit([0-9])$/.exec(e.code);
+  if (e.code === 'KeyF' && door) { openDoors([door]); flash(door.cost ? `Door ${door.n} is open` : `Door ${door.n} is open (power gate)`); }
+  if (e.code === 'KeyO') { openDoors(D.doors); flash('Every door is open'); }
+  if (e.code === 'KeyZ') toggleZombies();
+  if (e.code === 'KeyL') showLabels = !showLabels;
+  if (e.code === 'KeyR') toStart();
+  if (jump) {
+    const idx = jump[1] === '0' ? 9 : Number(jump[1]) - 1;
+    if (D.jumps[idx]) { const [name, x, y] = D.jumps[idx]; goTo(x, y); flash(name); }
+  }
+  if (e.code === 'Escape' && !locked) pause();
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+$('keys').textContent = 'F door   O all doors   Z zombies   1-9,0 areas   L names   R start   Esc pause';
+
+// ---- Go -----------------------------------------------------------------------------------
+setSolids();
+toStart();
+mapPaths();
+let last = 0, slow = 0, built = null;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  slow += ((now - last) - slow) * 0.03;
+  last = now;
+  if (playing && slow > 30 && sharp > 0.55) { sharp -= 0.1; slow = 18; }
+  if (playing) { step(dt / 2); step(dt / 2); moveZombies(dt); }
+  draw(now / 1000);
+  showText(now);
+  requestAnimationFrame(frame);
+}
+setTimeout(() => {
+  try {
+    if (!gl) throw new Error('This browser has no WebGL 2.');
+    built = setUpDrawing();
+    $('go').disabled = false;
+    $('go').textContent = 'Start walking';
+    last = performance.now();
+    requestAnimationFrame(frame);
+  } catch (err) {
+    console.error(err);
+    $('go').replaceWith("3D graphics didn't start in this browser. Try opening the file in Chrome or Edge.");
+  }
+}, 60);
+</script>
+</body>
+</html>

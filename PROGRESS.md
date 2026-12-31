@@ -1,21 +1,33 @@
-# Castle Zombies Map — Progress
+# Castle Zvonov — Progress
 
-This checklist tracks our 12 small tests before we start building the castle.
+## Environment
+- **Workspace:** `c:\Users\jakeb\OneDrive\Desktop\Gemini\BO3 Maps\Talmberg`
+- **Game & Mod Tools:** `D:\Steam Games\steamapps\common` (game and Mod Tools in separate folders; Additional Assets installed)
+- **Tools installed & working:** Python 3.13, Git, GitHub CLI (`gh` signed in as `Snogaroni`)
+- **Reference repo (read-only):** `C:\maps\sunnyvale-reference` (`AlexSteveTrif/zm-dead-end-acres`)
+- **Private GitHub repo:** `https://github.com/Snogaroni/castle-zvonov`
 
-## Phase 0: Does everything work?
+## Phases
 
-- [x] 1. Can you write here? — Create `PROGRESS.md` and open it in Notepad. *(Passed: opened `PROGRESS.md` in Notepad.)*
-- [x] 2. Can you run something? — Run one harmless command that shows today's date. *(Passed: saw today's date and time in the command output.)*
-- [x] 3. Python — Check Python is installed, then run a tiny script that prints the castle's name. *(Passed: Python 3.13.17 installed and `test_python.py` printed Castle Zvonov.)*
-- [ ] 4. Git, and going back — Check Git is installed, save a first version, and undo a test change.
-- [ ] 5. Where's the game? — Find Black Ops III, the Mod Tools, and Additional Assets on your PC.
+### 1. Walkable 3D Castle in Browser
+- [x] Clone `zm-dead-end-acres` to `C:\maps\sunnyvale-reference` (read-only)
+- [x] Build `tools/layout.py` — 10 areas, 13 doors (all 192 wide), 8 staircases (step rise 16), 68 non-overlapping floor slabs, perks/box/PaP/power/parts, spawns, 11 training loops
+- [x] Build `tools/scene.py` — original medieval castle shapes, corner bastion towers, Bell Tower spire (`Z 760`), roofs, torches, painted signs, outer forest ring
+- [x] Build `tools/walk.html` — elevation-safe walking & zombies (no height cap), dynamic ground/shadow/minimap boxes, all 10 area jump keys (`1`–`9`, `0`), X/Y/Z HUD
+- [x] Automated layout checks pass (`py tools/layout.py 3d` builds `docs/castle-map.svg`, `docs/LAYOUT.md`, `docs/castle-3d.html`)
+- [x] Verify `docs/castle-3d.html` in browser (zero errors, all 10 areas reachable, zombies spawn)
+- [x] Push clean private repo `Snogaroni/castle-zvonov` using hidden GitHub email
+- [x] Open `docs/castle-3d.html` for designer walk-through
 
-## Phase 1: One empty room, changed bit by bit
+### 2. Design Iteration Loop
+- [ ] Walk around, collect X/Y notes, adjust layout/landmarks, rebuild & re-verify until loved
 
-- [ ] 6. An empty map — Create a fresh starter map in the Mod Tools Launcher.
-- [ ] 7. The first build — Build the starter map (Compile, Light, Link).
-- [ ] 8. Play it — Copy the map if needed, launch Black Ops III Zombies, and play the test room.
-- [ ] 9. My first change — Change starting points to 5,000 in the map script and test it.
-- [ ] 10. Fix a real bug — Fix the stuck dog round in the map script and get past it.
-- [ ] 11. Break it on purpose — Remove one `;` to practice spotting a build error, then fix it.
-- [ ] 12. My first block — Add one textured block in Radiant, rebuild, and stand on it in-game.
+### 3. Real BO3 Map (Greybox)
+- [ ] Add `tools/greybox.py` + `tools/mapfile.py` + `sync.ps1` + `tools/check_scripts.py`
+- [ ] Build `zm_zvonov` in plain grey blocks with doors, zones, spawns, 7 perks, 5 box spots, wall guns
+- [ ] Playtest to round 20; replace temp power switch with waterwheel quest & open Crypt/PaP
+
+### 4. Looks, Fun Parts & Release
+- [ ] Dress one area at a time (stock, CC0 + `docs/CREDITS.md`, custom models)
+- [ ] Lighting, torches, fog, bell toll per round, pitch trap, hoist, main quest
+- [ ] Co-op playtest and Steam Workshop release

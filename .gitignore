@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Built Black Ops III maps & logs (never commit stock or built assets)
+*.ff
+*.xpak
+*.pak
+*.bik
+*.log
+*.bsp
+*.d3dbsp
+*.prt
+*.lin
+*.sabl
+*.sabs
+usermaps/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.tmp
