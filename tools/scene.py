@@ -23,6 +23,7 @@ CRYPT_GRANITE = "#4f5258"
 PLASTER = "#b5ad9c"
 OAK = "#563b26"
 DARK_OAK = "#362518"
+TIMBER = "#5f4732"
 SHINGLE = "#42342a"
 SLATE = "#363d46"
 DARK_SLATE = "#2b3038"
@@ -368,9 +369,14 @@ def scene():
         if "Prow" not in name:
             world.tube(tip[0], tip[1], tip[2] - 6, tip[2] + 30, 2.5, 1.5, GOLD, METAL, 6)
             world.ball(tip[0], tip[1], tip[2] + 4, 5, 5, 5, GOLD, METAL)
-    trim = {"corbel": LIMESTONE, "beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
+    trim = {"beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
     for kind, poly, z1, z2 in C.details():
         world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
+
+    for kind, poly, z1, z2 in L.TIMBERS:
+        world.slab(2, z1, z2, poly, *((TIMBER, BURNT) if kind == "timber" else (LIMESTONE, STONE)))
+    for _, frame, shape, near, far in L.BRACES:
+        world.upright(frame, shape, near, far, TIMBER, BURNT)
 
     stone = {"footing": MOSS_STONE, "merlon": ASHLAR, "cap": LIMESTONE, "rock": LIMESTONE}
     for what, low, high, z1, z2 in L.WORN_STONE:

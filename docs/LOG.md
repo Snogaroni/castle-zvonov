@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.11 timber framing
+
+- **Asked for:** Beams under the wooden planks, based on real architecture, because the floors looked unsupported from below.
+- **Changed:** `tools/castle.py` got `balcony_frame`, `joists`, and `indoor_frame`. `layout.py` collects them as `TIMBERS` and `BRACES`, drawn by both `scene.py` and `greybox.py`. The old stepped stone brackets are gone.
+- **Checked:** Layout checks, 6,376 brushes with 0 problems, views from below in the browser, and the browser play-test.
+- **Version:** `0.11` (not compiled in BO3 Mod Tools yet).
+
 ## 31 December 2026: v0.10 round arches & iron gates
 
 - **Asked for:** Rounded archways on every opening in the castle walls instead of square ones, and iron gates instead of wooden doors.

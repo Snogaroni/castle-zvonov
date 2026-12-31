@@ -271,6 +271,8 @@ def build():
         mat = zone_floor_mat(fs.zone)
         side_mat = DARK_STONE if fs.zone == "crypt_zone" else (BLOCK_STONE if fs.zone in ("keep_f2_zone", "keep_f3_zone") else CURTAIN_STONE)
         bot_mat = BLOCK_STONE if fs.z_bot > 0 else HIDDEN
+        if fs.zone == "keep_f2_zone":  # planks from underneath too, and along the balcony's edge
+            side_mat, bot_mat = WOOD, WOOD
         add_solid_poly(f"floor {fs.zone} {idx}", fs.poly, fs.z_bot, fs.z, mat, side_mat, bot_mat)
 
     for st in L.STAIRS:
@@ -349,9 +351,16 @@ def build():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
         world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
-    trim = {"corbel": AGED_STONE, "beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
+    trim = {"beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
         world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
+
+    # Timber framing under the plank floors
+    for idx, (kind, poly, z1, z2) in enumerate(L.TIMBERS):
+        paint = DARK_WOOD if kind == "timber" else AGED_STONE
+        world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, paint, paint, paint, ghost=True))
+    for idx, brace in enumerate(L.BRACES):
+        world.append(_upright(f"brace {idx}", brace, DARK_WOOD))
 
     # Worn stone: sloping wall feet, chipped battlements, cap stones and rubble. Mossier on the damp north and west sides
     for idx, (what, low, high, z1, z2) in enumerate(L.WORN_STONE):

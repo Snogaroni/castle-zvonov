@@ -370,28 +370,6 @@ def windows(side, taken=()):
     return out
 
 
-def corbels():
-    """Stepped stone brackets holding the balcony up: (outline, bottom, top), clear of every ground-floor door."""
-    out = []
-    doors = [(0, -512), (976, 200), (-976, 200), (0, 896), (-384, 640)]
-    for a, b in zip(FACE, FACE[1:] + FACE[:1]):
-        long = hypot(b[0] - a[0], b[1] - a[1])
-        ux, uy = (b[0] - a[0]) / long, (b[1] - a[1]) / long
-        n = max(1, round(long / 170))
-        for k in range(n if long > 50 else 0):
-            s = long * (k + .5) / n
-            x, y = a[0] + ux * s, a[1] + uy * s
-            if any(hypot(x - dx, y - dy) < 160 for dx, dy in doors):
-                continue
-            if any(inside(x + uy * r, y - ux * r, p, -10) for r in range(20, 200, 20) for p in SOLID):
-                continue  # tucked in a corner too tight for one
-            for reach, z1, z2 in ((44, 160, 188), (84, 188, 214), (124, 214, 240)):
-                corners = [(x + ux * t + uy * r, y + uy * t - ux * r) for t, r in ((-9, reach), (9, reach), (9, 0), (-9, 0))]
-                if not any(inside(px, py, p, 2) for px, py in corners[:2] for p in SOLID):
-                    out.append(([(round(px, 1), round(py, 1)) for px, py in corners], z1, z2))
-    return out
-
-
 def tower_posts():
     """Posts holding up the inner half of each southern tower roof, at rooftop level: (name, x, y)."""
     out = []
@@ -406,7 +384,7 @@ def tower_posts():
 
 def details():
     """Everything only for show, that you can walk through: (kind, outline, bottom, top)."""
-    out = [("corbel", *c) for c in corbels()]
+    out = []
     for name, (top, _) in TOWERS.items():  # beams under the inner half of each tower roof
         ring, back = ROOMS[name], offset(ROOMS[name], -20)
         for k in range(len(ring)):
@@ -575,3 +553,95 @@ def gate(crown, close):
     inner, outer = arch_curve(-r + 8, r - 8, crown - 8, 10), arch_curve(-r + 1, r - 1, crown - 1, 10)
     rim = [[(round(x, 2), round(z, 2)) for x, z in (inner[k], inner[k + 1], outer[k + 1], outer[k])] for k in range(10)]
     return bars, rim
+
+
+# --- Timber framing under the plank floors ----------------------------------------------------
+# How a medieval jettied gallery stands up: the planks lie on joists sticking out of the wall, the joists rest on a long
+# beam, and curved braces carry that beam back to posts on the wall, each standing on a stone corbel.
+JOIST, BEAM = (226, 240), (212, 226)
+BEAM_OUT = 122  # from the wall face to the middle of the long beam
+
+def _strip(x, y, ux, uy, s0, s1, half):
+    """A straight timber from s0 to s1 along a direction, seen from above."""
+    return [(round(x + ux * s - uy * t, 2), round(y + uy * s + ux * t, 2)) for s, t in ((s0, -half), (s1, -half), (s1, half), (s0, half))]
+
+
+def _first_wall(x, y, dx, dy, reach):
+    """How far a line from (x, y) runs before it meets the castle, and the point where it does."""
+    best = None
+    for (ax, ay), (bx, by) in zip(FACE, FACE[1:] + FACE[:1]):
+        ex, ey = bx - ax, by - ay
+        det = dx * ey - dy * ex
+        if abs(det) > EPS:
+            t = ((ax - x) * ey - (ay - y) * ex) / det
+            u = ((ax - x) * dy - (ay - y) * dx) / det
+            if 1 < t < reach and -EPS <= u <= 1 + EPS and (best is None or t < best):
+                best = t
+    return best
+
+
+def balcony_frame(doors):
+    """(flat timbers and corbels, upright braces) under the balcony. Braces keep clear of every (x, y) doorway."""
+    flat, braces = [], []
+    ring = outline([grow(p, BEAM_OUT + 6) for p in SOLID])
+    back = offset(ring, -12)
+    for k in range(len(ring)):
+        j = (k + 1) % len(ring)
+        flat += [("timber", p, *BEAM) for p in tidy([[ring[k], ring[j], back[j], back[k]]])]
+
+    count = 0
+    for (ax, ay), (bx, by) in zip(EDGE, EDGE[1:] + EDGE[:1]):
+        long = hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / long, (by - ay) / long
+        n = max(1, round(long / 58))
+        for k in range(n if long > 24 else 0):
+            s = long * (k + .5) / n
+            x, y = ax + ux * s, ay + uy * s
+            d = _first_wall(x, y, -uy, ux, 300)
+            if d is None:
+                continue
+            wx, wy = x - uy * d, y + ux * d  # where this joist goes into the wall
+            out = (uy, -ux)
+            flat.append(("timber", _strip(wx, wy, *out, -2, d + 6, 4.5), *JOIST))  # its end pokes out past the planks
+            count += 1
+            if count % 2 or not 150 < d < 215 or any(hypot(wx - dx, wy - dy) < 140 for dx, dy in doors):
+                continue
+            reach = d - (BALCONY - BEAM_OUT)
+            flat.append(("timber", _strip(wx, wy, *out, -1, 10, 6), 138, 226))
+            flat.append(("corbel", _strip(wx, wy, *out, -1, 20, 10), 124, 138))
+            flat.append(("corbel", _strip(wx, wy, *out, -1, 12, 8), 110, 124))
+            frame = (round(wx, 3), round(wy, 3), round(out[0], 6), round(out[1], 6))
+            low, mid, top = (8, 146), (reach * .42, 190), (reach, 213)
+            for (s0, z0), (s1, z1) in ((low, mid), (mid, top)):
+                braces.append(("brace", frame, [(round(s0, 2), z0), (round(s0 + 13, 2), z0 - 3 if z0 > 150 else z0), (round(s1 + 7, 2), z1 - 5), (round(s1 - 3, 2), z1 + 5)], -4.5, 4.5))
+    return flat, braces
+
+
+def joists(poly, along_x, gap=60):
+    """Timbers across the underside of a convex room, wall to wall."""
+    out = []
+    lo, hi = (min(p[along_x] for p in poly), max(p[along_x] for p in poly))
+    n = max(1, round((hi - lo) / gap))
+    for k in range(n):
+        m = lo + (hi - lo) * (k + .5) / n
+        box = rect(-3000, m - 5, 3000, m + 5) if along_x else rect(m - 5, -3000, m + 5, 3000)
+        piece = poly
+        for a, b in zip(box, box[1:] + box[:1]):
+            piece = _cut(piece, a, b, True) if piece else piece
+        if piece:
+            out += [("timber", p, *JOIST) for p in tidy([piece])]
+    return out
+
+
+def indoor_frame(floors, atrium):
+    """Joists under the floor 2 rooms and gallery, with a heavy beam wherever they'd otherwise end in thin air."""
+    out = []
+    for poly, along_x in floors:
+        out += joists(poly, along_x)
+    for name, room in ROOMS.items():
+        for p in minus([offset(room, -WALL)], CORE_POLY):
+            out += joists(p, "Wing" in name)
+    x1, y1, x2, y2 = atrium
+    beams = [(x1 - 18, y1 - 18, x2 + 18, y1 - 2), (x1 - 18, y2 + 2, x2 + 18, y2 + 18), (x1 - 18, y1 - 2, x1 - 2, y2 + 2), (x2 + 2, y1 - 2, x2 + 18, y2 + 2)]
+    beams += [(744, 32, 762, 368), (-762, 32, -744, 368), (-224, 614, 224, 632), (-352, -506, -144, -488), (144, -506, 352, -488)]
+    return out + [("timber", rect(*b), 212, 240) for b in beams]

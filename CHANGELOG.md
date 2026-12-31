@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.11: Timber framing under the planks
+
+*31 December 2026, 4:28 PM*
+
+- **The balcony is held up now:** It's framed like a medieval jettied gallery. Joists stick out of the wall under the planks, a long beam runs beneath them around the whole castle, and curved braces carry it back to wall posts standing on stone corbels. The braces stay clear of the gates.
+- **Indoors too:** Joists run under the floor 2 gallery, wings, towers, and apse, with heavy beams around the open atrium and across the wide openings.
+- **Game map:** The underside and edge of floor 2 are planks now. They were stone before.
+- **BO3 map source:** 6,376 brushes, 0 problems. The timbers are walk-through, so they can't snag anyone. Not compiled yet.
+
 ## 0.10: Round arches and iron gates
 
 *31 December 2026, 4:11 PM*
