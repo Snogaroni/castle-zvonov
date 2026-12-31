@@ -1,4 +1,4 @@
-"""What Castle Zvonov (v0.7 Holy Roman Great Chapel Hall + Underground Crypt B1) looks like in 3D.
+"""What Castle Zvonov (v0.8, the curved castle and its balcony) looks like in 3D.
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
@@ -7,6 +7,7 @@ import random
 import sys
 from math import cos, hypot, pi, radians, sin
 
+import castle as C
 import layout as L
 
 (FLAT, SIDING, RIBBED, PLANKS, PLANKS_Y, GROUND, GRAVEL, ROOFING, GLASS,
@@ -58,6 +59,10 @@ class Shapes(list):
 
     def hull(self, outline, levels, colour, pattern=FLAT):
         self.append(["h", [list(p) for p in outline], [list(v) for v in levels], colour, pattern])
+        return self
+
+    def spire(self, outline, z, tip, colour, pattern=FLAT):
+        self.append(["k", [list(p) for p in outline], z, list(tip), colour, pattern])
         return self
 
     def rod(self, a, b, thick, colour, sag=0):
@@ -338,18 +343,8 @@ def scene():
         world.slab(2, w.z1, w.z2, w.poly, col, STONE)
         if w.name.startswith(("Outer ", "Inner ")):
             _merlons_along(world, w.poly, w.z2, h=28, col=ASHLAR)
-        elif w.kind == "keep_parapet":
-            x1, y1, x2, y2 = L.poly_bbox(w.poly)
-            if x2 - x1 > y2 - y1:
-                x = x1 + 24
-                while x + 48 <= x2 - 24:
-                    world.box(x, y1, w.z2, x + 48, y2, w.z2 + 28, ASHLAR, STONE)
-                    x += 96
-            else:
-                y = y1 + 24
-                while y + 48 <= y2 - 24:
-                    world.box(x1, y, w.z2, x2, y + 48, w.z2 + 28, ASHLAR, STONE)
-                    y += 96
+        elif w.kind == "keep_parapet" and len(w.poly) == 4:
+            _merlons_along(world, w.poly[-1:] + w.poly[:-1], w.z2, h=28, col=ASHLAR)
         if _is_axis_rect(w.poly):
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             solids.append([x1, y1, w.z1, x2, y2, w.z2])
@@ -357,14 +352,10 @@ def scene():
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             poly_walls.append([x1, y1, w.z1, x2, y2, w.z2, w.poly])
 
-    # Transparent clip across Floor 2 exterior gallery windows AND open Atrium balustrades
-    for x1, y1, x2, y2 in (
-        (L.KEEP_X1, L.KEEP_Y1, L.KEEP_X2, L.KEEP_IY1),
-        (L.KEEP_X1, L.KEEP_IY2, L.KEEP_X2, L.KEEP_Y2),
-        (L.KEEP_X1, L.KEEP_IY1, L.KEEP_IX1, L.KEEP_IY2),
-        (L.KEEP_IX2, L.KEEP_IY1, L.KEEP_X2, L.KEEP_IY2),
-    ):
-        solids.append([x1, y1, 300, x2, y2, 396])
+    # See-through walls: windows, the balcony railing, rooftop edges, and the open Atrium balustrades
+    for _, poly, z1, z2 in L.CLIPS:
+        x1, y1, x2, y2 = L.poly_bbox(poly)
+        poly_walls.append([x1, y1, z1, x2, y2, z2, poly])
     for x1, y1, x2, y2 in (
         (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, L.ATRIUM_X2 + 16, L.ATRIUM_Y1),
         (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16),
@@ -373,15 +364,25 @@ def scene():
     ):
         solids.append([x1, y1, 304, x2, y2, 432])
 
-    # ---- 3. 8 Outer Bastion Towers + 6 Central 3-Story Castle Turrets ----------------------
+    # ---- 3. 8 Outer Bastion Towers + the Castle's Tower Tops, Roofs & Trim ----------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
         _round_tower(world, tx, ty, -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
 
-    for ct in L.CASTLE_TURRETS:
-        _round_tower(world, ct.x, ct.y, ct.z1, ct.z2, r=ct.r, roof_h=ct.roof_h, col=ASHLAR, roof_col=DARK_SLATE)
+    for _, poly, z1, z2 in C.tower_tops():
+        world.slab(2, z1, z2, poly, STONE_DARK, STONE)
+        x1, y1, x2, y2 = L.poly_bbox(poly)
+        poly_walls.append([x1, y1, z1, x2, y2, z2, poly])
+    for name, poly, z, tip in C.roofs():
+        world.spire(poly, z, tip, LIMESTONE if "Prow" in name else DARK_SLATE, STONE if "Prow" in name else ROOFING)
+        if "Prow" not in name:
+            world.tube(tip[0], tip[1], tip[2] - 6, tip[2] + 30, 2.5, 1.5, GOLD, METAL, 6)
+            world.ball(tip[0], tip[1], tip[2] + 4, 5, 5, 5, GOLD, METAL)
+    trim = {"corbel": LIMESTONE, "arch": LIMESTONE, "beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
+    for kind, poly, z1, z2 in C.details():
+        world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
 
     # ---- 4. 14 Exterior + 14 Interior Wall-Hugging Medieval Buildings ----------------------
     for idx, ob in enumerate(L.OUTER_BUILDINGS):
@@ -427,8 +428,8 @@ def scene():
             _archway(world, d, z_top=432)
 
     # Castle Zvonov heraldic sign above South Main Portcullis (Door 1)
-    world.box(-120, -522, 236, 120, -510, 264, IRON, METAL)
-    boards.append(["castle", 0, -524, 304, 270, 200, 64])
+    world.box(-108, -518, 416, 108, -512, 488, IRON, METAL)
+    boards.append(["castle", 0, -519.5, 452, 270, 200, 64])
 
     # ---- 6. 4-Level Central Castle Belfry Pavilion Roof, Nave Colonnade, Altar & Crypt -----
     # Covered pitched slate roof over Floor 3 central Belfry Pavilion (-336..336, -240..368, Z=624)
@@ -479,6 +480,9 @@ def scene():
         elif b.kind == "pillar":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
             world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, ASHLAR, STONE)
+
+        elif b.kind == "post":
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)
 
         elif b.kind == "table":
             world.box(b.x1, b.y1, b.z1 + 32, b.x2, b.y2, b.z2, OAK, PLANKS)
@@ -556,11 +560,15 @@ def scene():
         # Belfry Crown (F3, Z=448) rooftop braziers & banners
         ("brazier", -352, -256, 448, 0), ("brazier", 352, -256, 448, 0),
         ("brazier", -352,  384, 448, 0), ("brazier", 352,  384, 448, 0),
-        ("banner", 0, -516, 440, 270), ("banner", 0, 644, 440, 90),
+        *(("banner", x, y, 424, yaw) for x, y, yaw in (
+            (980, 90, 0), (980, 310, 0), (-980, 90, 180), (-980, 310, 180), (-122, 900, 90), (122, 900, 90))),
+        # Wrap-around balcony braziers, just inside the railing
+        *(("brazier", x, y, 256, 0) for x, y in ((-84, -735), (84, -735), (-520, -700), (520, -700), (-1070, -175), (1070, -175),
+                                                (-1120, 30), (1120, 30), (-1120, 370), (1120, 370), (-452, 790), (452, 790))),
         # Bailey courtyards & 360° Wall Walk braziers
-        ("brazier", -160, -640, 64, 0), ("brazier", 160, -640, 64, 0),
-        ("brazier", 960, -256, 64, 0),  ("brazier", 960, 384, 64, 0),
-        ("brazier", -960, -256, 64, 0), ("brazier", -960, 384, 64, 0),
+        ("brazier", -150, -760, 64, 0), ("brazier", 150, -760, 64, 0),
+        ("brazier", 1020, 60, 64, 0),  ("brazier", 1020, 340, 64, 0),
+        ("brazier", -1020, 60, 64, 0), ("brazier", -1020, 340, 64, 0),
         ("brazier", -1152, -768, 32, 0), ("brazier", -1152, 864, 64, 0),
         ("brazier", 2144, 320, 208, 0), ("brazier", 0, 1920, 208, 0),
         ("brazier", -2144, 64, 208, 0), ("brazier", 0, -1792, 208, 0),
@@ -622,10 +630,10 @@ def scene():
     for z in L.ZONES:
         if z.key == "wall_zone":
             continue
-        for poly in L.ZONE_POLYS[z.key]:
+        for poly, z1, z2 in L.ZONE_VOLUMES[z.key]:
             x1, y1, x2, y2 = L.poly_bbox(poly)
-            zone_rects.append([round(x1), round(y1), round(x2), round(y2), z.key, z.z_min, z.z_max])
-            areas.append([z.name, round(x1), round(y1), round(x2), round(y2), z.z_min, z.z_max])
+            zone_rects.append([x1, y1, x2, y2, z.key, z1, z2, poly])
+            areas.append([z.name, x1, y1, x2, y2, z1, z2, poly])
     for st in L.STAIRS:
         zone_rects.append([st.x1, st.y1, st.x2, st.y2, st.zone, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
         areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
@@ -635,12 +643,13 @@ def scene():
     plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
     plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if 0 <= b.z1 < 240]
+    plan_polys += [[C.ROOMS[name], "#585d66"] for name in C.TOWERS]
 
     gravel = [
-        ["line", 180, [[0, -1600], [0, -512]]],
-        ["line", 180, [[0, 640], [0, 1744]]],
-        ["line", 160, [[-1960, 64], [-768, 64]]],
-        ["line", 160, [[768, 64], [1960, 64]]],
+        ["line", 180, [[0, -1600], [0, -500]]],
+        ["line", 180, [[0, 880], [0, 1744]]],
+        ["line", 160, [[-1960, 64], [-1060, 64], [-960, 200]]],
+        ["line", 160, [[960, 200], [1060, 64], [1960, 64]]],
     ]
     worn = [[0, -960, 220], [1120, 64, 220], [-1120, 64, 220], [0, 1120, 220]]
     puddles = [[-1280, -960, 110], [-1280, 1024, 110], [1152, -700, 90]]
@@ -675,8 +684,9 @@ def scene():
         "lush": lush,
         "inside": [list(r) for r in L.INDOORS],
         "grass": grass,
-        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240],
-        "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES],
+        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240]
+                   + [list(L.poly_bbox(p)) for p in C.SOLID],
+        "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES] + [["Wrap-around Balcony", 0, -620, 256]],
         "landBox": [-2900, -2600, 5800, 5300],
         "shadowBox": [-2688, 2688, -2368, 2496, -180, 1020],
         "planBox": [-2688, -2368, 2688, 2496],

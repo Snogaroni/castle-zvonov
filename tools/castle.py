@@ -1,0 +1,422 @@
+"""The shape of the central castle: every curve, corner, tower and bay, plus the balcony that wraps around it.
+
+Change a shape in ROOMS or PROWS and the walls, floors, towers, windows and balcony all follow it.
+tools/layout.py turns this into walls and floors. Everything is made of convex pieces, because a BO3 brush can't have a dent.
+"""
+from math import cos, hypot, pi, sin
+
+CORE = (-768, -512, 768, 640)  # the original rectangle, still the heart of the castle
+WALL = 32                      # castle wall thickness
+BALCONY = 176                  # wall face to the outside of the balcony railing
+RAIL = 16
+EPS = 1e-6
+
+
+# --- Convex shape tools -------------------------------------------------------------------
+
+def rect(x1, y1, x2, y2):
+    return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+
+
+def ngon(cx, cy, r, sides):
+    """A round-ish tower with flat faces to the north, south, east and west."""
+    return [(cx + r * cos(2 * pi * (k + .5) / sides), cy + r * sin(2 * pi * (k + .5) / sides)) for k in range(sides)]
+
+
+def area(poly):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1])) / 2
+
+
+def inside(x, y, poly, margin=0.0):
+    """Inside a counter-clockwise convex shape, at least margin from its edges."""
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        if ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / hypot(bx - ax, by - ay) < margin:
+            return False
+    return True
+
+
+def _cut(poly, a, b, keep_left):
+    """The part of poly on one side of the line a -> b."""
+    s = 1 if keep_left else -1
+    size = hypot(b[0] - a[0], b[1] - a[1])
+    away = [s * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / size for p in poly]
+    out = []
+    for k, p in enumerate(poly):
+        q, dp, dq = poly[(k + 1) % len(poly)], away[k], away[(k + 1) % len(poly)]
+        if dp >= -EPS:
+            out.append(p)
+        if (dp > EPS and dq < -EPS) or (dp < -EPS and dq > EPS):
+            t = dp / (dp - dq)
+            out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+    return out if len(out) >= 3 and area(out) > 1 else []
+
+
+def minus(polys, *holes):
+    """Convex shapes with convex holes cut out of them, as convex pieces that never overlap."""
+    for hole in holes:
+        out = []
+        for poly in polys:
+            left, pieces = poly, []
+            for a, b in zip(hole, hole[1:] + hole[:1]):
+                piece = _cut(left, a, b, False)
+                if piece:
+                    pieces.append(piece)
+                left = _cut(left, a, b, True)
+                if not left:
+                    break
+            out += pieces if left else [poly]
+        polys = out
+    return polys
+
+
+def tidy(polys):
+    """Rounded for the map file, without repeated corners or slivers too thin to be a brush."""
+    out = []
+    for poly in polys:
+        ring = []
+        for p in poly:
+            p = (round(p[0], 2), round(p[1], 2))
+            if not ring or hypot(p[0] - ring[-1][0], p[1] - ring[-1][1]) > .5:
+                ring.append(p)
+        if len(ring) > 1 and hypot(ring[0][0] - ring[-1][0], ring[0][1] - ring[-1][1]) <= .5:
+            ring.pop()
+        if len(ring) < 3:
+            continue
+        around = sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(ring, ring[1:] + ring[:1]))
+        if 2 * area(ring) / around > .75:
+            out.append(ring)
+    return out
+
+
+def join(polys):
+    """Neighbours that share a whole edge become one piece wherever the result still has no dents."""
+    polys = [list(p) for p in polys]
+    same = lambda a, b: hypot(a[0] - b[0], a[1] - b[1]) < .05
+    def joined(p, q):
+        for i, a in enumerate(p):
+            b = p[(i + 1) % len(p)]
+            for j, c in enumerate(q):
+                if same(a, q[(j + 1) % len(q)]) and same(b, c):
+                    ring = p[i + 1:] + p[:i + 1]          # starts at b, ends at a
+                    ring += [q[(j + 2 + n) % len(q)] for n in range(len(q) - 2)]  # then q's other corners
+                    keep = []
+                    for k, v in enumerate(ring):
+                        u, w = ring[k - 1], ring[(k + 1) % len(ring)]
+                        l1, l2 = hypot(v[0] - u[0], v[1] - u[1]), hypot(w[0] - v[0], w[1] - v[1])
+                        if min(l1, l2) < 1e-3:
+                            return None
+                        turn = ((v[0] - u[0]) * (w[1] - v[1]) - (v[1] - u[1]) * (w[0] - v[0])) / (l1 * l2)
+                        if turn < -1e-4:
+                            return None
+                        if turn > 1e-4:
+                            keep.append(v)
+                    return keep
+        return None
+    again = True
+    while again:
+        again = False
+        for i in range(len(polys)):
+            for j in range(i + 1, len(polys)):
+                new = joined(polys[i], polys[j])
+                if new:
+                    polys[i] = new
+                    del polys[j]
+                    again = True
+                    break
+            if again:
+                break
+    return polys
+
+
+def grow(poly, d):
+    """A convex shape pushed out by d. Sharp points get a blunt end instead of running off for miles."""
+    far = out = offset(poly, d)
+    for p, q in zip(poly, far):
+        reach = hypot(q[0] - p[0], q[1] - p[1])
+        if reach > d * 1.45:
+            ux, uy = (q[0] - p[0]) / reach, (q[1] - p[1]) / reach
+            c = (p[0] + ux * d * 1.12, p[1] + uy * d * 1.12)
+            out = _cut(out, c, (c[0] - uy, c[1] + ux), True)
+    return out
+
+
+def offset(ring, d):
+    """Any counter-clockwise outline with its edges pushed out by d (in, if d is negative), corner for corner."""
+    out = []
+    n = len(ring)
+    for k in range(n):
+        (ax, ay), (bx, by), (cx, cy) = ring[k - 1], ring[k], ring[(k + 1) % n]
+        l1, l2 = hypot(bx - ax, by - ay), hypot(cx - bx, cy - by)
+        n1, n2 = ((by - ay) / l1, (ax - bx) / l1), ((cy - by) / l2, (bx - cx) / l2)
+        f = d / (1 + n1[0] * n2[0] + n1[1] * n2[1])
+        out.append((bx + (n1[0] + n2[0]) * f, by + (n1[1] + n2[1]) * f))
+    return out
+
+
+def outline(polys):
+    """The one line around the outside of overlapping convex shapes, counter-clockwise."""
+    parts = []
+    for i, poly in enumerate(polys):
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            stops = [0, 1]
+            for j, other in enumerate(polys):
+                if j != i:
+                    for c, e in zip(other, other[1:] + other[:1]):
+                        ex, ey = e[0] - c[0], e[1] - c[1]
+                        det = dx * ey - dy * ex
+                        if abs(det) > EPS:
+                            t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / det
+                            u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / det
+                            if 0 < t < 1 and -EPS <= u <= 1 + EPS:
+                                stops.append(t)
+            stops.sort()
+            for t0, t1 in zip(stops, stops[1:]):
+                m = (t0 + t1) / 2
+                if t1 - t0 > 1e-7 and not any(j != i and inside(a[0] + dx * m, a[1] + dy * m, o, 1e-4) for j, o in enumerate(polys)):
+                    parts.append(((a[0] + dx * t0, a[1] + dy * t0), (a[0] + dx * t1, a[1] + dy * t1)))
+    ring = [parts.pop(0)]
+    while parts:
+        end = ring[-1][1]
+        k = min(range(len(parts)), key=lambda n: hypot(parts[n][0][0] - end[0], parts[n][0][1] - end[1]))
+        if hypot(parts[k][0][0] - end[0], parts[k][0][1] - end[1]) > .01:
+            raise ValueError(f"The castle outline has a hole or a gap near {end}")
+        ring.append(parts.pop(k))
+    points = [a for a, _ in ring]
+    out = []
+    for k, b in enumerate(points):  # drop corners that don't turn
+        a, c = points[k - 1], points[(k + 1) % len(points)]
+        if abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > .5:
+            out.append(b)
+    return out
+
+
+# --- The castle's parts, all in outside-face measurements ------------------------------------
+
+def _mirror(poly):
+    return [(-x, y) for x, y in reversed(poly)]
+
+
+_WING = [(700, 0), (864, 0), (936, 20), (976, 72), (976, 328), (936, 380), (864, 400), (700, 400)]
+_PROW = [(740, -256), (872, -176), (740, -96)]
+
+# Walk-in rooms that bulge out of the core on every floor
+ROOMS = {
+    "SW Round Tower":     ngon(-768, -512, 160, 12),
+    "SE Round Tower":     ngon(768, -512, 160, 12),
+    "NW Octagon Tower":   ngon(-768, 640, 168, 8),
+    "NE Octagon Tower":   ngon(768, 640, 168, 8),
+    "Gatehouse Tower W":  ngon(-248, -560, 136, 12),
+    "Gatehouse Tower E":  ngon(248, -560, 136, 12),
+    "Chapel Apse":        [(-256, 560), (256, 560), (256, 768), (216, 848), (144, 896), (-144, 896), (-216, 848), (-256, 768)],
+    "East Wing":          _WING,
+    "West Wing":          _mirror(_WING),
+}
+# Solid pointed bastions, like the beaked towers on real medieval castles
+PROWS = {"East Prow": _PROW, "West Prow": _mirror(_PROW)}
+
+# Tower: (top of its walls, roof height). These rise above the rooftop, with open arches at roof level
+TOWERS = {
+    "SW Round Tower": (656, 236), "SE Round Tower": (656, 236),
+    "NW Octagon Tower": (704, 264), "NE Octagon Tower": (704, 264),
+    "Gatehouse Tower W": (608, 188), "Gatehouse Tower E": (608, 188),
+}
+# Archways from floor 2 onto the balcony: a point on the wall and how wide
+BALCONY_DOORS = [(0, -512, 192), (976, 200, 192), (-976, 200, 192), (0, 896, 192), (878, 750, 96), (-878, 750, 96)]
+# Little spires on the corners of the wings and the apse
+PINNACLES = [(976, 72), (976, 328), (-976, 72), (-976, 328), (144, 896), (-144, 896)]
+# Floor 2 walls that need to stay plain, for a wall gun
+NO_WINDOW = [(-496, -512)]
+
+CORE_POLY = rect(*CORE)
+INHABITED = [CORE_POLY, *ROOMS.values()]
+SOLID = [*INHABITED, *PROWS.values()]
+GROWN = [grow(p, BALCONY) for p in SOLID]
+
+OUTER = outline(INHABITED)          # outside face of the castle wall
+INNER = offset(OUTER, -WALL)
+FACE = outline(SOLID)               # the same, with the prows
+EDGE = outline(GROWN)               # outside of the balcony
+EDGE_IN = offset(EDGE, -RAIL)
+BALCONY_PATH = [(round(x), round(y)) for x, y in outline([grow(p, (BALCONY - RAIL) / 2) for p in SOLID])]
+
+
+def room_floors():
+    """Floor pieces for the parts that stick out of the core."""
+    out, done = [], [CORE_POLY]
+    for name, poly in ROOMS.items():
+        out += [(name, p) for p in tidy(minus([poly], *done))]
+        done.append(poly)
+    return out
+
+
+def balcony_floors():
+    """One set of pieces following the wall, so the planks run the way you walk."""
+    out = []
+    for k, grown in enumerate(GROWN):
+        out += minus([grown], *SOLID, *GROWN[:k])
+    return tidy(join(out))
+
+
+def prow_solids():
+    return [(name, p) for name, poly in PROWS.items() for p in tidy(minus([poly], *INHABITED))]
+
+
+def outside_castle(poly):
+    """Whatever is left of a courtyard shape once the castle stands on it."""
+    return tidy(join(minus([poly], *INHABITED)))
+
+
+def split_at_balcony(poly):
+    """A shape as (pieces in the open, pieces under the balcony), both outside the castle."""
+    around = minus([poly], *SOLID)
+    clear = minus(around, *GROWN)
+    under, left = [], around
+    for grown in GROWN:
+        for p in left:
+            q = p
+            for a, b in zip(grown, grown[1:] + grown[:1]):
+                q = _cut(q, a, b, True) if q else q
+            if q:
+                under.append(q)
+        left = minus(left, grown)
+    return tidy(join(clear)), tidy(join(under))
+
+
+class Side:
+    """One straight piece of the castle wall."""
+    def __init__(self, k):
+        n = len(OUTER)
+        self.a, self.b = OUTER[k], OUTER[(k + 1) % n]
+        self.ia, self.ib = INNER[k], INNER[(k + 1) % n]
+        self.long = hypot(self.b[0] - self.a[0], self.b[1] - self.a[1])
+        self.u = ((self.b[0] - self.a[0]) / self.long, (self.b[1] - self.a[1]) / self.long)
+        self.out = (self.u[1], -self.u[0])
+        mx, my = self.at(self.long / 2)
+        self.tower = next((n for n in TOWERS if inside(mx, my, ROOMS[n], -.5)), None)
+
+    def at(self, s, back=0):
+        return self.a[0] + self.u[0] * s - self.out[0] * back, self.a[1] + self.u[1] * s - self.out[1] * back
+
+    def where(self, x, y):
+        """(distance along, distance off) of a point from this wall."""
+        dx, dy = x - self.a[0], y - self.a[1]
+        return dx * self.u[0] + dy * self.u[1], abs(dx * self.out[0] + dy * self.out[1])
+
+    def piece(self, s0, s1):
+        lo = (self.a, self.ia) if s0 <= 0 else (self.at(s0), self.at(s0, WALL))
+        hi = (self.b, self.ib) if s1 >= self.long else (self.at(s1), self.at(s1, WALL))
+        return tidy([[lo[0], hi[0], hi[1], lo[1]]])
+
+    def around(self, gaps):
+        """The wall with gaps left out of it."""
+        out, cur = [], 0
+        for s0, s1 in sorted(gaps):
+            if s0 > cur + .5:
+                out += self.piece(cur, s0)
+            cur = s1
+        return out + (self.piece(cur, self.long) if self.long > cur + .5 else [])
+
+
+SIDES = [Side(k) for k in range(len(OUTER))]
+
+
+def gap_for(side, x, y, wide):
+    """Where a doorway centred on (x, y) cuts this wall, if it does."""
+    s, off = side.where(x, y)
+    return (s - wide / 2, s + wide / 2) if off < 6 and wide / 2 - 1 <= s <= side.long - wide / 2 + 1 else None
+
+
+def windows(side, taken=()):
+    if side.long < 58:
+        return []
+    n = max(1, round(side.long / 170))
+    wide = min(72, side.long * .46)
+    out = []
+    for k in range(n):
+        s = side.long * (k + .5) / n
+        x, y = side.at(s)
+        if any(s - wide / 2 - 20 < b and s + wide / 2 + 20 > a for a, b in taken):
+            continue
+        if any(inside(x, y, p, -40) for p in PROWS.values()) or any(hypot(x - a, y - b) < 90 for a, b in NO_WINDOW):
+            continue
+        out.append((s - wide / 2, s + wide / 2))
+    return out
+
+
+def corbels():
+    """Stepped stone brackets holding the balcony up: (outline, bottom, top), clear of every ground-floor door."""
+    out = []
+    doors = [(0, -512), (976, 200), (-976, 200), (0, 896), (-384, 640)]
+    for a, b in zip(FACE, FACE[1:] + FACE[:1]):
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        ux, uy = (b[0] - a[0]) / long, (b[1] - a[1]) / long
+        n = max(1, round(long / 170))
+        for k in range(n if long > 50 else 0):
+            s = long * (k + .5) / n
+            x, y = a[0] + ux * s, a[1] + uy * s
+            if any(hypot(x - dx, y - dy) < 160 for dx, dy in doors):
+                continue
+            if any(inside(x + uy * r, y - ux * r, p, -10) for r in range(20, 200, 20) for p in SOLID):
+                continue  # tucked in a corner too tight for one
+            for reach, z1, z2 in ((44, 160, 188), (84, 188, 214), (124, 214, 240)):
+                corners = [(x + ux * t + uy * r, y + uy * t - ux * r) for t, r in ((-9, reach), (9, reach), (9, 0), (-9, 0))]
+                if not any(inside(px, py, p, 2) for px, py in corners[:2] for p in SOLID):
+                    out.append(([(round(px, 1), round(py, 1)) for px, py in corners], z1, z2))
+    return out
+
+
+def tower_posts():
+    """Posts holding up the inner half of each southern tower roof, at rooftop level: (name, x, y)."""
+    out = []
+    x1, y1, x2, y2 = CORE
+    for name in ("SW Round Tower", "SE Round Tower", "Gatehouse Tower W", "Gatehouse Tower E"):
+        inner = offset(ROOMS[name], -20)
+        spots = [(round(x), round(y)) for x, y in inner if x1 + 48 < x < x2 - 48 and y > y1 + 48]
+        spots.sort()
+        out += [(name, x, y) for x, y in (spots if len(spots) < 3 else (spots[0], spots[-1]))]
+    return out
+
+
+def details():
+    """Everything only for show, that you can walk through: (kind, outline, bottom, top)."""
+    out = [("corbel", *c) for c in corbels()]
+    for side in SIDES:
+        arches = [g for g in (gap_for(side, *d) for d in BALCONY_DOORS) if g]
+        views = [(g, 396, 26) for g in windows(side, arches)] + [(g, 404, 34) for g in arches]
+        if side.tower:
+            views += [(g, 580, 22) for g in windows(side)]
+        for (s0, s1), top, drop in views:  # stepped corners turn a square hole into a round arch
+            w = s1 - s0
+            for part, d in ((.12, drop), (.26, drop * .45)):
+                for a, b in ((s0, s0 + w * part), (s1 - w * part, s1)):
+                    corner = [side.at(a), side.at(b), side.at(b, WALL), side.at(a, WALL)]
+                    out += [("arch", p, round(top - d), top) for p in tidy([corner])]
+    for name, (top, _) in TOWERS.items():  # beams under the inner half of each tower roof
+        ring, back = ROOMS[name], offset(ROOMS[name], -20)
+        for k in range(len(ring)):
+            j = (k + 1) % len(ring)
+            mx, my = (ring[k][0] + ring[j][0]) / 2, (ring[k][1] + ring[j][1]) / 2
+            if inside(mx, my, CORE_POLY, WALL):
+                out += [("beam", p, top - 36, top) for p in tidy([[ring[k], ring[j], back[j], back[k]]])]
+    out += [("post", tidy([ngon(x, y, 13, 4)])[0], 256, 322) for x, y in offset(EDGE, -RAIL / 2)]
+    out += [("pinnacle", tidy([ngon(x, y, 20, 8)])[0], 404, 560) for x, y in PINNACLES]
+    return out
+
+
+def roofs():
+    """Pointed roofs, one brush each: (name, outline, bottom, tip)."""
+    out = []
+    for name, (top, high) in TOWERS.items():
+        x, y = (sum(p[k] for p in ROOMS[name]) / len(ROOMS[name]) for k in (0, 1))
+        out.append((name, tidy([grow(ROOMS[name], 20)])[0], top + 16, (round(x), round(y), top + 16 + high)))
+    out += [("Pinnacle", tidy([ngon(x, y, 27, 8)])[0], 560, (x, y, 640)) for x, y in PINNACLES]
+    for name, p in prow_solids():
+        x = max((v[0] for v in p), key=abs)
+        out.append((name, p, 448, (round(x * .9), -176, 540)))
+    return out
+
+
+def tower_tops():
+    """The ledge on top of each tower's walls, which is also the ceiling under its roof."""
+    return [(name, tidy([grow(ROOMS[name], 10)])[0], top, top + 16) for name, (top, _) in TOWERS.items()]

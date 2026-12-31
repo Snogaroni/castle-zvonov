@@ -6,6 +6,17 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.8: A castle with curves, and a balcony all the way around it
+
+*31 December 2026, 2:45 PM*
+
+- **Wrap-around balcony:** Floor 2 now has an outside balcony that follows the whole castle, in and out around every tower. It's 160 wide the whole way (new loop `L11`, 8,709 units) and you reach it through 6 archways. You can shoot over the railing but can't jump off, so nobody skips a door.
+- **New castle shape:** The plain rectangle is gone. There's a south gatehouse with two round towers, two round and two eight-sided corner towers, a curved chapel apse at the north end, many-sided east and west wings, and two pointed stone prows. Every room is walk-in on floors 1, 2, and 3.
+- **Tower tops:** All 6 towers rise above the roof with open arches to look out of. Arched windows, stone brackets under the balcony, and small spires on the corners.
+- **Moved to fit:** Doors 2, 3, and 4 are now at the ends of the wings and the apse. Juggernog is in the floor 2 East Wing. The east and west Mystery Boxes and four wall guns moved a little.
+- **Browser castle:** Works on phones now (drag to walk and look), has a spin-around view from above (`V`), and `B` jumps to the balcony. Zombies can chase you on every floor, where before they only knew the top one.
+- **BO3 map source:** 3,176 brushes, 0 problems. Not compiled in the Mod Tools yet.
+
 ## 0.7: Holy Roman Great Chapel Hall, open atrium balcony & underground Crypt basement
 
 *31 December 2026, 12:50 PM*

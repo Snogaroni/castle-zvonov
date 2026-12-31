@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Castle Zvonov: walk around the castle</title>
+<meta name="claude:search" content="Walkable 3D preview of Castle Zvonov, an original medieval castle zombies map. Walk the halls, towers, wrap-around balcony, courtyards and crypt, open doors, let zombies out, or spin the whole castle from above. Works with touch or keyboard and mouse.">
 <!-- docs/castle-3d.html is made from tools/walk.html by tools/layout.py. Edit those, not the copy in docs. -->
 <style>
   :root { color-scheme: dark; }
@@ -35,6 +36,33 @@
   button:hover:enabled { background: #f0cf6b; }
   button:disabled { opacity: .7; cursor: progress; }
   button:focus-visible { outline: 3px solid #74c0fc; outline-offset: 3px; }
+  canvas#view { touch-action: none; }
+  #over { background: #3a332a; color: #ffe8b0; margin-left: 8px; }
+  #over:hover:enabled { background: #4b4236; }
+  .areas > div { cursor: pointer; padding: 3px 0; }
+  #pad { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; pointer-events: none; }
+  #pad button { pointer-events: auto; margin: 0; min-height: 44px; padding: 8px 13px; font-size: 15px; background: #1c1814d9; color: #ffe8b0; border: 1px solid #ffffff33; }
+  #pad #tDoor { background: #e2b84a; color: #241904; }
+  #tWalk, .orbit #tOver, .orbit #tAll, .orbit #tZed, .orbit #tJump, .orbit .hud { display: none; }
+  .orbit #tWalk { display: block; }
+  #touchHelp { display: none; }
+  @media (pointer: coarse) {
+    #menu dl, #keys { display: none; }
+    #touchHelp { display: block; }
+    #menu { place-items: start center; }
+    #hint { bottom: 150px; }
+    .areas > div { min-height: 40px; display: flex; align-items: center; }
+    .areas kbd { display: none; }
+  }
+  @media (max-width: 640px) {
+    #plan { width: 118px; height: auto; top: 10px; right: 10px; }
+    #where { top: 10px; left: 10px; padding: 5px 10px; max-width: calc(100% - 148px); }
+    #where b { font-size: 16px; }
+    #where span { font-size: 12px; }
+    #train { top: 130px; left: 10px; font-size: 13px; max-width: calc(100% - 148px); }
+    #hint { font-size: 16px; padding: 0 16px; }
+    h1 { font-size: 27px; }
+  }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -47,11 +75,21 @@
 <div class="hud" id="cross"></div>
 <div class="hud" id="hint" role="status"></div>
 <div class="hud" id="keys"></div>
+<div id="pad" hidden>
+  <button id="tMenu" type="button">Menu</button>
+  <button id="tWalk" type="button">Walk</button>
+  <button id="tOver" type="button">Above</button>
+  <button id="tAll" type="button">Open all</button>
+  <button id="tZed" type="button">Zombies</button>
+  <button id="tDoor" type="button" hidden>Door</button>
+  <button id="tJump" type="button">Jump</button>
+</div>
 <div id="menu">
   <div>
     <h1>Castle Zvonov</h1>
     <p>Original Bohemia, autumn 1388 &mdash; full game size (1 unit = 1 inch). Walk-through layout mock-up to test proportions, loops, sightlines, and doors before building in Black Ops III.</p>
     <h2>Controls</h2>
+    <p id="touchHelp">Drag on the left half of the screen to walk, and on the right half to look around. Push all the way up to sprint. In the view from above, drag to spin and pinch to zoom. Tap an area below to go there.</p>
     <dl>
       <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move. Look around with the mouse (or drag if pointer lock is off)</dd>
       <dt><kbd>Shift</kbd> <kbd>Space</kbd></dt><dd>Sprint and jump</dd>
@@ -64,6 +102,7 @@
     <div class="areas" id="areaList"></div>
     <p style="margin-top:10px; font-size:14px;">Spot something to move, widen, or tighten? Note the <strong>X and Y</strong> in the top-left corner.</p>
     <button id="go" type="button" disabled>Building the castle...</button>
+    <button id="over" type="button" hidden>See it from above</button>
   </div>
 </div>
 <script>
@@ -79,13 +118,15 @@ if (!D) {
 D.jumps.forEach(([name], i) => {
   const key = i < 9 ? String(i + 1) : '0';
   const row = document.createElement('div');
-  row.innerHTML = `<kbd>${key}</kbd> ${name}`;
+  row.innerHTML = `<kbd>${i > 9 ? 'B' : key}</kbd> ${name}`;
+  row.onclick = () => { if (!built) return; jumpTo(i); play(); };
   $('areaList').appendChild(row);
 });
 
 // ---- Walking around -----------------------------------------------------------------------
 const HALF = 16, TALL = 72, EYE = 60, STEP_UP = 18, WALK = 190, SPRINT = 285, GRAVITY = 800, JUMP = Math.sqrt(2 * GRAVITY * 39), BIN = 128;
-const keys = new Set(), p = {}, opened = new Set();
+const keys = new Set(), p = {}, opened = new Set(), stick = { x: 0, y: 0 };
+const orbit = { on: false, yaw: 1.05, pitch: -0.42, far: 3000 }, TOUCH = matchMedia('(pointer: coarse)').matches;
 let bins = new Map(), floorBins = new Map(), polyFloorBins = new Map(), polyWallBins = new Map();
 
 function addToBins(map, list) {
@@ -196,10 +237,10 @@ function slide(dx, dy) {
 }
 
 function step(dt) {
-  const ahead = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')), right = keys.has('KeyD') - keys.has('KeyA');
+  const ahead = (keys.has('KeyW') || keys.has('ArrowUp')) - (keys.has('KeyS') || keys.has('ArrowDown')) + stick.y, right = keys.has('KeyD') - keys.has('KeyA') + stick.x;
   p.yaw += (keys.has('ArrowLeft') - keys.has('ArrowRight')) * 2.4 * dt;
-  const fast = ahead > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-  const speed = (fast ? SPRINT : WALK) / (Math.hypot(ahead, right) || 1), c = Math.cos(p.yaw), s = Math.sin(p.yaw), grip = 1 - Math.exp(-dt * (p.grounded ? 14 : 3));
+  const fast = ahead > 0 && (keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.y > 0.95);
+  const speed = (fast ? SPRINT : WALK) / Math.max(1, Math.hypot(ahead, right)), c = Math.cos(p.yaw), s = Math.sin(p.yaw), grip = 1 - Math.exp(-dt * (p.grounded ? 14 : 3));
   p.vx += ((c * ahead + s * right) * speed - p.vx) * grip;
   p.vy += ((s * ahead - c * right) * speed - p.vy) * grip;
   if (keys.has('Space') && p.grounded) { p.vz = JUMP; p.grounded = false; }
@@ -228,38 +269,52 @@ function openDoors(list) {
 }
 
 // ---- Zombies ------------------------------------------------------------------------------
-// Elevation-aware distance field over 16-unit squares (supports Z=-128 Underground Crypt up to Z=448 Belfry Crown).
+// Distance field over 16-unit squares, with up to 5 floors stacked in each square, so zombies can follow you from the
+// Crypt to the rooftop, and across the yards underneath the balcony. A node is layer * NN + square.
 const CELL = 16, [X0, Y0] = D.size, NX = D.size[2] / CELL, NY = D.size[3] / CELL, MOST = 24, RING = 15;
-const floors = new Int16Array(NX * NY), dist = new Int32Array(NX * NY), zombies = [];
+const NN = NX * NY, DEEP = 5, floors = new Int16Array(NN * DEEP), dist = new Int32Array(NN * DEEP), zombies = [];
 const rings = Array.from({ length: RING }, () => new Int32Array(1 << 15)), used = new Int32Array(RING);
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [i + j * NX, i, j * NX, i && j ? 14 : 10]);
 let loose = false, looseFor = 0, nextSpawn = 0, nextPath = 0, hurt = 0, hitWait = 0, safeFor = 0, bestSafe = 0, zone = 'start_zone';
 
 function mapPaths() {
+  floors.fill(NO_FLOOR);
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL;
-    const floor = floorAt(x, y);
-    if (floor < -5000) { floors[j * NX + i] = NO_FLOOR; continue; }
-    floors[j * NX + i] = inTheWay(x, y, floor + STEP_UP + 0.5, TALL - STEP_UP - 1, 14) < -5000 ? floor : NO_FLOOR;
+    const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL, tops = [];
+    if (!inOval(x, y, 0)) continue;
+    const add = z => { if (!tops.includes(z)) tops.push(z); };
+    eachIn(floorBins, x, y, 0.25, s => add(s[5]));
+    eachIn(polyFloorBins, x, y, 0.25, s => { if (pointInPoly(x, y, s[6], -0.2)) add(s[5]); });
+    let k = 0;
+    for (const z of tops.sort((a, b) => b - a)) {
+      if (k < DEEP && inTheWay(x, y, z + STEP_UP + 0.5, TALL - STEP_UP - 1, 14) < -5000) floors[k++ * NN + j * NX + i] = z;
+    }
   }
 }
-const cellAt = (x, y) => {
+// The node at (x, y) whose floor is closest to height z
+const cellAt = (x, y, z) => {
   const i = Math.floor((x - X0) / CELL), j = Math.floor((y - Y0) / CELL);
   if (i < 0 || j < 0 || i >= NX || j >= NY) return -1;
-  return j * NX + i;
+  let best = -1, off = 90;
+  for (let a = j * NX + i; a < floors.length; a += NN) if (floors[a] > -5000 && Math.abs(floors[a] - z) < off) { off = Math.abs(floors[a] - z); best = a; }
+  return best;
 };
 const canGo = (a, b) => a >= 0 && b >= 0 && floors[a] > -5000 && floors[b] > -5000 && Math.abs(floors[a] - floors[b]) <= STEP_UP;
-const canTurn = (a, [to, i, j, cost]) => canGo(a, a + to) && (cost === 10 || (canGo(a, a + i) && canGo(a, a + j)));
+// The node one square over that you could step onto, or -1
+function hop(a, by) {
+  const c = a % NN + by;
+  if (c < 0 || c >= NN) return -1;
+  for (let b = c; b < floors.length; b += NN) if (canGo(a, b)) return b;
+  return -1;
+}
+const turnTo = (a, [to, i, j, cost]) => cost === 10 || (hop(a, i) >= 0 && hop(a, j) >= 0) ? hop(a, to) : -1;
 
 function measure() {
   dist.fill(-1);
   used.fill(0);
-  let from = cellAt(p.x, p.y);
+  let from = cellAt(p.x, p.y, p.z);
+  if (from < 0) for (const [x, y] of [[16, 0], [-16, 0], [0, 16], [0, -16], [16, 16], [-16, 16], [16, -16], [-16, -16]]) if (from < 0) from = cellAt(p.x + x, p.y + y, p.z);
   if (from < 0) return;
-  if (!(floors[from] > -5000)) {
-    const near = AROUND.find(n => from + n[0] >= 0 && from + n[0] < NX * NY && floors[from + n[0]] > -5000);
-    if (near) from += near[0]; else return;
-  }
   dist[from] = 0; rings[0][0] = from; used[0] = 1;
   for (let d = 0, empty = 0; empty < RING; d++) {
     const r = d % RING;
@@ -269,8 +324,8 @@ function measure() {
       const a = rings[r][k];
       if (dist[a] !== d) continue;
       for (const n of AROUND) {
-        const b = a + n[0], cost = d + n[3];
-        if (b >= 0 && b < NX * NY && (dist[b] < 0 || cost < dist[b]) && canTurn(a, n)) {
+        const b = turnTo(a, n), cost = d + n[3];
+        if (b >= 0 && (dist[b] < 0 || cost < dist[b])) {
           dist[b] = cost;
           const q = cost % RING;
           if (used[q] < 32768) rings[q][used[q]++] = b;
@@ -283,7 +338,7 @@ function measure() {
 function downhill(a) {
   let best = a;
   if (a < 0) return a;
-  for (const n of AROUND) { const b = a + n[0]; if (b >= 0 && b < NX * NY && dist[b] >= 0 && (dist[best] < 0 || dist[b] < dist[best]) && canTurn(a, n)) best = b; }
+  for (const n of AROUND) { const b = turnTo(a, n); if (b >= 0 && dist[b] >= 0 && (dist[best] < 0 || dist[b] < dist[best])) best = b; }
   return best;
 }
 
@@ -303,7 +358,7 @@ function moveZombies(dt) {
   if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
     zone = 'wall_zone';
   } else {
-    const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3] && (r.length < 7 || (p.z >= r[5] && p.z < r[6])));
+    const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3] && (r.length < 7 || (p.z >= r[5] && p.z < r[6])) && pointInPoly(p.x, p.y, r[7]));
     if (here) zone = here[4];
   }
   hurt = Math.max(0, hurt - dt * 1.6);
@@ -315,12 +370,12 @@ function moveZombies(dt) {
   const base = 115 + 90 * Math.min(1, looseFor / 50);
   for (const z of zombies) {
     z.age += dt;
-    const near = Math.hypot(p.x - z.x, p.y - z.y);
+    const near = Math.hypot(p.x - z.x, p.y - z.y), level = Math.abs(z.z - p.z) < 44;
     if (z.age < 1.5 && z.z < z.baseZ - 1) { z.z = Math.min(z.baseZ, (z.baseZ - 76) + 76 * z.age / 1.4); continue; }
-    const at = cellAt(z.x, z.y);
+    const at = cellAt(z.x, z.y, z.z);
     let tx = p.x, ty = p.y;
-    if (near > 64 && at >= 0) {
-      const c = downhill(downhill(at));
+    if ((near > 64 || !level) && at >= 0) {
+      const c = downhill(downhill(at)) % NN;
       if (dist[at] < 0 || dist[at] > 2300) z.lost = (z.lost || 0) + dt; else z.lost = 0;
       tx = X0 + (c % NX + 0.5) * CELL; ty = Y0 + (Math.floor(c / NX) + 0.5) * CELL;
     }
@@ -331,19 +386,19 @@ function moveZombies(dt) {
       const ox = z.x - o.x, oy = z.y - o.y, d = Math.hypot(ox, oy);
       if (o !== z && d < 32 && d > 0.1) { dx += ox / d * 0.6; dy += oy / d * 0.6; }
     }
-    z.going = near > 34;
+    z.going = near > 34 || !level;
     if (z.going) {
       const v = base * z.pace * dt, x = z.x + dx * v, y = z.y + dy * v;
-      if (canGo(at, cellAt(x, z.y))) z.x = x;
-      if (canGo(cellAt(z.x, z.y), cellAt(z.x, y))) z.y = y;
+      if (canGo(at, cellAt(x, z.y, z.z))) z.x = x;
+      if (canGo(cellAt(z.x, z.y, z.z), cellAt(z.x, y, z.z))) z.y = y;
       z.swing += v * 0.075;
     }
-    const cNow = cellAt(z.x, z.y);
+    const cNow = cellAt(z.x, z.y, z.z);
     const targetZ = cNow >= 0 && floors[cNow] > -5000 ? floors[cNow] : z.baseZ;
     z.z += (targetZ - z.z) * Math.min(1, dt * 14);
     const turn = Math.atan2(dy, dx) - z.yaw;
     z.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8);
-    if (near < 40 && Math.abs(z.z - p.z) < 44 && hitWait <= 0) { hurt = 1; hitWait = 0.9; safeFor = 0; }
+    if (near < 40 && level && hitWait <= 0) { hurt = 1; hitWait = 0.9; safeFor = 0; }
   }
   for (let i = zombies.length - 1; i >= 0; i--) if (zombies[i].lost > 1.5) zombies.splice(i, 1);
 }
@@ -352,7 +407,7 @@ function toggleZombies() {
   loose = !loose;
   zombies.length = 0;
   nextSpawn = 0.3; nextPath = 0; looseFor = safeFor = bestSafe = 0;
-  flash(loose ? 'Zombies are out. Press Z to put them away' : 'Zombies are gone');
+  flash(loose ? `Zombies are out. ${TOUCH ? 'Tap Zombies again' : 'Press Z'} to put them away` : 'Zombies are gone');
 }
 
 // ---- Turning shapes into triangles ---------------------------------------------------------
@@ -447,6 +502,14 @@ class Mesh {
         break;
       }
     }
+  }
+  k(outline, z, tip, colour, pat) {
+    this.paint(colour, pat);
+    outline.forEach(([x, y], i) => {
+      const [u, v] = outline[(i + 1) % outline.length], a = [x, y, z], b = [u, v, z];
+      this.tri(a, b, tip, norm(cross([u - x, v - y, 0], [tip[0] - x, tip[1] - y, tip[2] - z])));
+      if (i > 1) this.tri([...outline[0], z], [x, y, z], [...outline[i - 1], z], [0, 0, -1]);
+    });
   }
   h(outline, levels, colour, pat) {
     this.paint(colour, pat);
@@ -652,7 +715,7 @@ function growGrass(ground) {
       const x = x1 + rnd() * (x2 - x1), y = y1 + rnd() * (y2 - y1), m = ground.at(x, y);
       if (m[0] > 90 || m[1] > 90 || covered(x, y)) continue;
       const zBase = floorAt(x, y);
-      if (zBase < -500 || inTheWay(x, y, zBase + 20, 40, 10) > -5000) continue;
+      if (zBase < -500 || zBase > 100 || inTheWay(x, y, zBase + 20, 40, 10) > -5000) continue;
       tuft(x, y, zBase, 5 + rnd() * 6, 0);
     }
   }
@@ -852,7 +915,8 @@ function setUpDrawing() {
     if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
     gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shade); gl.activeTexture(gl.TEXTURE0);
-    const e = [p.x, p.y, p.eye], cy = Math.cos(p.yaw), sy2 = Math.sin(p.yaw), cp = Math.cos(p.pitch), sp = Math.sin(p.pitch);
+    const eyes = orbit.on ? orbit : p, cy = Math.cos(eyes.yaw), sy2 = Math.sin(eyes.yaw), cp = Math.cos(eyes.pitch), sp = Math.sin(eyes.pitch);
+    const e = orbit.on ? [-cy * cp * orbit.far, 64 - sy2 * cp * orbit.far, 330 - sp * orbit.far] : [p.x, p.y, p.eye];
     const f = [cy * cp, sy2 * cp, sp], rt = [sy2, -cy, 0], u = [-cy * sp, -sy2 * sp, cp];
     const tan = Math.min(1.5, Math.max(0.55, 0.62 * h / w)), near = 3, far = 16000;
     const look = [rt[0], u[0], -f[0], 0, rt[1], u[1], -f[1], 0, rt[2], u[2], -f[2], 0, -dot(rt, e), -dot(u, e), dot(f, e), 1];
@@ -903,7 +967,7 @@ function setUpDrawing() {
       gl.bindTexture(gl.TEXTURE_2D, s.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    if (showLabels) {
+    if (showLabels && !orbit.on) {
       gl.uniform1f(card.u.uLit, 0);
       for (const s of tags) {
         const d = Math.hypot(s.at[0] - e[0], s.at[1] - e[1]), reach = s.high > 40 ? 3200 : s.high < 24 ? 800 : 1400;
@@ -960,15 +1024,16 @@ function showText(now) {
   if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
     $('area').textContent = '360° Wall Walk';
   } else {
-    const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4] && (a.length < 7 || (p.z >= a[5] && p.z < a[6])));
+    const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4] && (a.length < 7 || (p.z >= a[5] && p.z < a[6])) && pointInPoly(p.x, p.y, a[7]));
     if (here) $('area').textContent = here[0];
   }
   $('spot').textContent = `X ${Math.round(p.x)}   Y ${Math.round(p.y)}   Z ${Math.round(p.z)}`;
   $('hint').textContent = door
     ? (door.cost
-        ? `Press F to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (${door.cost} points in game)`
-        : `Press F to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (opens with the power in game)`)
+        ? `${TOUCH ? 'Tap Door' : 'Press F'} to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (${door.cost} points in game)`
+        : `${TOUCH ? 'Tap Door' : 'Press F'} to open Door ${door.n} to ${door.zones[0] === zone ? door.to[1] : door.to[0]} (opens with the power in game)`)
     : now < messageUntil ? message : '';
+  $('tDoor').hidden = !door || orbit.on;
   $('hurt').style.opacity = hurt;
   const behind = zombies.filter(z => Math.hypot(z.x - p.x, z.y - p.y) < 1100 && (z.x - p.x) * Math.cos(p.yaw) + (z.y - p.y) * Math.sin(p.yaw) < 0).length;
   $('train').textContent = loose ? `${behind} of ${zombies.length} zombies behind you. ${clock(safeFor)} without a hit, best ${clock(bestSafe)}` : '';
@@ -990,14 +1055,68 @@ function showText(now) {
 
 // ---- Controls -----------------------------------------------------------------------------
 let playing = false, dragging = false, locked = false;
+function show() {
+  document.body.classList.toggle('orbit', orbit.on);
+  $('menu').hidden = playing || orbit.on;
+  $('pad').hidden = !(orbit.on || (playing && TOUCH));
+}
+function jumpTo(i) { const [name, x, y, z] = D.jumps[i]; goTo(x, y, i > 9 ? -Math.PI / 2 : p.yaw, z ?? null); flash(name); }
+function lookOver() { playing = false; orbit.on = true; keys.clear(); stick.x = stick.y = 0; if (locked) document.exitPointerLock(); show(); }
 function play() {
   playing = true;
-  $('menu').hidden = true;
+  orbit.on = false;
+  show();
+  if (TOUCH) return;
   try { const wait = view.requestPointerLock(); if (wait && wait.catch) wait.catch(noLock); } catch { noLock(); }
 }
 function noLock() { flash('Hold left mouse and drag to look around'); }
-function pause() { playing = false; keys.clear(); $('menu').hidden = false; $('go').textContent = 'Keep walking'; $('go').focus(); }
+function pause() { playing = orbit.on = false; keys.clear(); stick.x = stick.y = 0; show(); $('go').textContent = 'Keep walking'; $('go').focus(); }
 $('go').addEventListener('click', play);
+$('over').addEventListener('click', lookOver);
+const useDoor = () => { const door = nearDoor(); if (door) { openDoors([door]); flash(door.cost ? `Door ${door.n} is open` : `Door ${door.n} is open (power gate)`); } };
+const tap = (id, act) => $(id).addEventListener('click', act);
+tap('tMenu', pause); tap('tWalk', play); tap('tOver', lookOver); tap('tDoor', useDoor);
+tap('tJump', () => { if (p.grounded) { p.vz = JUMP; p.grounded = false; } });
+tap('tAll', () => { openDoors(D.doors); flash('Every door is open'); });
+tap('tZed', toggleZombies);
+
+// Fingers: the left half of the screen walks, the right half looks. In the overview, one finger turns and two zoom
+const fingers = new Map();
+let pinch = 0;
+view.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && !orbit.on) return;
+  fingers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, walk: !orbit.on && e.clientX < innerWidth * 0.45 });
+  pinch = 0;
+  view.setPointerCapture(e.pointerId);
+});
+view.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const dx = e.clientX - f.x, dy = e.clientY - f.y;
+  f.x = e.clientX; f.y = e.clientY;
+  if (orbit.on) {
+    if (fingers.size > 1) {
+      const [a, b] = [...fingers.values()], wide = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) zoom(pinch / wide);
+      pinch = wide;
+    } else {
+      orbit.yaw -= dx * 0.006;
+      orbit.pitch = Math.max(-1.45, Math.min(-0.06, orbit.pitch - dy * 0.005));
+    }
+  } else if (f.walk) {
+    const x = (f.x - f.x0) / 60, y = (f.y0 - f.y) / 60, k = Math.max(1, Math.hypot(x, y));
+    stick.x = x / k; stick.y = y / k;
+  } else {
+    p.yaw -= dx * 0.006;
+    p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch - dy * 0.005));
+  }
+});
+const zoom = k => { orbit.far = Math.max(900, Math.min(7000, orbit.far * k)); };
+for (const kind of ['pointerup', 'pointercancel']) view.addEventListener(kind, e => {
+  if (fingers.get(e.pointerId)?.walk) stick.x = stick.y = 0;
+  fingers.delete(e.pointerId); pinch = 0;
+});
+view.addEventListener('wheel', e => { if (orbit.on) { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); } }, { passive: false });
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === view; if (was && !locked && playing) pause(); });
 document.addEventListener('pointerlockerror', noLock);
 view.addEventListener('mousedown', () => { dragging = true; });
@@ -1008,25 +1127,28 @@ addEventListener('mousemove', e => {
   p.pitch = Math.max(-1.5, Math.min(1.5, p.pitch - e.movementY * 0.0024));
 });
 addEventListener('keydown', e => {
+  if (orbit.on && e.code === 'Escape') { pause(); return; }
   if (!playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
-  const door = nearDoor(), jump = /^Digit([0-9])$/.exec(e.code);
-  if (e.code === 'KeyF' && door) { openDoors([door]); flash(door.cost ? `Door ${door.n} is open` : `Door ${door.n} is open (power gate)`); }
+  const jump = /^Digit([0-9])$/.exec(e.code);
+  if (e.code === 'KeyF') useDoor();
+  if (e.code === 'KeyB') jumpTo(10);
+  if (e.code === 'KeyV') lookOver();
   if (e.code === 'KeyO') { openDoors(D.doors); flash('Every door is open'); }
   if (e.code === 'KeyZ') toggleZombies();
   if (e.code === 'KeyL') showLabels = !showLabels;
   if (e.code === 'KeyR') toStart();
   if (jump) {
     const idx = jump[1] === '0' ? 9 : Number(jump[1]) - 1;
-    if (D.jumps[idx]) { const [name, x, y, z] = D.jumps[idx]; goTo(x, y, p.yaw, z ?? null); flash(name); }
+    if (D.jumps[idx]) jumpTo(idx);
   }
   if (e.code === 'Escape' && !locked) pause();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-$('keys').textContent = 'F door   O all doors   Z zombies   1-9,0 areas   L names   R start   Esc pause';
+$('keys').textContent = 'F door   O all doors   Z zombies   1-9,0 areas   B balcony   V overview   L names   R start   Esc pause';
 
 // ---- Go -----------------------------------------------------------------------------------
 setSolids();
@@ -1049,6 +1171,7 @@ setTimeout(() => {
     built = setUpDrawing();
     $('go').disabled = false;
     $('go').textContent = 'Start walking';
+    $('over').hidden = false;
     last = performance.now();
     requestAnimationFrame(frame);
   } catch (err) {

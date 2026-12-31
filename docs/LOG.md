@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.8 curved castle & wrap-around balcony
+
+- **Asked for:** A second-floor balcony that wraps around the outside, and a more intricate castle shape with curves and corners instead of rectangles.
+- **Changed:** Added `tools/castle.py`, which holds the castle's outline as overlapping convex shapes and works out walls, floors, windows, balcony, roofs, and trim from them. `layout.py`, `scene.py`, and `greybox.py` now build from it, and the old duplicate floor code is gone. Courtyard zone volumes stop at Z 240 under the balcony so it counts as floor 2. Bailey dividers are trimmed to 240 underneath it. `walk.html` got stacked-floor zombie paths, touch controls, and an overview camera.
+- **Checked:** Layout checks and 3,176 brushes with 0 problems. In a real browser: a full balcony lap, all archways, stairs and castle doors, jumping at every railing, and zombies reaching the player on all levels.
+- **Version:** `0.8` (source & `docs/castle-3d.html` ready; not compiled in BO3 Mod Tools yet).
+- **Left over:** Compile and playtest on PC. Watch zombie pathing on the balcony and frame rate there.
+
 ## 31 December 2026: v0.7 Holy Roman Great Chapel Hall, open atrium balcony & Crypt B1 basement
 
 - **Asked for:** Move the Crypt into a basement underneath the castle, reshape the central castle into a big open Holy Roman Great Chapel Hall with sweeping staircases on both sides, and make the mobile HTML viewer much clearer to see inside the castle.

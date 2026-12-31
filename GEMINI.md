@@ -43,6 +43,7 @@ Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` move
 | `docs/LAYOUT.md` | Auto-generated area/door/loop tables (`tools/layout.py`) |
 | `CHANGELOG.md` | Every version in plain words |
 | `START.md` | Original castle brief, story draft, and layout rules |
+| `tools/castle.py` | The central castle's outline: towers, apse, wings, prows, balcony. Change a shape here and walls, floors, windows, and balcony follow |
 | `tools/layout.py`, `tools/scene.py`, `tools/walk.html` | Browser 3D castle generator (`py tools/layout.py 3d`) |
 | `tools/greybox.py`, `tools/mapfile.py`, `tools/check_scripts.py` | BO3 greybox map builder and script checker |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |

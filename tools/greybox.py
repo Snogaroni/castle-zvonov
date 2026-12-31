@@ -1,11 +1,11 @@
-"""Build the playable Black Ops III Castle Zvonov (v0.7 Holy Roman Great Chapel Hall + Underground Crypt B1) .map files from tools/layout.py.
+"""Build the playable Black Ops III Castle Zvonov (v0.8, the curved castle and its balcony) .map files from tools/layout.py.
 
   py tools/greybox.py         writes map/prefabs/blocks.map
   py tools/greybox.py setup   also updates map/zm_zvonov.map with a sealed sky,
                               sun/umbra volumes, starts, and blocks.map (idempotent)
 
 Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero brick!) and builds:
-  - 4-level central Holy Roman Chapel Castle (Crypt B1 Z=-128, Great Hall F1 Z=64, Open Atrium Balcony F2 Z=256, Belfry F3 Z=448), 6 turrets & Bell Tower spire (Z=960)
+  - 4-level central castle with the outline from tools/castle.py: towers, apse, wings, prows and the wrap-around balcony
   - Stacked non-overlapping info_volumes for all 4 castle levels + 5 exterior bailey yards + 360° Wall Walk
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses
   - 14 solid inner-wall medieval village buildings + 14 scenic outer-wall buildings
@@ -13,6 +13,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
 import sys
 from math import atan2, cos, degrees, hypot, radians, sin
 
+import castle as C
 import layout as L
 import mapfile as M
 
@@ -74,11 +75,11 @@ MAGIC_BOX = {
 
 # 6 stock wall guns placed 1.5 units off flat straight stone walls across the 3-story Castle & Bailey
 WALL_GUNS = [
-    ("RK5",     "pistol_burst",  "start_zone",    288, -480,  90),
-    ("Kuda",    "smg_standard",  "keep_f2_zone", -256, -480,  90),
+    ("RK5",     "pistol_burst",  "start_zone",    496, -480,  90),
+    ("Kuda",    "smg_standard",  "keep_f2_zone", -496, -480,  90),
     ("M8A7",    "ar_marksman",   "keep_f3_zone",  112,   64,   0),
-    ("KRM-262", "shotgun_pump",  "south_bailey", -320, -512, 270),
-    ("Vesper",  "smg_fastfire",  "east_bailey",   768, -256,   0),
+    ("KRM-262", "shotgun_pump",  "south_bailey", -496, -512, 270),
+    ("Vesper",  "smg_fastfire",  "east_bailey",   768, -300,   0),
     ("KN-44",   "ar_standard",   "forge_zone",   -832, -736, 180),
 ]
 
@@ -272,27 +273,15 @@ def build():
         if w.kind == "parapet":
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
         elif w.kind == "keep_parapet":
-            world.append(_poly_prism(f"keep parapet clip {w.name} {idx}", w.poly, w.z2, 720, CLIP, CLIP, CLIP, ghost=False))
-            x1, y1, x2, y2 = L.poly_bbox(w.poly)
-            if x2 - x1 > y2 - y1:
-                x = x1 + 24
-                while x + 48 <= x2 - 24:
-                    add_ghost(f"keep merlon x {x} {y1}", (x, y1, w.z2, x + 48, y2, w.z2 + 28), BLOCK_STONE)
-                    x += 96
-            else:
-                y = y1 + 24
-                while y + 48 <= y2 - 24:
-                    add_ghost(f"keep merlon y {x1} {y}", (x1, y, w.z2, x2, y + 48, w.z2 + 28), BLOCK_STONE)
-                    y += 96
+            if len(w.poly) == 4:
+                _merlons_along(world, f"{w.name} {idx}", w.poly[-1:] + w.poly[:-1], w.z2, h=28, paint=BLOCK_STONE)
         if w.name.startswith(("Outer ", "Inner ")):
             _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28, paint=CURTAIN_STONE)
 
-    # Transparent clip across Floor 2 exterior gallery windows AND open Atrium balustrades
+    # Clip in the windows, above the balcony railing, along the rooftop edges, and above the open Atrium balustrades
+    for idx, (tag, poly, z1, z2) in enumerate(L.CLIPS):
+        world.append(_poly_prism(f"clip {tag} {idx}", poly, z1, z2, CLIP, CLIP, CLIP, ghost=False))
     for tag, box in (
-        ("f2 win clip S", (L.KEEP_X1, L.KEEP_Y1, 300, L.KEEP_X2, L.KEEP_IY1, 396)),
-        ("f2 win clip N", (L.KEEP_X1, L.KEEP_IY2, 300, L.KEEP_X2, L.KEEP_Y2, 396)),
-        ("f2 win clip W", (L.KEEP_X1, L.KEEP_IY1, 300, L.KEEP_IX1, L.KEEP_IY2, 396)),
-        ("f2 win clip E", (L.KEEP_IX2, L.KEEP_IY1, 300, L.KEEP_X2, L.KEEP_IY2, 396)),
         ("f2 atrium clip S", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y1, 432)),
         ("f2 atrium clip N", (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16, 432)),
         ("f2 atrium clip W", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, 304, L.ATRIUM_X1, L.ATRIUM_Y2, 432)),
@@ -324,15 +313,23 @@ def build():
                 add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
                 world.append(M.prism(f"gate {d.n} roof", [(d.x1 - 24, z_top), (d.x2 + 24, z_top), ((d.x1 + d.x2) / 2, z_top + 68)], "y", d.y1 - 40, d.y2 + 40, ROOF, ghost=True))
 
-    # --- 4. 8 Outer Bastions, 6 Central Castle Turrets & 28 Inner/Outer Wall Buildings -----
+    # --- 4. 8 Outer Bastions, Castle Tower Tops, Roofs & Trim, and 28 Inner/Outer Wall Buildings -----
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         body_mat = DARK_STONE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
         _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, half=92, roof_h=168, body_mat=body_mat)
 
-    for ct in L.CASTLE_TURRETS:
-        _bastion_tower(world, ct.name, ct.x, ct.y, ct.z1, ct.z2, half=ct.r - 6, roof_h=ct.roof_h, body_mat=BLOCK_STONE)
+    for name, poly, z1, z2 in C.tower_tops():
+        add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
+    for idx, (name, poly, z, tip) in enumerate(C.roofs()):
+        base = [(*p, z) for p in poly]
+        cx, cy = (sum(p[k] for p in poly) / len(poly) for k in (0, 1))
+        faces = [tuple(base[:3])] + [(p, base[(k + 1) % len(base)], tip) for k, p in enumerate(base)]
+        world.append(_convex_brush(f"{name} roof {idx}", faces, (cx, cy, z + (tip[2] - z) * .2), BLOCK_STONE if "Prow" in name else ROOF))
+    trim = {"corbel": AGED_STONE, "arch": BLOCK_STONE, "beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
+    for idx, (kind, poly, z1, z2) in enumerate(C.details()):
+        world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
 
     for idx, b in enumerate(L.ALL_WALL_BUILDINGS):
         _wall_building_brushes(world, solid_polys, idx, b)
@@ -359,6 +356,7 @@ def build():
             "altar": BLOCK_STONE,
             "crypt_pillar": DARK_STONE,
             "pillar": AGED_STONE,
+            "post": DARK_WOOD,
             "table": WOOD,
             "cart": WOOD,
             "wagon": DARK_WOOD,
@@ -434,17 +432,10 @@ def build():
 
     # --- 7. Stacked 4-Level & Exterior info_volumes, 44 Zombie Risers & Co-op Respawns -----
     red = {"_color": "1 0 0"}
-    keep_poly = L.rect_poly(L.KEEP_X1, L.KEEP_Y1, L.KEEP_X2, L.KEEP_Y2)
     for z in L.ZONES:
-        if z.key in ("crypt_zone", "start_zone", "keep_f2_zone", "keep_f3_zone"):
-            vol_polys = [keep_poly]
-        else:
-            vol_polys = list(L.ZONE_POLYS[z.key]) + [
-                L.rect_poly(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key and d.n >= 9 and d.n not in (12, 13)
-            ]
         vol_blocks = [
-            _poly_prism(f"{z.key} vol {idx}", poly, z.z_min, z.z_max, "volume", "volume", "volume", ghost=False)
-            for idx, poly in enumerate(vol_polys)
+            _poly_prism(f"{z.key} vol {idx}", poly, z1, z2, "volume", "volume", "volume", ghost=False)
+            for idx, (poly, z1, z2) in enumerate(L.ZONE_VOLUMES[z.key])
         ]
         thing(
             "info_volume",
@@ -548,6 +539,11 @@ def build():
         ("keep F2 SE",  384, -352, 380, 8, 640),
         ("keep F2 NW", -384,  352, 380, 8, 640),
         ("keep F2 NE",  384,  352, 380, 8, 640),
+        # The wings, the apse and the balcony outside
+        ("wing E F1",  860, 200, 188, 7, 480), ("wing W F1", -860, 200, 188, 7, 480), ("apse F1", 0, 760, 188, 7, 480),
+        ("wing E F2",  860, 200, 380, 7, 480), ("wing W F2", -860, 200, 380, 7, 480), ("apse F2", 0, 760, 380, 7, 480),
+        ("balcony S", 0, -660, 372, 6, 480), ("balcony SW", -520, -680, 340, 6, 480), ("balcony SE", 520, -680, 340, 6, 480),
+        ("balcony NW", -452, 760, 340, 6, 480), ("balcony NE", 452, 760, 340, 6, 480),
         # Castle Floor 3 Belfry Pavilion glow
         ("keep F3 belfry S", 0, -128, 560, 7, 520),
         ("keep F3 belfry N", 0,  256, 560, 7, 520),

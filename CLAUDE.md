@@ -47,6 +47,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `CHANGELOG.md` | Every version in plain words |
 | `START.md` | Original castle brief, story draft, and layout rules |
 | `GEMINI.md` | Sibling instructions for Antigravity (keep rules in sync with `CLAUDE.md`) |
+| `tools/castle.py` | The central castle's outline: towers, apse, wings, prows, balcony. Change a shape here and walls, floors, windows, and balcony follow |
 | `tools/layout.py`, `tools/scene.py`, `tools/walk.html` | Browser 3D castle generator (`py tools/layout.py 3d`) |
 | `tools/greybox.py`, `tools/mapfile.py`, `tools/check_scripts.py` | BO3 greybox map builder and script checker |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
