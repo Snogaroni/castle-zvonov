@@ -61,3 +61,4 @@ Every note you send gets added here right away and ticked when done and verified
 | | Note | Status / Fix |
 |---|---|---|
 | [x] | Set up Alex-style self-tracking docs, `GEMINI.md`, `/wrap-up` skill, versioning, GitHub releases (no map files), and external build backups | Done 30 Dec 2026: all files created/updated, `sync.ps1` backups & releases enabled, `0.1` backed up, committed, pushed, and released as `v0.1` |
+| [x] | Keep center buildings inside the walls with a back-side inner ring, add an exterior wall framing a full 360° narrow elevated walkway (to tweak/block off later), and add more roofed indoor areas | Done 31 Dec 2026 (v0.4): concentric double 24-seg oval walls (`Wall Walk` Z 208, ~160 wide, 3 cardinal gatehouses), `R` Inner Bailey ring behind keep (Doors 14 & 15), 10 roofed indoor areas; browser 3D & BO3 `.map` source updated (0 problems). Next: walk & build on PC |

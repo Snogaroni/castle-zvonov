@@ -76,11 +76,11 @@ WALL_GUNS = [
     ("KRM-262", "shotgun_pump", "stable_zone", 640, -640, 0),
     ("Kuda", "smg_standard", "garden_zone", -640, 0, 180),
     ("Vesper", "smg_fastfire", "forge_zone", 0, -576, 270),
-    ("KN-44", "ar_standard", "ward_zone", 0, 1024, 270),
-    ("M8A7", "ar_marksman", "hall_zone", 832, 576, 90),
+    ("KN-44", "ar_standard", "ward_zone", 0, 928, 270),
+    ("M8A7", "ar_marksman", "hall_zone", 832, 256, 90),
 ]
 
-POWER_SWITCH_POS = (0, -1256, 32, 180)
+POWER_SWITCH_POS = (-352, -1180, 32, 270)
 
 
 def facing(x, y, to):
@@ -208,8 +208,8 @@ def build():
         if w.kind == "parapet":
             # Clip above waist-high parapet so players see out both ways without falling/jumping out
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
-        if w.name.startswith("Oval "):
-            _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28 if w.kind == "parapet" else 30, paint=CURTAIN_STONE)
+        if w.name.startswith(("Outer ", "Inner ")):
+            _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28, paint=CURTAIN_STONE)
         elif w.kind == "parapet":
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             y = y1 + 8
@@ -217,23 +217,43 @@ def build():
                 add_ghost(f"ww merlon {y}", (x1, y, w.z2, x2, min(y + 40, y2), w.z2 + 28), CURTAIN_STONE)
                 y += 84
 
-    # --- 3. Door Archways ------------------------------------------------------------------
+    # --- 3. Door Archways & 3 Cardinal Gatehouse Roofs ------------------------------------
     for d in L.DOORS:
-        z_top = 352 if d.n in (1, 2, 3, 4, 5, 9, 10, 11, 12) else (320 if d.n in (6, 7, 13) else 288)
-        clear_top = d.z + 216
+        if d.n in (11, 12, 16):
+            z_top, clear_top = 384, 368
+        elif d.n == 14:
+            z_top, clear_top = 352, d.z + 216
+        elif d.n in (1, 2, 3, 4, 5, 6, 9, 10):
+            z_top, clear_top = 336, d.z + 216
+        elif d.n == 15:
+            z_top, clear_top = 320, d.z + 216
+        elif d.n in (7, 13):
+            z_top, clear_top = 304, d.z + 216
+        else:
+            z_top, clear_top = 272, d.z + 216
         if z_top > clear_top:
             add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (BLOCK_STONE, BLOCK_STONE, BLOCK_STONE))
+        if d.z == 208:
+            across = (d.x2 - d.x1) > (d.y2 - d.y1)
+            if across:
+                add_ghost(f"gate {d.n} pier W", (d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier E", (d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top), BLOCK_STONE)
+                world.append(M.prism(f"gate {d.n} roof", [(d.y1 - 24, z_top), (d.y2 + 24, z_top), ((d.y1 + d.y2) / 2, z_top + 68)], "x", d.x1 - 40, d.x2 + 40, ROOF, ghost=True))
+            else:
+                add_ghost(f"gate {d.n} pier S", (d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
+                world.append(M.prism(f"gate {d.n} roof", [(d.x1 - 24, z_top), (d.x2 + 24, z_top), ((d.x1 + d.x2) / 2, z_top + 68)], "y", d.y1 - 40, d.y2 + 40, ROOF, ghost=True))
 
     # Jammed Main Gatehouse decoration on south Toll Yard wall
     add_ghost("main gate wood", (-96, -514, 64, 96, -504, 256), DARK_WOOD)
     add_ghost("main gate lintel", (-108, -522, 256, 108, -498, 282), AGED_STONE)
 
-    # --- 4. 8 Perimeter Stone Bastion Towers around the Oval -------------------------------
+    # --- 4. 8 Perimeter Stone Bastion Towers around OVAL_OUT -------------------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
-        body_mat = DARK_STONE if tx < -1400 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
-        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, half=88, roof_h=156, body_mat=body_mat)
+        body_mat = DARK_STONE if tx < -1600 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, half=88, roof_h=160, body_mat=body_mat)
 
     # --- 5. Landmarks & Playable Structures (Pure Stone) -----------------------------------
     for b in L.STRUCTURES:
@@ -284,18 +304,43 @@ def build():
         if b.kind == "booth":
             world.append(M.prism("booth roof", [(b.y1 - 12, b.z2), (b.y2 + 12, b.z2), ((b.y1 + b.y2) / 2, b.z2 + 52)], "x", b.x1 - 8, b.x2 + 8, ROOF, ghost=True))
         elif b.kind == "smithy":
-            add_ghost("smithy chimney", (b.x1 + 24, b.y1 + 88, b.z2, b.x1 + 112, b.y2 - 88, b.z2 + 152), AGED_STONE)
-            world.append(M.prism("smithy roof", [(b.y1 - 16, b.z2 + 32), (b.y2 + 16, b.z2 + 32), ((b.y1 + b.y2) / 2, b.z2 + 104)], "x", b.x1 - 12, b.x2 + 12, ROOF, ghost=True))
+            add_ghost("smithy chimney", (b.x1 + 20, b.y1 + 60, b.z2, b.x1 + 112, b.y2 - 60, 384), AGED_STONE)
         elif b.kind == "turret":
             _pyramid_roof(world, "turret roof", b.x1 - 12, b.y1 - 12, b.x2 + 12, b.y2 + 12, b.z2, 92, ROOF)
 
-    # Non-colliding slate roofs over Stables Barn, Chapel Nave, Great Hall & Crypt ribs
-    world.append(M.prism("stables roof", [(784, 208), (1136, 208), (960, 300)], "y", -1040, -560, ROOF, ghost=True))
-    world.append(M.prism("chapel roof", [(1072, 384), (1456, 384), (1264, 504)], "x", -656, -16, ROOF, ghost=True))
-    world.append(M.prism("hall north roof", [(1072, 416), (1456, 416), (1264, 544)], "x", 16, 1040, ROOF, ghost=True))
-    world.append(M.prism("hall east roof", [(624, 416), (1232, 416), (928, 536)], "y", 560, 1104, ROOF, ghost=True))
+    # Non-colliding slate & shingle roofs matching INDOORS (10 roofed indoor areas)
+    # 1. Great Hall North Banquet slate roof
+    world.append(M.prism("hall north roof", [(964, 352), (1260, 352), (1112, 480)], "x", -208, 720, ROOF, ghost=True))
+    # 2. Great Hall East Keep slate roof
+    world.append(M.prism("hall east roof", [(612, 352), (1196, 352), (904, 464)], "y", 240, 1008, ROOF, ghost=True))
+    # 3. Chapel Nave slate roof
+    world.append(M.prism("chapel nave roof", [(964, 352), (1260, 352), (1112, 472)], "x", -752, -240, ROOF, ghost=True))
+    add_ghost("chapel cross v", (-500, 1108, 472, -492, 1116, 526), IRON)
+    add_ghost("chapel cross h", (-516, 1108, 498, -476, 1116, 506), IRON)
+    # 4. Chapel West Cloister slate roof
+    world.append(M.prism("chapel cloister roof", [(228, 336), (572, 336), (400, 432)], "x", -1232, -624, ROOF, ghost=True))
+    # 5. Crypt Mausoleum dark-slate roof + vault ribs
+    world.append(M.prism("crypt mausoleum roof", [(-1724, 240), (-1252, 240), (-1488, 336)], "y", -832, 960, ROOF, ghost=True))
     for ry in range(-704, 864, 320):
-        add_ghost(f"crypt rib {ry}", (-1680, ry - 20, 224, -1280, ry + 20, 248), DARK_STONE)
+        add_ghost(f"crypt rib {ry}", (-1696, ry - 20, 216, -1280, ry + 20, 238), DARK_STONE)
+    # 6. Stables Main Barn shingle roof
+    world.append(M.prism("stables barn roof", [(772, 208), (1148, 208), (960, 312)], "y", -992, -544, ROOF, ghost=True))
+    # 7. Stables Coach House shingle roof + corner oak posts
+    world.append(M.prism("stables coach roof", [(740, 208), (1180, 208), (960, 296)], "y", -224, 160, ROOF, ghost=True))
+    for px, py in ((768, -216), (1152, -216), (768, 152), (1152, 152)):
+        add_ghost(f"coach post {px} {py}", (px - 8, py - 8, 64, px + 8, py + 8, 208), DARK_WOOD)
+    # 8. Forge Foundry Hall slate roof + corner stone piers
+    world.append(M.prism("forge foundry roof", [(-1036, 208), (-660, 208), (-848, 308)], "x", -352, 352, ROOF, ghost=True))
+    for px, py in ((-344, -1016), (344, -1016), (-344, -680), (344, -680)):
+        add_ghost(f"forge pier {px} {py}", (px - 10, py - 10, 32, px + 10, py + 10, 208), AGED_STONE)
+    # 9. Herbary Pavilion shingle roof + corner oak posts
+    world.append(M.prism("herbary roof", [(-28, 224), (204, 224), (88, 308)], "x", -1216, -640, ROOF, ghost=True))
+    for px, py in ((-1208, -8), (-648, -8), (-1208, 184), (-648, 184)):
+        add_ghost(f"herbary post {px} {py}", (px - 8, py - 8, 64, px + 8, py + 8, 224), DARK_WOOD)
+    # 10. Toll Yard South Gatehouse slate roof + corner stone piers
+    world.append(M.prism("toll gatehouse roof", [(-524, 256), (-340, 256), (-432, 348)], "x", -256, 256, ROOF, ghost=True))
+    for px, py in ((-248, -360), (248, -360)):
+        add_ghost(f"gatehouse pier {px} {py}", (px - 10, py - 10, 64, px + 10, py + 10, 256), AGED_STONE)
 
     # --- 6. All 13 Doors (11 buyable zombie_debris + 2 power electric_door) -----------------
     for d in L.DOORS:
@@ -351,19 +396,22 @@ def build():
             trig_box = (d.x1 - REACH, d.y1, base_z, d.x2 + REACH, d.y2, base_z + 146)
         thing("trigger_use", name, [M.block(f"{name} trigger", trig_box, "trigger")], **trig_keys)
 
-    # --- 7. Zones (info_volume prisms), 40 Zombie Risers & Co-op Respawns ------------------
+    # --- 7. Zones (one info_volume entity per zone), 44 Zombie Risers & Co-op Respawns -----
     red = {"_color": "1 0 0"}
     for z in L.ZONES:
         vol_polys = list(L.ZONE_POLYS[z.key]) + [L.rect_poly(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key]
-        for idx, poly in enumerate(vol_polys):
-            thing(
-                "info_volume",
-                f"{z.key} {idx}",
-                [_poly_prism(f"{z.key} vol {idx}", poly, -64, 600, "volume", "volume", "volume", ghost=False)],
-                script_noteworthy="player_volume",
-                target=f"{z.key}_spawners",
-                targetname=z.key,
-            )
+        vol_blocks = [
+            _poly_prism(f"{z.key} vol {idx}", poly, -64, 600, "volume", "volume", "volume", ghost=False)
+            for idx, poly in enumerate(vol_polys)
+        ]
+        thing(
+            "info_volume",
+            z.key,
+            vol_blocks,
+            script_noteworthy="player_volume",
+            target=f"{z.key}_spawners",
+            targetname=z.key,
+        )
         hx, hy = L.home_of(z.key)
         for s in L.SPAWNS[z.key]:
             thing(
@@ -443,11 +491,15 @@ def build():
         )
 
     for lname, lx, ly, lz, intensity, radius in (
-        ("hall N", 640, 1280, 260, 8, 560),
-        ("hall E", 960, 832, 260, 8, 520),
-        ("chapel nave", -336, 1280, 260, 7, 520),
-        ("stables barn", 960, -800, 160, 6, 480),
-        ("forge smithy", 0, -1184, 150, 7, 520),
+        ("hall N", 256, 1104, 260, 8, 560),
+        ("hall E", 896, 624, 260, 8, 560),
+        ("chapel nave", -496, 1104, 260, 7, 520),
+        ("chapel cloister", -928, 400, 240, 6, 480),
+        ("stables barn", 960, -768, 160, 6, 480),
+        ("stables coach", 960, -32, 160, 6, 480),
+        ("forge foundry", 0, -848, 160, 7, 520),
+        ("herbary pavilion", -928, 88, 160, 6, 460),
+        ("toll gatehouse", 0, -432, 180, 6, 460),
         ("crypt N", -1488, 544, 140, 6, 480),
         ("crypt mid", -1568, 0, 140, 7, 520),
         ("crypt S", -1488, -544, 140, 6, 480),
@@ -563,7 +615,7 @@ def check(text, solid_polys):
 
 def setup(text):
     header, entities = M.split(text)
-    x1, y1, x2, y2 = -2112, -1728, 2112, 1856
+    x1, y1, x2, y2 = -2368, -2048, 2368, 2176
     low, high = -160, 1568
     sky = [
         (x1 - 32, y1 - 32, low - 32, x2 + 32, y2 + 32, low),

@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.4: Concentric double wall, inner ring & expanded rooftops
+
+*31 December 2026, 11:27 AM*
+
+- Added a **second exterior oval stone curtain wall** outside the tall inner castle walls (`4,064 × 3,488` outer footprint, 8 perimeter bastion towers moved outward), creating a **full 360° narrow elevated battlement walkway** (`Wall Walk`, `Z 208`, `~160` wide) sandwiched between the two walls with 3 cardinal stone gatehouses (North, East, South).
+- Pulled the north keep buildings (`Chapel Nave` and `Great Hall`) slightly inward and opened **Door 14** & **Door 15** to create a full walkable **Inner Bailey Ring** (`R`, `9,898` units long) running behind the buildings inside the tall castle walls.
+- Added **10 roofed indoor areas** with pitched medieval slate and timber-shingle rooftops (Great Hall North & East, Chapel Nave with ridge cross, Chapel West Cloister, Crypt Mausoleum roof + vault ribs, Stables Barn & Coach House, Forge Foundry Hall + tall chimney, Herbary Pavilion, and Toll Yard South Gatehouse).
+- Upgraded `docs/castle-3d.html` with exact polygonal collision around the curved 360° Wall Walk, double-ring minimap, 12 indoor lighting volumes, 16 doors, 10 stairs, and 44 zombie spawns. Updated `map/prefabs/blocks.map` (794 brushes, 0 problems), `map/zm_zvonov.map`, and `usermap/scripts/zm/zm_zvonov.gsc` (ready for PC build).
+
 ## 0.3: Oval stone castle
 
 *30 December 2026, 11:01 PM*

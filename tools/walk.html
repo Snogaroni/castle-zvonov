@@ -86,7 +86,7 @@ D.jumps.forEach(([name], i) => {
 // ---- Walking around -----------------------------------------------------------------------
 const HALF = 16, TALL = 72, EYE = 60, STEP_UP = 18, WALK = 190, SPRINT = 285, GRAVITY = 800, JUMP = Math.sqrt(2 * GRAVITY * 39), BIN = 128;
 const keys = new Set(), p = {}, opened = new Set();
-let bins = new Map(), floorBins = new Map();
+let bins = new Map(), floorBins = new Map(), polyFloorBins = new Map(), polyWallBins = new Map();
 
 function addToBins(map, list) {
   for (const s of list) {
@@ -105,6 +105,10 @@ function setSolids() {
   addToBins(bins, D.doors.filter(d => !opened.has(d.n)).map(d => d.solid));
   floorBins = new Map();
   addToBins(floorBins, D.floors);
+  polyFloorBins = new Map();
+  if (D.polyFloors) addToBins(polyFloorBins, D.polyFloors);
+  polyWallBins = new Map();
+  if (D.polyWalls) addToBins(polyWallBins, D.polyWalls);
 }
 
 function eachIn(map, x, y, half, look) {
@@ -116,23 +120,39 @@ function eachIn(map, x, y, half, look) {
 }
 const each = (x, y, half, look) => eachIn(bins, x, y, half, look);
 
-// Test whether (x, y) is safely inside the castle's CCW convex oval inner wall ring.
-function inOval(x, y, margin = 0) {
-  const poly = D.ovalPoly;
+// Exact 2D CCW convex polygon helpers
+function pointInPoly(x, y, poly, margin = 0) {
   if (!poly) return true;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
     const ex = b[0] - a[0], ey = b[1] - a[1], len = Math.hypot(ex, ey);
-    if ((ex * (y - a[1]) - ey * (x - a[0])) / len < margin) return false;
+    if (len > 1e-6 && (ex * (y - a[1]) - ey * (x - a[0])) / len < margin) return false;
   }
   return true;
 }
+
+function circleHitsPoly(x, y, r, poly) {
+  if (pointInPoly(x, y, poly, 0)) return true;
+  const r2 = r * r;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+    const t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0;
+    const px = a[0] + t * dx - x, py = a[1] + t * dy - y;
+    if (px * px + py * py < r2) return true;
+  }
+  return false;
+}
+
+// Test whether (x, y) is safely inside the castle's CCW convex outer walkable oval ring.
+const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin);
 
 // Highest walkable floor slab top at (x, y), or -1 if outside the castle walkable floors.
 function floorAt(x, y) {
   if (!inOval(x, y, 0)) return -1;
   let best = -1;
   eachIn(floorBins, x, y, 0.25, s => { if (s[5] > best) best = s[5]; });
+  eachIn(polyFloorBins, x, y, 0.25, s => { if (s[5] > best && pointInPoly(x, y, s[6], -0.2)) best = s[5]; });
   return best;
 }
 
@@ -141,11 +161,23 @@ function inTheWay(x, y, z, tall = TALL, half = HALF) {
   if (!inOval(x, y, half)) return 500;
   let top = -1;
   each(x, y, half, s => { if (z + tall > s[2] && z < s[5] && s[5] > top) top = s[5]; });
+  eachIn(polyFloorBins, x, y, half, s => {
+    if (z + tall > s[2] && z < s[5] && s[5] > top && circleHitsPoly(x, y, half, s[6])) top = s[5];
+  });
+  eachIn(polyWallBins, x, y, half, s => {
+    if (z + tall > s[2] && z < s[5] && s[5] > top && circleHitsPoly(x, y, half, s[6])) top = s[5];
+  });
   return top;
 }
 function floorUnder(x, y, z, half = HALF) {
   let floor = -20;
   each(x, y, half, s => { if (s[5] <= z + 0.01 && s[5] > floor) floor = s[5]; });
+  eachIn(polyFloorBins, x, y, half, s => {
+    if (s[5] <= z + 0.01 && s[5] > floor && circleHitsPoly(x, y, half, s[6])) floor = s[5];
+  });
+  eachIn(polyWallBins, x, y, half, s => {
+    if (s[5] <= z + 0.01 && s[5] > floor && circleHitsPoly(x, y, half, s[6])) floor = s[5];
+  });
   return floor;
 }
 
@@ -267,8 +299,12 @@ function spawnZombie() {
 }
 
 function moveZombies(dt) {
-  const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]);
-  if (here) zone = here[4];
+  if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
+    zone = 'wall_zone';
+  } else {
+    const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3]);
+    if (here) zone = here[4];
+  }
   hurt = Math.max(0, hurt - dt * 1.6);
   hitWait -= dt;
   if (!loose) return;
@@ -635,14 +671,14 @@ function setUpDrawing() {
     }`;
   const solid = program(VERTEX, COMMON + SHADE + `
     in vec3 vPos, vNor, vCol; in vec4 vSun; flat in int vPat;
-    uniform vec3 uEye, uCloth; uniform sampler2D uLand; uniform vec4 uLandBox, uIn[8]; uniform vec2 uInZ[8];
+    uniform vec3 uEye, uCloth; uniform sampler2D uLand; uniform vec4 uLandBox, uIn[12]; uniform vec2 uInZ[12];
     out vec4 colour;
     float line(float v, float wide) { float d = min(v, 1. - v), w = fwidth(v); return 1. - smoothstep(wide, wide + w * 1.5, d); }
     void main() {
       vec3 n = normalize(vNor), c = vCol, to = uEye - vPos; float d = length(to), close = 1. - smoothstep(350., 1400., d); vec3 e = to / d;
       bool up = abs(n.z) > .6; float along = abs(n.x) > abs(n.y) ? vPos.y : vPos.x, shine = 0., wrap = 0., low = 1.;
       bool indoors = false;
-      for (int i = 0; i < 8; i++)
+      for (int i = 0; i < 12; i++)
         if (vPos.x > uIn[i].x + 2. && vPos.y > uIn[i].y + 2. && vPos.x < uIn[i].z - 2. && vPos.y < uIn[i].w - 2. && vPos.z >= uInZ[i].x && vPos.z < uInZ[i].y)
           indoors = true;
       if (vPat == 13) {
@@ -791,8 +827,8 @@ function setUpDrawing() {
   castShadows();
 
   const still = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  const roomsXY = new Float32Array(32).fill(9e6), roomsZ = new Float32Array(16).fill(9e6);
-  D.inside.slice(0, 8).forEach((box, i) => {
+  const roomsXY = new Float32Array(48).fill(9e6), roomsZ = new Float32Array(24).fill(9e6);
+  D.inside.slice(0, 12).forEach((box, i) => {
     roomsXY.set(box.slice(0, 4), i * 4);
     roomsZ.set(box.slice(4, 6), i * 2);
   });
@@ -901,11 +937,12 @@ const mapX = x => 6 + (x - PX0) * pScale, mapY = y => plan.height - 6 - (y - PY0
       g.fillRect(mapX(x1), mapY(y2), (x2 - x1) * pScale + 0.5, (y2 - y1) * pScale + 0.5);
     }
   }
-  if (D.ovalOut) {
-    g.strokeStyle = '#9a958b';
-    g.lineWidth = 3;
+  for (const [ring, lw, col] of [[D.ovalMidIn, 2.2, '#7c776e'], [D.ovalOut, 3, '#9a958b']]) {
+    if (!ring) continue;
+    g.strokeStyle = col;
+    g.lineWidth = lw;
     g.beginPath();
-    D.ovalOut.forEach(([x, y], i) => i ? g.lineTo(mapX(x), mapY(y)) : g.moveTo(mapX(x), mapY(y)));
+    ring.forEach(([x, y], i) => i ? g.lineTo(mapX(x), mapY(y)) : g.moveTo(mapX(x), mapY(y)));
     g.closePath();
     g.stroke();
   }
@@ -915,8 +952,13 @@ function flash(text) { message = text; messageUntil = performance.now() + 3500; 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function showText(now) {
-  const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4]), door = nearDoor();
-  if (here) $('area').textContent = here[0];
+  const door = nearDoor();
+  if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
+    $('area').textContent = 'Wall Walk';
+  } else {
+    const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4]);
+    if (here) $('area').textContent = here[0];
+  }
   $('spot').textContent = `X ${Math.round(p.x)}   Y ${Math.round(p.y)}   Z ${Math.round(p.z)}`;
   $('hint').textContent = door
     ? (door.cost

@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.4 concentric double wall, inner ring & expanded rooftops
+
+- **Asked for:** Keep center buildings inside the castle walls with a back-side walkable inner ring, add an exterior oval wall framing a full 360° narrow elevated walkway between the two walls (to tweak/block later), and add more roofed indoor buildings. Also made `Snogaroni/castle-zvonov` public, invited `AlexSteveTrif`, and added `CLAUDE.md` + `.claude/commands/wrap-up.md`.
+- **Changed:** Rebuilt `tools/layout.py` around 4 concentric half-step rotated 24-segment oval rings (`OVAL_IN`, `OVAL_MID_IN`, `OVAL_MID_OUT`, `OVAL_OUT`), 16 doors (added Doors 14–16), 10 stairs, 44 spawns (8 around 360° Wall Walk), and 12 loops (`L8` Wall Walk `11,046u` / `160w`, `R` Inner Bailey ring `9,898u` / `112w`). Updated `tools/scene.py`, `tools/walk.html` (exact convex-polygon collision, 12 indoor lighting boxes, double-ring minimap), `tools/greybox.py` (794 brushes, 0 problems, grouped `info_volume` per zone, 10 expanded rooftops, 3 cardinal gatehouses, 12 interior lights), and `usermap/scripts/zm/zm_zvonov.gsc` (Doors 14–16 + fixed Door 12 argument order).
+- **Version:** `0.4` (source & `docs/castle-3d.html` ready; not compiled in BO3 Mod Tools yet).
+- **Left over:** Walk `docs/castle-3d.html` (or mobile HTML progress viewer), run `sync.ps1 to-game` + `build` + `built-to-game` on PC, and send notes on where to block off or tweak the Wall Walk.
+
 ## 30 December 2026, night: self-tracking project setup
 
 - **Asked for:** Set up Alex-style self-tracking (`GEMINI.md`, `docs/STATUS.md`, `docs/LOG.md`, `docs/PLAN.md`, `docs/LESSONS.md`, `docs/IDEAS.md`, `CHANGELOG.md`, `/wrap-up` skill), versioning and GitHub release rules, and external build backups.
