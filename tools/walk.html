@@ -116,8 +116,21 @@ function eachIn(map, x, y, half, look) {
 }
 const each = (x, y, half, look) => eachIn(bins, x, y, half, look);
 
+// Test whether (x, y) is safely inside the castle's CCW convex oval inner wall ring.
+function inOval(x, y, margin = 0) {
+  const poly = D.ovalPoly;
+  if (!poly) return true;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ex = b[0] - a[0], ey = b[1] - a[1], len = Math.hypot(ex, ey);
+    if ((ex * (y - a[1]) - ey * (x - a[0])) / len < margin) return false;
+  }
+  return true;
+}
+
 // Highest walkable floor slab top at (x, y), or -1 if outside the castle walkable floors.
 function floorAt(x, y) {
+  if (!inOval(x, y, 0)) return -1;
   let best = -1;
   eachIn(floorBins, x, y, 0.25, s => { if (s[5] > best) best = s[5]; });
   return best;
@@ -125,6 +138,7 @@ function floorAt(x, y) {
 
 // Top of whatever solid is in the way of a standing body here, or -1 if clear.
 function inTheWay(x, y, z, tall = TALL, half = HALF) {
+  if (!inOval(x, y, half)) return 500;
   let top = -1;
   each(x, y, half, s => { if (z + tall > s[2] && z < s[5] && s[5] > top) top = s[5]; });
   return top;
@@ -873,9 +887,27 @@ const pScale = Math.min((plan.width - 12) / (PX1 - PX0), (plan.height - 12) / (P
 const mapX = x => 6 + (x - PX0) * pScale, mapY = y => plan.height - 6 - (y - PY0) * pScale;
 {
   const g = sheet.getContext('2d');
-  for (const [x1, y1, x2, y2, colour] of D.plan) {
-    g.fillStyle = colour;
-    g.fillRect(mapX(x1), mapY(y2), (x2 - x1) * pScale + 0.5, (y2 - y1) * pScale + 0.5);
+  if (D.planPolys && D.planPolys.length) {
+    for (const [poly, colour] of D.planPolys) {
+      g.fillStyle = colour;
+      g.beginPath();
+      poly.forEach(([x, y], i) => i ? g.lineTo(mapX(x), mapY(y)) : g.moveTo(mapX(x), mapY(y)));
+      g.closePath();
+      g.fill();
+    }
+  } else {
+    for (const [x1, y1, x2, y2, colour] of D.plan) {
+      g.fillStyle = colour;
+      g.fillRect(mapX(x1), mapY(y2), (x2 - x1) * pScale + 0.5, (y2 - y1) * pScale + 0.5);
+    }
+  }
+  if (D.ovalOut) {
+    g.strokeStyle = '#9a958b';
+    g.lineWidth = 3;
+    g.beginPath();
+    D.ovalOut.forEach(([x, y], i) => i ? g.lineTo(mapX(x), mapY(y)) : g.moveTo(mapX(x), mapY(y)));
+    g.closePath();
+    g.stroke();
   }
 }
 let message = '', messageUntil = 0;

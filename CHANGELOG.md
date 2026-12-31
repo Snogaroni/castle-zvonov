@@ -6,6 +6,14 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.3: Oval stone castle
+
+*30 December 2026, 11:01 PM*
+
+- Reshaped the outer castle curtain wall into a **24-segment oval ring** (`3,648 × 3,072` overall, centered on the courtyard and Bell Tower) with 8 round perimeter bastion towers and curved outer battlements (`Wall Walk`).
+- Switched all brick walls to pure weathered medieval **stone** (`t7_rock_wall_grouted`, `t7_cai_stone_block_wall_01`, `t7_cai_stone_block_wall_01_dam`, `t7_stone_moss_lichen`, and `t7_stone_granite_cracked_dark`), keeping cobblestone courtyards, worn flagstones, and slate roofs.
+- Updated `docs/castle-3d.html`, `docs/castle-map.svg`, and `docs/LAYOUT.md` to render the oval castle perimeter, clipped floor polygons, and stone palette.
+
 ## 0.2: Centered courtyard, narrow battlements, aged brick
 
 *30 December 2026, 10:45 PM*

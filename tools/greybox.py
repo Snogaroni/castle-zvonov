@@ -1,12 +1,12 @@
-"""Build the playable Black Ops III greybox .map files from tools/layout.py.
+"""Build the playable Black Ops III Castle Zvonov .map files from tools/layout.py.
 
-  py tools/greybox.py         writes map/prefabs/blocks.map
+  py tools/greybox.py         writes map/prefabs/blocks.map (oval stone castle)
   py tools/greybox.py setup   also updates map/zm_zvonov.map with a sealed sky,
                               sun/umbra volumes, starts, and blocks.map (idempotent)
 
-Uses 100% stock BO3 T7 aged medieval brick/stone materials and _prefabs/zm/zm_core prefabs.
-Runs strict geometry, overlap, door-trigger line-of-sight, spawn, item, and GSC checks
-before writing anything.
+Uses 100% pure weathered stock BO3 stone materials (zero brick!) and builds the
+24-segment oval curtain wall, clipped floor slabs, angled merlons, parapet clips,
+and info_volumes directly with convex M.prism brushes.
 """
 import sys
 from math import atan2, cos, degrees, hypot, radians, sin
@@ -19,19 +19,20 @@ BLOCKS = L.ROOT / "map" / "prefabs" / "blocks.map"
 MAIN = L.ROOT / "map" / f"{NAME}.map"
 SCRIPT = L.ROOT / "usermap" / "scripts" / "zm" / f"{NAME}.gsc"
 
-# Stock BO3 aged medieval materials (verified in texture_assets/t7_brick, t7_rock, t7_stone.gdt)
+# Pure stock BO3 weathered medieval stone palette (zero brick)
 HIDDEN = "caulk"
 CLIP = "clip"
-STONE = ("t7_rock_wall_grouted", 128)
-OLD_BRICK = ("t7_brick_irregular_worn_02", 96)
-AGED_BRICK = ("t7_brick_worn_heavy_grout_brown", 96)
-MOSS_STONE = ("t7_brick_rock_wall_moss_01", 128)
+CURTAIN_STONE = ("t7_rock_wall_grouted", 128)
+BLOCK_STONE = ("t7_cai_stone_block_wall_01", 128)
+AGED_STONE = ("t7_cai_stone_block_wall_01_dam", 128)
+MOSS_STONE = ("t7_stone_moss_lichen", 128)
+DARK_STONE = ("t7_stone_granite_cracked_dark", 128)
 COBBLE = ("t7_stone_cobblestone_01", 96)
 FLAGSTONE = ("t7_stone_flagstone_floor", 96)
+ROOF = ("t7_stone_slate_roof_tile_01", 96)
 PLASTER = ("t7_plaster_smooth_light_01", 128)
 WOOD = ("t7_wood_planks_rustic", 64)
 DARK_WOOD = ("t7_wood_worn_darker_brown", 64)
-ROOF = ("t7_stone_slate_roof_tile_01", 96)
 DIRT = ("t7_dirt_rocky_02", 128)
 GRASS = ("t7_grass_lawn_medium_small_green_vibrant", 128)
 IRON = ("t7_metal_bare_iron_matte", 64)
@@ -69,17 +70,17 @@ MAGIC_BOX = {
     ))},
 }
 
-# 6 stock wall guns placed 1.5 units off flat walls
+# 6 stock wall guns placed 1.5 units off flat straight inner stone walls
 WALL_GUNS = [
-    ("RK5", "pistol_burst", "start_zone", -576, -400, 0),
-    ("KRM-262", "shotgun_pump", "stable_zone", 1280, -1088, 180),
+    ("RK5", "pistol_burst", "start_zone", -576, -352, 0),
+    ("KRM-262", "shotgun_pump", "stable_zone", 640, -640, 0),
     ("Kuda", "smg_standard", "garden_zone", -640, 0, 180),
-    ("Vesper", "smg_fastfire", "forge_zone", 0, -704, 270),
-    ("KN-44", "ar_standard", "ward_zone", 0, 1216, 270),
-    ("M8A7", "ar_marksman", "hall_zone", 832, 768, 90),
+    ("Vesper", "smg_fastfire", "forge_zone", 0, -576, 270),
+    ("KN-44", "ar_standard", "ward_zone", 0, 1024, 270),
+    ("M8A7", "ar_marksman", "hall_zone", 832, 576, 90),
 ]
 
-POWER_SWITCH_POS = (0, -1528, 32, 180)  # north side of Forge waterwheel trough, facing north
+POWER_SWITCH_POS = (0, -1256, 32, 180)
 
 
 def facing(x, y, to):
@@ -105,18 +106,27 @@ def zone_floor_mat(zkey):
     }[zkey]
 
 
-def _merlons_h(world, name, x1, x2, y1, y2, z_top, step_w=84, h=30, paint=STONE):
-    x = x1 + 8
-    while x + 36 <= x2:
-        world.append(M.block(f"{name} merlon {x}", (x, y1, z_top, min(x + 42, x2), y2, z_top + h), (paint, paint, HIDDEN)))
-        x += step_w
+def _poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN, ghost=False):
+    n = len(poly)
+    if L.poly_area(poly) < 0:
+        poly = list(reversed(poly))
+    paints = [side_paint] * n + [bot_paint, top_paint]
+    return M.prism(name, poly, "z", z1, z2, paints, ghost=ghost)
 
 
-def _merlons_v(world, name, x1, x2, y1, y2, z_top, step_w=84, h=30, paint=STONE):
-    y = y1 + 8
-    while y + 36 <= y2:
-        world.append(M.block(f"{name} merlon {y}", (x1, y, z_top, x2, min(y + 42, y2), z_top + h), (paint, paint, HIDDEN)))
-        y += step_w
+def _merlons_along(world, name, poly, z_top, h=28, paint=CURTAIN_STONE):
+    p0, q0, q1, p1 = poly
+    seg_len = hypot(p1[0] - p0[0], p1[1] - p0[1])
+    if seg_len < 60:
+        return
+    steps = max(1, int(seg_len // 110))
+    lerp = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    for k in range(steps):
+        t0, t1 = (k + 0.12) / steps, (k + 0.58) / steps
+        mp = [lerp(p0, p1, t0), lerp(q0, q1, t0), lerp(q0, q1, t1), lerp(p0, p1, t1)]
+        if L.poly_area(mp) < 0:
+            mp.reverse()
+        world.append(_poly_prism(f"{name} merlon {k}", mp, z_top, z_top + h, paint, paint, HIDDEN, ghost=True))
 
 
 def _pyramid_roof(world, name, x1, y1, x2, y2, z_base, peak_h, paint=ROOF):
@@ -125,20 +135,27 @@ def _pyramid_roof(world, name, x1, y1, x2, y2, z_base, peak_h, paint=ROOF):
     world.append(M.prism(f"{name} roof ns", [(y1, z_base), (y2, z_base), (cy, z_base + peak_h)], "x", x1, x2, paint, ghost=True))
 
 
-def _corner_tower(world, name, cx, cy, z1, z2, half=96, roof_h=170, body_mat=STONE):
+def _bastion_tower(world, name, cx, cy, z1, z2, half=88, roof_h=156, body_mat=CURTAIN_STONE):
     world.append(M.block(f"{name} body", (cx - half, cy - half, z1, cx + half, cy + half, z2), (body_mat, body_mat, HIDDEN), ghost=True))
-    world.append(M.block(f"{name} crown", (cx - half - 8, cy - half - 8, z2, cx + half + 8, cy + half + 8, z2 + 20), (OLD_BRICK, OLD_BRICK, HIDDEN), ghost=True))
+    world.append(M.block(f"{name} crown", (cx - half - 8, cy - half - 8, z2, cx + half + 8, cy + half + 8, z2 + 20), (AGED_STONE, AGED_STONE, HIDDEN), ghost=True))
     _pyramid_roof(world, name, cx - half - 14, cy - half - 14, cx + half + 14, cy + half + 14, z2 + 20, roof_h, ROOF)
 
 
 def build():
     world, things = [], []
-    solid_boxes = []
+    solid_polys = []  # (name, poly_ccw, z1, z2)
 
-    def add_solid(name, box, paint):
+    def add_solid_box(name, box, paint):
+        x1, y1, z1, x2, y2, z2 = box
         world.append(M.block(name, box, paint))
         if CLIP not in (paint if isinstance(paint, (list, tuple)) else (paint,)):
-            solid_boxes.append((name, box))
+            solid_polys.append((name, L.rect_poly(x1, y1, x2, y2), z1, z2))
+
+    def add_solid_poly(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN):
+        if L.poly_area(poly) < 0:
+            poly = list(reversed(poly))
+        world.append(_poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint, ghost=False))
+        solid_polys.append((name, poly, z1, z2))
 
     def add_ghost(name, box, paint):
         world.append(M.block(name, box, paint, ghost=True))
@@ -149,13 +166,13 @@ def build():
     def piece(name, file, x, y, z, turn, **keys):
         thing("misc_prefab", name, angles=f"0 {turn % 360:g} 0", model=CORE.format(file), origin=f"{x:g} {y:g} {z:g}", **keys)
 
-    # --- 1. Non-overlapping Floors & Smooth Subdivided Stairs (8 rise x 16 tread) ----------
-    for x1, y1, x2, y2, z, zkey, is_stair in L.FLOOR_SLABS:
-        if is_stair:
+    # --- 1. Clipped Oval Floors & Smooth Subdivided Stairs (8 rise x 16 tread) -------------
+    for idx, fs in enumerate(L.FLOOR_SLABS):
+        if fs.is_stair:
             continue
-        mat = zone_floor_mat(zkey)
-        side_mat = MOSS_STONE if zkey in ("ditch_zone", "crypt_zone") else STONE
-        add_solid(f"floor {zkey} {x1} {y1}", (x1, y1, -32, x2, y2, z), (mat, side_mat, HIDDEN))
+        mat = zone_floor_mat(fs.zone)
+        side_mat = DARK_STONE if fs.zone == "crypt_zone" else (MOSS_STONE if fs.zone == "ditch_zone" else CURTAIN_STONE)
+        add_solid_poly(f"floor {fs.zone} {idx}", fs.poly, -32, fs.z, mat, side_mat)
 
     for st in L.STAIRS:
         sub_n = st.steps * 2
@@ -173,70 +190,65 @@ def build():
             else:
                 d = (st.x2 - st.x1) / sub_n
                 box = (st.x2 - (k + 1) * d, st.y1, -32, st.x2 - k * d, st.y2, z_top)
-            add_solid(f"stair {st.name} {k}", box, (FLAGSTONE, STONE, HIDDEN))
+            add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, CURTAIN_STONE, HIDDEN))
 
-    # --- 2. Walls, Crenellations & Parapet Clip (both sides of narrow Wall Walk!) ----------
-    for w in L.WALLS:
-        if "Crypt" in w.name or "Ditch" in w.name:
+    # --- 2. 24-Segment Oval Curtain Wall, Clipped Stone Dividers, Merlons & Parapet Clip ---
+    for idx, w in enumerate(L.WALLS):
+        if "Crypt" in w.name:
+            paint = DARK_STONE
+        elif "Ditch" in w.name:
             paint = MOSS_STONE
         elif w.kind in ("curtain", "parapet"):
-            paint = STONE
+            paint = CURTAIN_STONE
         elif w.kind == "rail":
-            paint = AGED_BRICK
+            paint = AGED_STONE
         else:
-            paint = OLD_BRICK
-        z1 = w.z1
-        if w.kind == "rail":
-            fz = L.floor_at((w.x1 + w.x2) / 2, (w.y1 + w.y2) / 2)
-            if fz is not None:
-                z1 = max(z1, fz)
-        add_solid(f"wall {w.name} {w.x1} {w.y1}", (w.x1, w.y1, z1, w.x2, w.y2, w.z2), (paint, paint, HIDDEN))
+            paint = BLOCK_STONE
+        add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint)
         if w.kind == "parapet":
-            # Clip above waist-high parapet so players see out both ways but cannot fall/jump out
-            world.append(M.block(f"parapet clip {w.name} {w.x1} {w.y1}", (w.x1, w.y1, w.z2, w.x2, w.y2, CLIP_TOP), CLIP))
-            if w.x2 - w.x1 > w.y2 - w.y1:
-                _merlons_h(world, f"{w.name} {w.x1}", w.x1, w.x2, w.y1, w.y2, w.z2, step_w=72, h=28, paint=STONE)
-            else:
-                _merlons_v(world, f"{w.name} {w.y1}", w.x1, w.x2, w.y1, w.y2, w.z2, step_w=72, h=28, paint=STONE)
-        elif w.kind == "curtain":
-            if w.x2 - w.x1 > w.y2 - w.y1:
-                _merlons_h(world, f"{w.name} {w.x1}", w.x1, w.x2, w.y1, w.y2, w.z2, step_w=96, h=30, paint=STONE)
-            else:
-                _merlons_v(world, f"{w.name} {w.y1}", w.x1, w.x2, w.y1, w.y2, w.z2, step_w=96, h=30, paint=STONE)
+            # Clip above waist-high parapet so players see out both ways without falling/jumping out
+            world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
+        if w.name.startswith("Oval "):
+            _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28 if w.kind == "parapet" else 30, paint=CURTAIN_STONE)
+        elif w.kind == "parapet":
+            x1, y1, x2, y2 = L.poly_bbox(w.poly)
+            y = y1 + 8
+            while y + 36 <= y2:
+                add_ghost(f"ww merlon {y}", (x1, y, w.z2, x2, min(y + 40, y2), w.z2 + 28), CURTAIN_STONE)
+                y += 84
 
     # --- 3. Door Archways ------------------------------------------------------------------
     for d in L.DOORS:
         z_top = 352 if d.n in (1, 2, 3, 4, 5, 9, 10, 11, 12) else (320 if d.n in (6, 7, 13) else 288)
         clear_top = d.z + 216
         if z_top > clear_top:
-            add_solid(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (OLD_BRICK, OLD_BRICK, OLD_BRICK))
+            add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (BLOCK_STONE, BLOCK_STONE, BLOCK_STONE))
 
     # Jammed Main Gatehouse decoration on south Toll Yard wall
-    add_ghost("main gate wood", (-96, -642, 64, 96, -632, 256), DARK_WOOD)
-    add_ghost("main gate lintel", (-108, -650, 256, 108, -626, 282), OLD_BRICK)
+    add_ghost("main gate wood", (-96, -514, 64, 96, -504, 256), DARK_WOOD)
+    add_ghost("main gate lintel", (-108, -522, 256, 108, -498, 282), AGED_STONE)
 
-    # --- 4. Corner Bastion Towers ----------------------------------------------------------
-    _corner_tower(world, "NW tower", -1376, 1888, -32, 430, half=96, roof_h=175, body_mat=STONE)
-    _corner_tower(world, "NE tower", 1376, 1888, -32, 450, half=100, roof_h=185, body_mat=STONE)
-    _corner_tower(world, "SE tower", 1376, -1760, -32, 390, half=96, roof_h=165, body_mat=AGED_BRICK)
-    _corner_tower(world, "SW tower", -1376, -1760, -32, 370, half=92, roof_h=155, body_mat=MOSS_STONE)
-    _corner_tower(world, "Crypt NW turret", -1952, 1120, -32, 340, half=76, roof_h=130, body_mat=MOSS_STONE)
-    _corner_tower(world, "Crypt SW turret", -1952, -1248, -32, 340, half=76, roof_h=130, body_mat=MOSS_STONE)
+    # --- 4. 8 Perimeter Stone Bastion Towers around the Oval -------------------------------
+    for k in (1, 4, 7, 10, 13, 16, 19, 22):
+        tx, ty = L.OVAL_OUT[k]
+        z_top = 420 if ty >= 192 else 360
+        body_mat = DARK_STONE if tx < -1400 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, half=88, roof_h=156, body_mat=body_mat)
 
-    # --- 5. Landmarks & Playable Structures ------------------------------------------------
+    # --- 5. Landmarks & Playable Structures (Pure Stone) -----------------------------------
     for b in L.STRUCTURES:
         if b.kind == "hoist_pad":
             add_ghost(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), DARK_WOOD)
             continue
 
         if b.kind == "bell_tower":
-            add_solid("bell tower plinth", (b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 88), (MOSS_STONE, MOSS_STONE, HIDDEN))
-            add_solid("bell tower shaft", (b.x1, b.y1, b.z1 + 88, b.x2, b.y2, 504), (STONE, STONE, HIDDEN))
-            for px in (b.x1 + 8, b.x2 - 48):
-                for py in (b.y1 + 8, b.y2 - 48):
-                    add_ghost(f"belfry pier {px} {py}", (px, py, 504, px + 40, py + 40, 616), OLD_BRICK)
+            add_solid_box("bell tower plinth", (b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 88), (MOSS_STONE, MOSS_STONE, HIDDEN))
+            add_solid_box("bell tower shaft", (b.x1, b.y1, b.z1 + 88, b.x2, b.y2, 504), (CURTAIN_STONE, CURTAIN_STONE, HIDDEN))
+            for px in (b.x1 + 8, b.x2 - 44):
+                for py in (b.y1 + 8, b.y2 - 44):
+                    add_ghost(f"belfry pier {px} {py}", (px, py, 504, px + 36, py + 36, 616), AGED_STONE)
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            add_ghost("bell body", (cx - 34, cy - 34, 536, cx + 34, cy + 34, 594), ("t7_metal_paint_rust_brown", 64))
+            add_ghost("bell body", (cx - 32, cy - 32, 536, cx + 32, cy + 32, 594), ("t7_metal_paint_rust_brown", 64))
             add_ghost("bell rope", (cx - 3, cy - 3, 280, cx + 3, cy + 3, 536), WOOD)
             _pyramid_roof(world, "bell spire", b.x1 - 24, b.y1 - 24, b.x2 + 24, b.y2 + 24, 616, 144, ROOF)
             continue
@@ -248,40 +260,42 @@ def build():
             "wagon": DARK_WOOD,
             "well": MOSS_STONE,
             "herb_bed": GRASS,
-            "smithy": OLD_BRICK,
+            "smithy": BLOCK_STONE,
             "waterwheel": DARK_WOOD,
             "ruin": MOSS_STONE,
             "table": WOOD,
-            "inner_wall": PLASTER,
             "counter": DARK_WOOD,
-            "turret": OLD_BRICK,
-            "chapel_wall": OLD_BRICK,
-            "altar": OLD_BRICK,
+            "turret": BLOCK_STONE,
+            "altar": BLOCK_STONE,
             "gravestone": MOSS_STONE,
-            "tomb": MOSS_STONE,
-            "pillar": AGED_BRICK,
-        }.get(b.kind, STONE)
-        add_solid(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
+            "tomb": DARK_STONE,
+            "pillar": AGED_STONE,
+        }.get(b.kind, CURTAIN_STONE)
+        if b.kind == "waterwheel":
+            poly = L.clip_poly(L.rect_poly(b.x1, b.y1, b.x2, b.y2), L.OVAL_IN)
+            add_solid_poly(b.name, poly, b.z1, b.z2, paint, paint)
+            cx = (b.x1 + b.x2) / 2
+            add_ghost("water channel", (b.x1 + 32, b.y1 + 16, b.z2, b.x2 - 32, b.y2 - 16, b.z2 + 4), WATER)
+            add_ghost("wheel rim", (cx - 16, b.y1 + 18, b.z1 + 128, cx + 16, b.y2 - 18, b.z2 + 76), DARK_WOOD)
+            continue
+
+        add_solid_box(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
 
         if b.kind == "booth":
             world.append(M.prism("booth roof", [(b.y1 - 12, b.z2), (b.y2 + 12, b.z2), ((b.y1 + b.y2) / 2, b.z2 + 52)], "x", b.x1 - 8, b.x2 + 8, ROOF, ghost=True))
         elif b.kind == "smithy":
-            add_ghost("smithy chimney", (b.x1 + 24, b.y1 + 88, b.z2, b.x1 + 112, b.y2 - 88, b.z2 + 152), AGED_BRICK)
+            add_ghost("smithy chimney", (b.x1 + 24, b.y1 + 88, b.z2, b.x1 + 112, b.y2 - 88, b.z2 + 152), AGED_STONE)
             world.append(M.prism("smithy roof", [(b.y1 - 16, b.z2 + 32), (b.y2 + 16, b.z2 + 32), ((b.y1 + b.y2) / 2, b.z2 + 104)], "x", b.x1 - 12, b.x2 + 12, ROOF, ghost=True))
-        elif b.kind == "waterwheel":
-            cx = (b.x1 + b.x2) / 2
-            add_ghost("water channel", (b.x1 + 32, b.y1 + 16, b.z2, b.x2 - 32, b.y2 - 16, b.z2 + 4), WATER)
-            add_ghost("wheel rim", (cx - 16, b.y1 + 18, b.z1 + 128, cx + 16, b.y2 - 18, b.z2 + 76), DARK_WOOD)
         elif b.kind == "turret":
             _pyramid_roof(world, "turret roof", b.x1 - 12, b.y1 - 12, b.x2 + 12, b.y2 + 12, b.z2, 92, ROOF)
 
-    # Non-colliding slate roofs over Stables Barn, Chapel North Nave, Great Hall L-wings & Crypt vault ribs
-    world.append(M.prism("stables roof", [(784, 208), (1136, 208), (960, 300)], "y", -1488, -880, ROOF, ghost=True))
-    world.append(M.prism("chapel roof", [(1264, 384), (1808, 384), (1536, 512)], "x", -656, -16, ROOF, ghost=True))
-    world.append(M.prism("hall north roof", [(1264, 416), (1808, 416), (1536, 552)], "x", 16, 1296, ROOF, ghost=True))
-    world.append(M.prism("hall east roof", [(624, 416), (1296, 416), (960, 544)], "y", 752, 1296, ROOF, ghost=True))
-    for ry in range(-960, 960, 320):
-        add_ghost(f"crypt rib {ry}", (-1856, ry - 20, 224, -1344, ry + 20, 248), MOSS_STONE)
+    # Non-colliding slate roofs over Stables Barn, Chapel Nave, Great Hall & Crypt ribs
+    world.append(M.prism("stables roof", [(784, 208), (1136, 208), (960, 300)], "y", -1040, -560, ROOF, ghost=True))
+    world.append(M.prism("chapel roof", [(1072, 384), (1456, 384), (1264, 504)], "x", -656, -16, ROOF, ghost=True))
+    world.append(M.prism("hall north roof", [(1072, 416), (1456, 416), (1264, 544)], "x", 16, 1040, ROOF, ghost=True))
+    world.append(M.prism("hall east roof", [(624, 416), (1232, 416), (928, 536)], "y", 560, 1104, ROOF, ghost=True))
+    for ry in range(-704, 864, 320):
+        add_ghost(f"crypt rib {ry}", (-1680, ry - 20, 224, -1280, ry + 20, 248), DARK_STONE)
 
     # --- 6. All 13 Doors (11 buyable zombie_debris + 2 power electric_door) -----------------
     for d in L.DOORS:
@@ -337,15 +351,15 @@ def build():
             trig_box = (d.x1 - REACH, d.y1, base_z, d.x2 + REACH, d.y2, base_z + 146)
         thing("trigger_use", name, [M.block(f"{name} trigger", trig_box, "trigger")], **trig_keys)
 
-    # --- 7. Zones (info_volume), 40 Zombie Risers & Co-op Respawns -------------------------
+    # --- 7. Zones (info_volume prisms), 40 Zombie Risers & Co-op Respawns ------------------
     red = {"_color": "1 0 0"}
     for z in L.ZONES:
-        vol_rects = list(z.ground) + [(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key]
-        for r in vol_rects:
+        vol_polys = list(L.ZONE_POLYS[z.key]) + [L.rect_poly(d.x1, d.y1, d.x2, d.y2) for d in L.DOORS if d.a == z.key]
+        for idx, poly in enumerate(vol_polys):
             thing(
                 "info_volume",
-                f"{z.key} {r}",
-                [M.block(f"{z.key} {r}", (r[0], r[1], -64, r[2], r[3], 600), "volume")],
+                f"{z.key} {idx}",
+                [_poly_prism(f"{z.key} vol {idx}", poly, -64, 600, "volume", "volume", "volume", ghost=False)],
                 script_noteworthy="player_volume",
                 target=f"{z.key}_spawners",
                 targetname=z.key,
@@ -396,7 +410,7 @@ def build():
                 ped = (it.x - 18, it.y - 48, it.z, it.x + 18, it.y + 48, it.z + 14)
             else:
                 ped = (it.x - 48, it.y - 18, it.z, it.x + 48, it.y + 18, it.z + 14)
-            add_solid(f"{chest} pedestal", ped, (DARK_WOOD, DARK_WOOD, HIDDEN))
+            add_solid_box(f"{chest} pedestal", ped, (DARK_WOOD, DARK_WOOD, HIDDEN))
             world.append(M.block(f"{chest} clip", (ped[0], ped[1], it.z + 14, ped[3], ped[4], it.z + 144), CLIP))
             place = {"angles": f"0 {(it.yaw + 270) % 360} 0", "origin": f"{it.x} {it.y} {it.z + 14}"}
             thing("script_struct", chest, script_noteworthy=chest, targetname="treasure_chest_use", zombie_cost=950, **place)
@@ -429,14 +443,14 @@ def build():
         )
 
     for lname, lx, ly, lz, intensity, radius in (
-        ("hall N", 640, 1536, 260, 8, 600),
-        ("hall E", 960, 1024, 260, 8, 520),
-        ("chapel nave", -336, 1536, 260, 7, 520),
-        ("stables barn", 960, -1184, 160, 6, 480),
-        ("forge smithy", 0, -1440, 150, 7, 520),
-        ("crypt N", -1600, 600, 140, 6, 520),
-        ("crypt mid", -1600, 0, 140, 7, 560),
-        ("crypt S", -1600, -640, 140, 6, 520),
+        ("hall N", 640, 1280, 260, 8, 560),
+        ("hall E", 960, 832, 260, 8, 520),
+        ("chapel nave", -336, 1280, 260, 7, 520),
+        ("stables barn", 960, -800, 160, 6, 480),
+        ("forge smithy", 0, -1184, 150, 7, 520),
+        ("crypt N", -1488, 544, 140, 6, 480),
+        ("crypt mid", -1568, 0, 140, 7, 520),
+        ("crypt S", -1488, -544, 140, 6, 480),
     ):
         thing(
             "light",
@@ -448,28 +462,37 @@ def build():
         )
 
     first = M.entity("world", {"classname": "worldspawn", "fsi": "default", "gravity": 800, "lutmaterial": "luts_t7_default"}, world)
-    return M.document([first, *things]), solid_boxes
+    return M.document([first, *things]), solid_polys
 
 
-# --- Automated Checks ----------------------------------------------------------------------
+# --- Automated Checks (2D SAT Polygon Overlap + Door Raycast + Zone Script) ----------------
 
 UNSEEN = {CLIP, HIDDEN, "clip_slick", "trigger", "volume"}
 
 
-def sees(eye, spot, boxes):
-    for b in boxes:
-        near, far = 0.0, 1.0
-        for k in range(3):
-            way = spot[k] - eye[k]
-            if abs(way) < 1e-9:
-                if not b[k] < eye[k] < b[k + 3]:
-                    break
+def polys_overlap(a, b, eps=-0.25):
+    """Return True if two 2D convex polygons have overlapping interiors (SAT test)."""
+    for poly in (a, b):
+        n = len(poly)
+        for i in range(n):
+            p1, p2 = poly[i], poly[(i + 1) % n]
+            nx, ny = p1[1] - p2[1], p2[0] - p1[0]
+            length = hypot(nx, ny)
+            if length < 1e-9:
                 continue
-            a, c = sorted(((b[k] - eye[k]) / way, (b[k + 3] - eye[k]) / way))
-            near, far = max(near, a), min(far, c)
-            if near >= far:
-                break
-        else:
+            nx /= length
+            ny /= length
+            pa = [p[0] * nx + p[1] * ny for p in a]
+            pb = [p[0] * nx + p[1] * ny for p in b]
+            if max(pa) <= min(pb) - eps or max(pb) <= min(pa) - eps:
+                return False
+    return True
+
+
+def sees(eye, spot, plane_sets):
+    way = (spot[0] - eye[0], spot[1] - eye[1], spot[2] - eye[2])
+    for planes in plane_sets:
+        if M.goes_through(planes, eye, way, 0.0, 1.0):
             return False
     return True
 
@@ -478,7 +501,9 @@ def check_buttons(entities, keys):
     solid, middles, problems = [], {}, []
     for e, k in zip(entities, keys):
         if k["classname"] in ("worldspawn", "script_brushmodel"):
-            solid += [M.bounds(c) for c, textures in M.blocks_of(e) if set(textures) - UNSEEN]
+            for planes, textures in M.sides_of(e):
+                if set(textures) - UNSEEN:
+                    solid.append(planes)
         elif k["classname"] == "trigger_use":
             b = M.bounds(M.blocks_of(e)[0][0])
             middles.setdefault(k.get("target") or k["targetname"], []).append(tuple((b[n] + b[n + 3]) / 2 for n in range(3)))
@@ -502,7 +527,7 @@ def check_buttons(entities, keys):
     return problems
 
 
-def check(text, solid_boxes):
+def check(text, solid_polys):
     problems = []
     _, entities = M.split(text)
     keys = [M.keys_of(e) for e in entities]
@@ -518,10 +543,10 @@ def check(text, solid_boxes):
             if min(box[n + 3] - box[n] for n in range(3)) < 0.5:
                 problems.append(f"Zero-thickness brush in {k['classname']}: {box}")
 
-    for i, (na, a) in enumerate(solid_boxes):
-        for nb, b in solid_boxes[i + 1:]:
-            if all(a[k] < b[k + 3] - 0.01 and b[k] < a[k + 3] - 0.01 for k in range(3)):
-                problems.append(f"Overlapping solid brushes: {na} {a} and {nb} {b}")
+    for i, (na, pa, az1, az2) in enumerate(solid_polys):
+        for nb, pb, bz1, bz2 in solid_polys[i + 1:]:
+            if az1 < bz2 - 0.1 and bz1 < az2 - 0.1 and polys_overlap(pa, pb):
+                problems.append(f"Overlapping solid brushes: {na} and {nb}")
 
     problems += check_buttons(entities, keys)
 
@@ -538,7 +563,7 @@ def check(text, solid_boxes):
 
 def setup(text):
     header, entities = M.split(text)
-    x1, y1, x2, y2 = -2080, -1888, 1600, 2016
+    x1, y1, x2, y2 = -2112, -1728, 2112, 1856
     low, high = -160, 1568
     sky = [
         (x1 - 32, y1 - 32, low - 32, x2 + 32, y2 + 32, low),
@@ -589,7 +614,7 @@ def setup(text):
             init_idx += 1
             e = M.with_keys(e, {"origin": f"{sx} {sy} {sz}", "angles": "0 90 0"})
         elif k.get("targetname") == "intermission":
-            e = M.with_keys(e, {"origin": "0 -560 260", "angles": "0 90 0"})
+            e = M.with_keys(e, {"origin": "0 -448 260", "angles": "0 90 0"})
         elif k.get("targetname") == "intermission_b":
             e = M.with_keys(e, {"origin": "0 640 420", "angles": "0 90 0"})
         out.append(e)
@@ -609,8 +634,8 @@ def main():
     if l_probs:
         sys.exit("layout.py checks failed:\n  " + "\n  ".join(l_probs))
 
-    blocks_text, solid_boxes = build()
-    problems, brush_count = check(blocks_text, solid_boxes)
+    blocks_text, solid_polys = build()
+    problems, brush_count = check(blocks_text, solid_polys)
     if problems:
         sys.exit("GREYBOX PROBLEMS (nothing written):\n  " + "\n  ".join(problems))
 

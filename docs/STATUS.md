@@ -4,19 +4,17 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 **Last changed:** 30 December 2026
 
-## What works now (Version 0.2)
+## What works now (Version 0.3)
 
-- **Browser 3D castle (`docs/castle-3d.html`):** Rebuilt with centered courtyard (`X = 0`), narrowed outer battlements (`Wall Walk` `256` wide, `368` at turret bastion), and aged medieval brick/stone palette. 10 areas, 13 doors (192 wide), 8 staircases (step rise 16), 73 non-overlapping floor slabs. Automated layout checks passed (10 loops `96–368` wide; grand castle lap `13,600` units). Also updated `docs/castle-map.svg` and `docs/LAYOUT.md`.
-- **Black Ops III map (`Castle Zvonov 0.2`):** Built 30 December 2026 at 10:45 PM (`List 7s / Compile 7s / Light 50s / Link 71s`, 0 errors, 0 warnings), deployed to BO3 `usermaps\zm_zvonov`, and backed up in `D:\Castle Zvonov builds\0.2 (2026-12-30 10.45 PM)` (0.1 preserved).
-  - Older stock medieval materials: `t7_brick_irregular_worn_02`, `t7_brick_worn_heavy_grout_brown`, `t7_rock_wall_grouted`, `t7_brick_rock_wall_moss_01`, `t7_stone_cobblestone_01`, `t7_stone_flagstone_floor`, `t7_stone_slate_roof_tile_01`.
-  - All 10 zones, 11 buyable doors + 2 power-locked iron portcullis gates into Crypt, 8 smooth stairs, 40 zombie spawns, 7 perks, 5 mystery box spots, Pack-a-Punch, 6 wall guns, and temporary power switch in Forge.
+- **Browser 3D castle (`docs/castle-3d.html`):** Rebuilt as a **24-segment oval stone castle** (`3,648 × 3,072` overall, centered courtyard & Bell Tower at `X = 0`), 8 round perimeter bastion towers, curved outer battlements (`Wall Walk`), clipped polygon minimap, pure weathered stone palette (no brick). All layout checks passed (10 loops `96–288` wide; grand lap `12,448` units). Also updated `docs/castle-map.svg` and `docs/LAYOUT.md`.
+- **Black Ops III map (`Castle Zvonov 0.3`):** Built 30 December 2026 at 11:01 PM (`List 7s / Compile 7s / Light 45s / Link 63s`, 0 errors, 0 warnings) and backed up in `D:\Castle Zvonov builds\0.3 (2026-12-30 11.01 PM)` (`0.1` and `0.2` preserved). *Waiting for Black Ops III to close before copying into `usermaps\zm_zvonov` (`sync.ps1 built-to-game`).*
+  - Pure stone stock materials (zero brick): `t7_rock_wall_grouted`, `t7_cai_stone_block_wall_01`, `t7_cai_stone_block_wall_01_dam`, `t7_stone_moss_lichen`, `t7_stone_granite_cracked_dark`, `t7_stone_cobblestone_01`, `t7_stone_flagstone_floor`, `t7_stone_slate_roof_tile_01`.
+  - All 10 zones (`info_volume` prisms clipped to oval), 11 buyable doors + 2 power-locked iron portcullis gates into Crypt, 8 smooth stairs, 40 zombie spawns, 7 perks, 5 mystery box spots, Pack-a-Punch, 6 wall guns, and Forge power switch.
 
 ## Not tried yet
 
-- **BO3 playtest (`Castle Zvonov 0.2`):**
-  - Check the centered courtyard sightlines, narrowed Wall Walk battlements (open waist-high parapets on both sides), and new aged brick/cobblestone/slate textures.
-  - Buying all 11 doors, climbing all 8 staircases, flipping power in Forge for Crypt gates, perks, mystery box, Pack-a-Punch, and 6 wall guns.
-- **Browser castle walkthrough:** Walk the updated `docs/castle-3d.html` if you want to check spots by X/Y.
+- **Deploy & playtest (`Castle Zvonov 0.3`):** Close Black Ops III, copy `0.3` with `sync.ps1 built-to-game`, then check the 24-segment oval stone curtain walls, 8 bastion towers, curved Wall Walk battlements, pure stone textures, doors, stairs, perks, box, power switch, and Crypt/PaP.
+- **Browser castle walkthrough:** Walk the updated oval stone `docs/castle-3d.html`.
 
 ## Made, not in a version yet
 
