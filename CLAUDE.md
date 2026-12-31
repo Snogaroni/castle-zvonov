@@ -50,6 +50,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/castle.py` | The central castle's outline: towers, apse, wings, prows, balcony. Change a shape here and walls, floors, windows, and balcony follow |
 | `tools/layout.py`, `tools/scene.py`, `tools/walk.html` | Browser 3D castle generator (`py tools/layout.py 3d`) |
 | `tools/greybox.py`, `tools/mapfile.py`, `tools/check_scripts.py` | BO3 greybox map builder and script checker |
+| `tools/find_textures.py`, `tools/textures.json` | Lists castle textures in the Mod Tools (`docs/TEXTURES.md`), and swaps the ones the map uses |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
 | `map/` | Copy of Radiant `.map` and generated `prefabs/blocks.map` |
 | `sync.ps1` | Sync, build, backup, rollback, and GitHub release script |

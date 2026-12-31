@@ -10,6 +10,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses
   - 14 solid inner-wall medieval village buildings + 14 scenic outer-wall buildings
 """
+import json
 import sys
 import zlib
 from math import atan2, cos, degrees, hypot, radians, sin
@@ -26,21 +27,46 @@ SCRIPT = L.ROOT / "usermap" / "scripts" / "zm" / f"{NAME}.gsc"
 # Pure stock BO3 weathered medieval stone palette (zero brick)
 HIDDEN = "caulk"
 CLIP = "clip"
-CURTAIN_STONE = ("t7_rock_wall_grouted", 128)
-BLOCK_STONE = ("t7_cai_stone_block_wall_01", 128)
-AGED_STONE = ("t7_cai_stone_block_wall_01_dam", 128)
-MOSS_STONE = ("t7_stone_moss_lichen", 128)
-DARK_STONE = ("t7_stone_granite_cracked_dark", 128)
-COBBLE = ("t7_stone_cobblestone_01", 96)
-FLAGSTONE = ("t7_stone_flagstone_floor", 96)
-ROOF = ("t7_stone_slate_roof_tile_01", 96)
-PLASTER = ("t7_plaster_smooth_light_01", 128)
-WOOD = ("t7_wood_planks_rustic", 64)
-DARK_WOOD = ("t7_wood_worn_darker_brown", 64)
-DIRT = ("t7_dirt_rocky_02", 128)
-GRASS = ("t7_grass_lawn_medium_small_green_vibrant", 128)
-IRON = ("t7_metal_bare_iron_matte", 64)
-WATER = ("t7_water_pond", 128)
+# What each surface is made of: (material name, how many units one copy covers). To try other Mod Tools materials, put only
+# the ones you want to change in tools/textures.json, such as {"CURTAIN_STONE": ["material_name", 128]}
+TEXTURES = {
+    "CURTAIN_STONE": ("t7_rock_wall_grouted", 128),
+    "BLOCK_STONE": ("t7_cai_stone_block_wall_01", 128),
+    "AGED_STONE": ("t7_cai_stone_block_wall_01_dam", 128),
+    "MOSS_STONE": ("t7_stone_moss_lichen", 128),
+    "DARK_STONE": ("t7_stone_granite_cracked_dark", 128),
+    "COBBLE": ("t7_stone_cobblestone_01", 96),
+    "FLAGSTONE": ("t7_stone_flagstone_floor", 96),
+    "ROOF": ("t7_stone_slate_roof_tile_01", 96),
+    "PLASTER": ("t7_plaster_smooth_light_01", 128),
+    "WOOD": ("t7_wood_planks_rustic", 64),
+    "DARK_WOOD": ("t7_wood_worn_darker_brown", 64),
+    "DIRT": ("t7_dirt_rocky_02", 128),
+    "GRASS": ("t7_grass_lawn_medium_small_green_vibrant", 128),
+    "IRON": ("t7_metal_bare_iron_matte", 64),
+    "WATER": ("t7_water_pond", 128),
+}
+SWAPS = L.ROOT / "tools" / "textures.json"
+if SWAPS.exists():
+    for _role, _paint in json.loads(SWAPS.read_text(encoding="utf-8")).items():
+        if _role not in TEXTURES:
+            sys.exit(f"tools/textures.json: there's no surface called {_role}. Pick from {', '.join(TEXTURES)}")
+        TEXTURES[_role] = (str(_paint[0]), int(_paint[1]))
+CURTAIN_STONE = TEXTURES["CURTAIN_STONE"]
+BLOCK_STONE = TEXTURES["BLOCK_STONE"]
+AGED_STONE = TEXTURES["AGED_STONE"]
+MOSS_STONE = TEXTURES["MOSS_STONE"]
+DARK_STONE = TEXTURES["DARK_STONE"]
+COBBLE = TEXTURES["COBBLE"]
+FLAGSTONE = TEXTURES["FLAGSTONE"]
+ROOF = TEXTURES["ROOF"]
+PLASTER = TEXTURES["PLASTER"]
+WOOD = TEXTURES["WOOD"]
+DARK_WOOD = TEXTURES["DARK_WOOD"]
+DIRT = TEXTURES["DIRT"]
+GRASS = TEXTURES["GRASS"]
+IRON = TEXTURES["IRON"]
+WATER = TEXTURES["WATER"]
 
 CORE = "_prefabs/zm/zm_core/{}.map"
 REACH = 48

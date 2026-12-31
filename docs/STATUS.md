@@ -28,7 +28,8 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 1. The user walks 0.9 on PC and decides what comes next.
 2. On PC, close Radiant/BO3, pull, then run `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, and playtest.
-3. Replace the temporary Forge power switch with the waterwheel power quest, then dress one area at a time.
+3. On PC, run `py tools/find_textures.py` to list the Der Eisendrache textures in the Mod Tools (`docs/TEXTURES.md`), then choose walls, floors, and ground in `tools/textures.json`.
+4. Replace the temporary Forge power switch with the waterwheel power quest, then dress one area at a time.
 
 ## Good to know
 

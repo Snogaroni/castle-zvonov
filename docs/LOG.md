@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: getting ready for Der Eisendrache textures
+
+- **Asked for:** Use Der Eisendrache textures on the castle walls, castle floors, and ground in the BO3 version.
+- **Changed:** Added `tools/find_textures.py` (read-only, lists matching materials in the Mod Tools) and made every surface in `greybox.py` swappable through `tools/textures.json`. The map itself is unchanged.
+- **Checked:** Default map comes out identical. A trial swap changed the walls, and the finder worked on a small made-up asset file. It hasn't run on a real Mod Tools folder yet.
+- **Left over:** Run the finder on the PC. Whether the Mod Tools include Der Eisendrache textures isn't confirmed.
+
 ## 31 December 2026: v0.9 rounded & weathered stone
 
 - **Asked for:** Round off the sharp edges on the stone, and make it look more natural and more weathered. Bigger design decisions wait until the user has walked the map on PC.
