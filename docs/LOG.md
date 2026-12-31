@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026: v0.9 rounded & weathered stone
+
+- **Asked for:** Round off the sharp edges on the stone, and make it look more natural and more weathered. Bigger design decisions wait until the user has walked the map on PC.
+- **Changed:** `tools/castle.py` got `soften`, `merlons`, `footings`, `worn_block`, and `rock`. `layout.py` collects them as `WORN_STONE`, which both `scene.py` and `greybox.py` draw. New stone surface in `walk.html`. BO3 outer towers are 16-sided instead of square.
+- **Checked:** Layout checks, 4,814 brushes with 0 problems, and the full browser play-test again.
+- **Version:** `0.9` (not compiled in BO3 Mod Tools yet).
+- **Left over:** Compile on PC and check frame rate. If it's low, thin out `WORN_STONE` first.
+
 ## 31 December 2026: v0.8 curved castle & wrap-around balcony
 
 - **Asked for:** A second-floor balcony that wraps around the outside, and a more intricate castle shape with curves and corners instead of rectangles.

@@ -11,6 +11,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
   - 14 solid inner-wall medieval village buildings + 14 scenic outer-wall buildings
 """
 import sys
+import zlib
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import castle as C
@@ -117,31 +118,28 @@ def _poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN, gho
     return M.prism(name, poly, "z", z1, z2, paints, ghost=ghost)
 
 
-def _merlons_along(world, name, poly, z_top, h=28, paint=CURTAIN_STONE):
-    p0, q0, q1, p1 = poly
-    seg_len = hypot(p1[0] - p0[0], p1[1] - p0[1])
-    if seg_len < 60:
-        return
-    steps = max(1, int(seg_len // 110))
-    lerp = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-    for k in range(steps):
-        t0, t1 = (k + 0.12) / steps, (k + 0.58) / steps
-        mp = [lerp(p0, p1, t0), lerp(q0, q1, t0), lerp(q0, q1, t1), lerp(p0, p1, t1)]
-        if L.poly_area(mp) < 0:
-            mp.reverse()
-        world.append(_poly_prism(f"{name} merlon {k}", mp, z_top, z_top + h, paint, paint, HIDDEN, ghost=True))
+def _bastion_tower(world, name, cx, cy, z1, z2, r=92, roof_h=156, body_mat=CURTAIN_STONE):
+    ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, k, 16)]
+    world.append(_poly_prism(f"{name} body", ring(r), z1, z2, body_mat, body_mat, ghost=True))
+    world.append(_loft(f"{name} foot", ring(r + 18), ring(r + 3), z1, z1 + 150, MOSS_STONE))
+    world.append(_poly_prism(f"{name} crown", ring(r + 10), z2, z2 + 20, AGED_STONE, AGED_STONE, ghost=True))
+    world.append(_cone(f"{name} roof", ring(r + 18), z2 + 20, (cx, cy, z2 + 20 + roof_h), ROOF))
 
 
-def _pyramid_roof(world, name, x1, y1, x2, y2, z_base, peak_h, paint=ROOF):
-    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-    world.append(M.prism(f"{name} roof ew", [(x1, z_base), (x2, z_base), (cx, z_base + peak_h)], "y", y1, y2, paint, ghost=True))
-    world.append(M.prism(f"{name} roof ns", [(y1, z_base), (y2, z_base), (cy, z_base + peak_h)], "x", x1, x2, paint, ghost=True))
+def _loft(name, low, high, z1, z2, paint):
+    """A brush that leans in from one outline to another with the same number of corners."""
+    a, b = [(*p, z1) for p in low], [(*p, z2) for p in high]
+    n = len(a)
+    middle = tuple(sum(p[k] for p in a + b) / (2 * n) for k in range(3))
+    faces = [tuple(a[:3]), tuple(b[:3])] + [(a[k], a[(k + 1) % n], b[k]) for k in range(n)]
+    return _convex_brush(name, faces, middle, paint)
 
 
-def _bastion_tower(world, name, cx, cy, z1, z2, half=88, roof_h=156, body_mat=CURTAIN_STONE):
-    world.append(M.block(f"{name} body", (cx - half, cy - half, z1, cx + half, cy + half, z2), (body_mat, body_mat, HIDDEN), ghost=True))
-    world.append(M.block(f"{name} crown", (cx - half - 8, cy - half - 8, z2, cx + half + 8, cy + half + 8, z2 + 20), (AGED_STONE, AGED_STONE, HIDDEN), ghost=True))
-    _pyramid_roof(world, name, cx - half - 14, cy - half - 14, cx + half + 14, cy + half + 14, z2 + 20, roof_h, ROOF)
+def _cone(name, ring, z, tip, paint):
+    base = [(*p, z) for p in ring]
+    cx, cy = (sum(p[k] for p in ring) / len(ring) for k in (0, 1))
+    faces = [tuple(base[:3])] + [(p, base[(k + 1) % len(base)], tip) for k, p in enumerate(base)]
+    return _convex_brush(name, faces, (cx, cy, z + (tip[2] - z) * .2), paint)
 
 
 def _convex_brush(name, faces, middle, paint, ghost=True):
@@ -268,15 +266,10 @@ def build():
         elif w.kind == "rail":
             paint = AGED_STONE
         else:
-            paint = BLOCK_STONE
+            paint = AGED_STONE if zlib.crc32(f"{w.name} {idx}".encode()) % 5 < 2 else BLOCK_STONE  # weather some of it
         add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint)
         if w.kind == "parapet":
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
-        elif w.kind == "keep_parapet":
-            if len(w.poly) == 4:
-                _merlons_along(world, f"{w.name} {idx}", w.poly[-1:] + w.poly[:-1], w.z2, h=28, paint=BLOCK_STONE)
-        if w.name.startswith(("Outer ", "Inner ")):
-            _merlons_along(world, f"{w.name} {idx}", w.poly, w.z2, h=28, paint=CURTAIN_STONE)
 
     # Clip in the windows, above the balcony railing, along the rooftop edges, and above the open Atrium balustrades
     for idx, (tag, poly, z1, z2) in enumerate(L.CLIPS):
@@ -318,18 +311,22 @@ def build():
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         body_mat = DARK_STONE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
-        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, half=92, roof_h=168, body_mat=body_mat)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, r=96, roof_h=168, body_mat=body_mat)
 
     for name, poly, z1, z2 in C.tower_tops():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
-        base = [(*p, z) for p in poly]
-        cx, cy = (sum(p[k] for p in poly) / len(poly) for k in (0, 1))
-        faces = [tuple(base[:3])] + [(p, base[(k + 1) % len(base)], tip) for k, p in enumerate(base)]
-        world.append(_convex_brush(f"{name} roof {idx}", faces, (cx, cy, z + (tip[2] - z) * .2), BLOCK_STONE if "Prow" in name else ROOF))
+        world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
     trim = {"corbel": AGED_STONE, "arch": BLOCK_STONE, "beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
         world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
+
+    # Worn stone: sloping wall feet, chipped battlements, cap stones and rubble. Mossier on the damp north and west sides
+    for idx, (what, low, high, z1, z2) in enumerate(L.WORN_STONE):
+        x, y = low[0]
+        damp = y > 500 or x < -900
+        paint = MOSS_STONE if (what == "footing" and damp) or (what in ("cap", "rock") and idx % 3 == 0) else (AGED_STONE if idx % 2 else BLOCK_STONE)
+        world.append(_loft(f"worn {what} {idx}", low, high, z1, z2, paint))
 
     for idx, b in enumerate(L.ALL_WALL_BUILDINGS):
         _wall_building_brushes(world, solid_polys, idx, b)
@@ -349,7 +346,7 @@ def build():
                     add_ghost(f"belfry pier {px} {py}", (px, py, 648, px + 36, py + 36, 784), AGED_STONE)
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             add_ghost("bell body", (cx - 34, cy - 34, 686, cx + 34, cy + 34, 752), ("t7_metal_paint_rust_brown", 64))
-            _pyramid_roof(world, "bell spire", b.x1 - 28, b.y1 - 28, b.x2 + 28, b.y2 + 28, 784, 176, ROOF)
+            world.append(_cone("bell spire", L.rect_poly(b.x1 - 28, b.y1 - 28, b.x2 + 28, b.y2 + 28), 784, (cx, cy, 960), ROOF))
             continue
 
         paint = {
@@ -365,6 +362,13 @@ def build():
             "gravestone": MOSS_STONE,
             "tomb": DARK_STONE,
         }.get(b.kind, CURTAIN_STONE)
+        if b.kind in ("pillar", "crypt_pillar"):
+            add_solid_poly(b.name, L.pillar_poly(b), b.z1, b.z2, paint, paint)
+            cx, cy, r = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, (b.x2 - b.x1) / 2
+            ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, r * k, 8)]
+            world.append(_loft(f"{b.name} base", ring(1.34), ring(1.1), b.z1, b.z1 + 20, BLOCK_STONE))
+            world.append(_loft(f"{b.name} head", ring(1.1), ring(1.38), b.z2 - 24, b.z2, BLOCK_STONE))
+            continue
         add_solid_box(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
         if b.kind == "altar":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2

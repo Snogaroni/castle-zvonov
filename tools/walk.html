@@ -511,6 +511,14 @@ class Mesh {
       if (i > 1) this.tri([...outline[0], z], [x, y, z], [...outline[i - 1], z], [0, 0, -1]);
     });
   }
+  f(low, high, z1, z2, colour, pat) {
+    this.paint(colour, pat);
+    low.forEach(([x, y], i) => {
+      const k = (i + 1) % low.length, a = [x, y, z1], b = [...low[k], z1], c = [...high[k], z2], d = [...high[i], z2];
+      this.quad(a, b, c, d, norm(cross([b[0] - a[0], b[1] - a[1], 0], [d[0] - a[0], d[1] - a[1], z2 - z1])));
+      if (i > 1) this.tri([...high[0], z2], [...high[i - 1], z2], [...high[i], z2], [0, 0, 1]);
+    });
+  }
   h(outline, levels, colour, pat) {
     this.paint(colour, pat);
     const ring = ([k, z]) => outline.map(([x, y]) => [x * (0.7 + 0.3 * k), y * k, z]), all = levels.map(ring);
@@ -763,20 +771,45 @@ function setUpDrawing() {
         vec3 r = reflect(-e, vec3(0., 0., 1.));
         c = mix(c, mix(vec3(.20, .18, .15), sky(r), .45), wet * .65);
       } else if (vPat == 14) { // Castle ashlar masonry stone
-        float rowH = 18., brickW = 36.;
-        float u = up ? vPos.x : along, v = up ? vPos.y : vPos.z;
-        float r = floor(v / rowH);
-        float ox = mod(r, 2.) * brickW * .5;
-        float f = fbm(vec2(u, v) / 14.);
-        float mortar = max(line(fract((u + ox) / brickW), .045), line(fract(v / rowH), .08));
-        float id = hash(vec2(floor((u + ox) / brickW), r));
-        c *= (.80 + .26 * id) * (.86 + .24 * f) * (1. - .36 * close * mortar);
+        // Every face gets its own flat direction along it, so stones keep their size around curves
+        vec3 g = cross(dFdx(vPos), dFdy(vPos)); float turn = floor(atan(g.y, g.x) / 6.28318 * 128. + .5) * 6.28318 / 128.;
+        vec2 along2 = vec2(-sin(turn), cos(turn));
+        vec3 T = up ? vec3(1., 0., 0.) : vec3(along2, 0.), B = up ? vec3(0., 1., 0.) : vec3(0., 0., 1.);
+        float u = up ? vPos.x : dot(vPos.xy, along2), v = up ? vPos.y : vPos.z;
+        vec2 uv = vec2(u, v);
+        float wob = noise(uv / 34.) - .5, grit = noise(uv / 2.3), blotch = fbm(uv / 46. + 7.);
+        v += wob * 5.;                                             // courses that have settled out of true
+        float r = floor(v / 18.), W = 27. + 20. * hash(vec2(r, 5.)), x = u + hash(vec2(r, 9.)) * W + (noise(uv / 21. + 40.) - .5) * 5., col = floor(x / W);
+        float id = hash(vec2(col, r)), id2 = hash(vec2(r, col + 31.));
+        vec2 size = vec2(W, 18.) * .5, q = vec2(x - col * W, v - r * 18.) - size;
+        float round_ = 3. + 3.5 * id2, gap = .7 + 1.3 * id;        // each stone worn round by a different amount
+        vec2 k = abs(q) - (size - gap - round_);
+        float edge = length(max(k, 0.)) + min(max(k.x, k.y), 0.) - round_ + (grit - .5) * 1.6;
+        float joint = smoothstep(-.6, 1.1, edge) * close, lip = smoothstep(-5.5, 0., edge) * close;
+        float far = smoothstep(500., 2600., d);                    // from a distance the stones blend together
+        c *= mix(.94, .72 + .46 * id, .85 - .55 * far) * (.84 + .30 * blotch) * (.93 + .14 * grit);
+        c = mix(c, c * (id2 > .5 ? vec3(1.09, 1.01, .88) : vec3(.92, .98, 1.05)), .7 - .45 * far);
+        c *= 1. - .16 * step(.93, id) - .12 * close * smoothstep(.72, .9, noise(uv / 1.7 + 11.));   // darker stones, pits
+        c = mix(c, c * .42, joint);
+        vec2 lean = sign(q) * max(k + round_ * .5, 0.); lean /= max(length(lean), .001);
+        n = normalize(n + (T * lean.x + B * lean.y) * lip * .5 + (T * (grit - .5) + B * (noise(uv / 2.3 + 50.) - .5)) * .28 * close);
+        if (!indoors) {
+          float damp = vNor.z < -.6 ? -.2 : up ? .13 : .07 + .09 * step(.3, vNor.y) + .25 * (1. - smoothstep(50., 140., vPos.z));
+          float moss = smoothstep(.70 - damp, .92 - damp, fbm(uv / 30. + 90.) + .12 * joint + .10 * (grit - .5));
+          float lichen = smoothstep(.70, .76, noise(uv / 8. + 130.)) * smoothstep(.45, .65, noise(uv / 60. + 70.));
+          float rain = up ? 0. : smoothstep(.52, .80, noise(vec2(u / 7., v / 130.))) * (.5 + .5 * noise(uv / 25.));
+          c = mix(c, c * vec3(.58, .57, .55), rain * (.55 - .35 * far));
+          c = mix(c, vec3(.60, .58, .44) * (.85 + .3 * grit), lichen * .42);
+          c = mix(c, vec3(.20, .26, .11) * (.7 + .6 * grit), moss * (vPos.z > 440. ? .35 : .62) * (1. - .45 * far));
+        }
       } else if (vPat == 3 || vPat == 4) {
         float q = up ? (vPat == 3 ? vPos.y : vPos.x) : along, v = up ? (vPat == 3 ? vPos.x : vPos.y) : vPos.z, id = floor(q / 9.);
         c *= (.80 + .28 * hash(vec2(id, 3.))) * (.90 + .16 * noise(vec2(q * 1.1, v / 11. + id))) * (1. - .42 * close * line(fract(q / 9.), .05));
       } else if (vPat == 7) {
         float u = up ? vPos.x : along, v = up ? vPos.y : vPos.z;
-        c *= (.80 + .28 * fbm(vec2(u, v) / 14.)) * (1. - .28 * close * line(fract(v / 10.), .06));
+        float row = floor(v / 10.), tile = hash(vec2(floor(u / 13. + mod(row, 2.) * .5), row));
+        c *= (.74 + .30 * fbm(vec2(u, v) / 14.) + .22 * (tile - .4)) * (1. - .30 * close * line(fract(v / 10.), .06)) * (1. - .16 * close * line(fract(u / 13. + mod(row, 2.) * .5), .05));
+        if (!indoors) c = mix(c, vec3(.21, .25, .13), .5 * smoothstep(.56, .78, fbm(vec2(u, v) / 38. + 20.)));
       } else if (vPat == 9) {
         c *= .55 + .50 * noise(vPos.xy / 14. + vPos.z / 10.) + .36 * noise(vec2(vPos.x + vPos.y * .7, vPos.z) / 5.); wrap = .5;
       } else if (vPat == 10) {

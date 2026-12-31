@@ -3,7 +3,8 @@
 Change a shape in ROOMS or PROWS and the walls, floors, towers, windows and balcony all follow it.
 tools/layout.py turns this into walls and floors. Everything is made of convex pieces, because a BO3 brush can't have a dent.
 """
-from math import cos, hypot, pi, sin
+import random
+from math import atan2, cos, hypot, pi, sin, tan
 
 CORE = (-768, -512, 768, 640)  # the original rectangle, still the heart of the castle
 WALL = 32                      # castle wall thickness
@@ -21,6 +22,31 @@ def rect(x1, y1, x2, y2):
 def ngon(cx, cy, r, sides):
     """A round-ish tower with flat faces to the north, south, east and west."""
     return [(cx + r * cos(2 * pi * (k + .5) / sides), cy + r * sin(2 * pi * (k + .5) / sides)) for k in range(sides)]
+
+
+def soften(poly, r):
+    """Round off the corners of a convex shape, like stone worn down by hands and weather."""
+    out = []
+    n = len(poly)
+    for k in range(n):
+        a, b, c = poly[k - 1], poly[k], poly[(k + 1) % n]
+        l1, l2 = hypot(b[0] - a[0], b[1] - a[1]), hypot(c[0] - b[0], c[1] - b[1])
+        u, v = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1), ((c[0] - b[0]) / l2, (c[1] - b[1]) / l2)
+        turn = atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+        if turn < .35:
+            out.append(b)
+            continue
+        t = min(r * tan(turn / 2), l1 * .4, l2 * .4)
+        p, q = (b[0] - u[0] * t, b[1] - u[1] * t), (b[0] + v[0] * t, b[1] + v[1] * t)
+        steps = 1 if turn < 1 else 3
+        for i in range(steps + 1):
+            f = i / steps
+            w = 1 / cos(turn / 2) if 0 < f < 1 else 1  # near enough to a true arc
+            m = 2 * f * (1 - f) / w
+            out.append((p[0] * (1 - f) ** 2 + b[0] * m + q[0] * f ** 2, p[1] * (1 - f) ** 2 + b[1] * m + q[1] * f ** 2))
+            total = (1 - f) ** 2 + m + f ** 2
+            out[-1] = (out[-1][0] / total, out[-1][1] / total)
+    return out
 
 
 def area(poly):
@@ -197,18 +223,18 @@ def _mirror(poly):
     return [(-x, y) for x, y in reversed(poly)]
 
 
-_WING = [(700, 0), (864, 0), (936, 20), (976, 72), (976, 328), (936, 380), (864, 400), (700, 400)]
-_PROW = [(740, -256), (872, -176), (740, -96)]
+_WING = soften([(700, 0), (864, 0), (936, 20), (976, 72), (976, 328), (936, 380), (864, 400), (700, 400)], 40)
+_PROW = soften([(740, -256), (884, -176), (740, -96)], 26)
 
 # Walk-in rooms that bulge out of the core on every floor
 ROOMS = {
-    "SW Round Tower":     ngon(-768, -512, 160, 12),
-    "SE Round Tower":     ngon(768, -512, 160, 12),
-    "NW Octagon Tower":   ngon(-768, 640, 168, 8),
-    "NE Octagon Tower":   ngon(768, 640, 168, 8),
-    "Gatehouse Tower W":  ngon(-248, -560, 136, 12),
-    "Gatehouse Tower E":  ngon(248, -560, 136, 12),
-    "Chapel Apse":        [(-256, 560), (256, 560), (256, 768), (216, 848), (144, 896), (-144, 896), (-216, 848), (-256, 768)],
+    "SW Round Tower":     ngon(-768, -512, 160, 16),
+    "SE Round Tower":     ngon(768, -512, 160, 16),
+    "NW Octagon Tower":   soften(ngon(-768, 640, 168, 8), 30),
+    "NE Octagon Tower":   soften(ngon(768, 640, 168, 8), 30),
+    "Gatehouse Tower W":  ngon(-248, -560, 136, 16),
+    "Gatehouse Tower E":  ngon(248, -560, 136, 16),
+    "Chapel Apse":        soften([(-256, 560), (256, 560), (256, 768), (216, 848), (144, 896), (-144, 896), (-216, 848), (-256, 768)], 40),
     "East Wing":          _WING,
     "West Wing":          _mirror(_WING),
 }
@@ -222,7 +248,7 @@ TOWERS = {
     "Gatehouse Tower W": (608, 188), "Gatehouse Tower E": (608, 188),
 }
 # Archways from floor 2 onto the balcony: a point on the wall and how wide
-BALCONY_DOORS = [(0, -512, 192), (976, 200, 192), (-976, 200, 192), (0, 896, 192), (878, 750, 96), (-878, 750, 96)]
+BALCONY_DOORS = [(0, -512, 192), (976, 200, 192), (-976, 200, 192), (0, 896, 192), (878, 750, 84), (-878, 750, 84)]
 # Little spires on the corners of the wings and the apse
 PINNACLES = [(976, 72), (976, 328), (-976, 72), (-976, 328), (144, 896), (-144, 896)]
 # Floor 2 walls that need to stay plain, for a wall gun
@@ -328,7 +354,7 @@ def gap_for(side, x, y, wide):
 
 
 def windows(side, taken=()):
-    if side.long < 58:
+    if side.long < 50:
         return []
     n = max(1, round(side.long / 170))
     wide = min(72, side.long * .46)
@@ -399,7 +425,7 @@ def details():
             mx, my = (ring[k][0] + ring[j][0]) / 2, (ring[k][1] + ring[j][1]) / 2
             if inside(mx, my, CORE_POLY, WALL):
                 out += [("beam", p, top - 36, top) for p in tidy([[ring[k], ring[j], back[j], back[k]]])]
-    out += [("post", tidy([ngon(x, y, 13, 4)])[0], 256, 322) for x, y in offset(EDGE, -RAIL / 2)]
+    out += [("post", tidy([ngon(x, y, 13, 8)])[0], 256, 322) for x, y in offset(EDGE, -RAIL / 2)]
     out += [("pinnacle", tidy([ngon(x, y, 20, 8)])[0], 404, 560) for x, y in PINNACLES]
     return out
 
@@ -420,3 +446,76 @@ def roofs():
 def tower_tops():
     """The ledge on top of each tower's walls, which is also the ceiling under its roof."""
     return [(name, tidy([grow(ROOMS[name], 10)])[0], top, top + 16) for name, (top, _) in TOWERS.items()]
+
+
+# --- Worn stone. Each piece is (what, outline at the bottom, outline at the top, bottom, top) ----
+
+def worn_block(what, poly, z, high, rng):
+    """One battlement or cap stone: soft corners, a worn sloping top, and now and then a broken one."""
+    poly = soften(poly, 6)
+    if rng.random() < .13:
+        high *= rng.uniform(.35, .55)
+    else:
+        high *= rng.uniform(.88, 1.14)
+    mid = z + high * rng.uniform(.55, .72)
+    out = [(what, poly, offset(poly, -1.5), z, round(mid, 1)), (what, offset(poly, -1.5), offset(poly, -rng.uniform(5, 8)), round(mid, 1), round(z + high, 1))]
+    return [(w, [(round(x, 2), round(y, 2)) for x, y in a], [(round(x, 2), round(y, 2)) for x, y in b], z1, z2) for w, a, b, z1, z2 in out]
+
+
+def rock(x, y, z, r, rng):
+    n = rng.choice((5, 6, 7))
+    turn = rng.uniform(0, 6)
+    ring = [(x + r * cos(turn + 2 * pi * k / n) * rng.uniform(.92, 1.08), y + r * .8 * sin(turn + 2 * pi * k / n) * rng.uniform(.92, 1.08)) for k in range(n)]
+    f = rng.uniform(.5, .7)
+    top = [(x + (px - x) * f, y + (py - y) * f) for px, py in ring]
+    near = lambda pts: [(round(px, 2), round(py, 2)) for px, py in pts]
+    return ("rock", near(ring), near(top), z - 3, round(z + r * rng.uniform(.5, .85), 1))
+
+
+def merlons(poly, z, high=28):
+    """Battlements along a wall given as [inside a, outside a, outside b, inside b]."""
+    p0, q0, q1, p1 = poly
+    long = hypot(p1[0] - p0[0], p1[1] - p0[1])
+    if long < 50:
+        return []
+    rng = random.Random(round(p0[0] * 7 + p0[1] * 13 + z))
+    n = max(1, round(long / 100))
+    mix = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    out = []
+    for k in range(n):
+        t0, t1 = (k + rng.uniform(.17, .24)) / n, (k + rng.uniform(.68, .8)) / n
+        quad = [mix(p0, p1, t0), mix(q0, q1, t0), mix(q0, q1, t1), mix(p0, p1, t1)]
+        out += worn_block("merlon", quad if area(quad) > 0 else quad[::-1], z, high, rng)
+    return out
+
+
+def footings(doors):
+    """The sloping foot of the castle wall, left out at every (x, y, width) doorway."""
+    out = []
+    far, near = offset(FACE, 18), offset(FACE, 2)
+    n = len(FACE)
+    for k in range(n):
+        j = (k + 1) % n
+        a, b = FACE[k], FACE[j]
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        u = ((b[0] - a[0]) / long, (b[1] - a[1]) / long)
+        cuts = []
+        for x, y, wide in doors:
+            s, off = (x - a[0]) * u[0] + (y - a[1]) * u[1], abs((x - a[0]) * u[1] - (y - a[1]) * u[0])
+            if off < 6 and -wide / 2 < s < long + wide / 2:
+                cuts.append((s - wide / 2 - 6, s + wide / 2 + 6))
+        cur, runs = 0, []
+        for s0, s1 in sorted(cuts):
+            runs.append((cur, s0))
+            cur = s1
+        runs.append((cur, long))
+        at = lambda s, d: (a[0] + u[0] * s + u[1] * d, a[1] + u[1] * s - u[0] * d)
+        for s0, s1 in runs:
+            if s1 - s0 < 6:
+                continue
+            lo = (a, near[k], far[k]) if s0 == 0 else (at(s0, 0), at(s0, 2), at(s0, 18))
+            hi = (b, near[j], far[j]) if s1 == long else (at(s1, 0), at(s1, 2), at(s1, 18))
+            low, top = [lo[2], hi[2], hi[0], lo[0]], [lo[1], hi[1], hi[0], lo[0]]
+            if area(low) > 20 and area(top) > 1:
+                out.append(("footing", [(round(x, 2), round(y, 2)) for x, y in low], [(round(x, 2), round(y, 2)) for x, y in top], 32, 108))
+    return out

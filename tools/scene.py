@@ -65,6 +65,10 @@ class Shapes(list):
         self.append(["k", [list(p) for p in outline], z, list(tip), colour, pattern])
         return self
 
+    def loft(self, low, high, z1, z2, colour, pattern=FLAT):
+        self.append(["f", [list(p) for p in low], [list(p) for p in high], z1, z2, colour, pattern])
+        return self
+
     def rod(self, a, b, thick, colour, sag=0):
         self.append(["w", *a, *b, sag, thick, colour])
         return self
@@ -205,26 +209,11 @@ def _make_wall_building_model(tag, b):
         m.box(d - 2, -26, 84, d + 6, 26, 94, STONE_DARK, STONE)
 
 
-def _merlons_along(world, poly, z_top, h=28, col=ASHLAR):
-    p0, q0, q1, p1 = poly
-    seg_len = hypot(p1[0] - p0[0], p1[1] - p0[1])
-    if seg_len < 60:
-        return
-    steps = max(1, int(seg_len // 110))
-    lerp = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-    for k in range(steps):
-        t0 = (k + 0.12) / steps
-        t1 = (k + 0.58) / steps
-        mp = [lerp(p0, p1, t0), lerp(q0, q1, t0), lerp(q0, q1, t1), lerp(p0, p1, t1)]
-        if L.poly_area(mp) < 0:
-            mp.reverse()
-        world.slab(2, z_top, z_top + h, mp, col, STONE)
-
-
 def _round_tower(world, cx, cy, z1, z2, r=92, roof_h=160, col=LIMESTONE, roof_col=SLATE):
-    world.tube(cx, cy, z1, z2, r * 1.06, r, col, STONE, 12)
-    world.tube(cx, cy, z2, z2 + 22, r * 1.10, r * 1.14, STONE_DARK, STONE, 12)
-    world.tube(cx, cy, z2 + 22, z2 + 22 + roof_h, r * 1.18, 4, roof_col, ROOFING, 12)
+    world.tube(cx, cy, z1, z2, r * 1.06, r, col, STONE, 20)
+    world.tube(cx, cy, z1, z1 + 150, r * 1.2, r * 1.05, MOSS_STONE, STONE, 20)
+    world.tube(cx, cy, z2, z2 + 22, r * 1.10, r * 1.14, STONE_DARK, STONE, 20)
+    world.tube(cx, cy, z2 + 22, z2 + 22 + roof_h, r * 1.18, 4, roof_col, ROOFING, 20)
     world.tube(cx, cy, z2 + 22 + roof_h, z2 + 54 + roof_h, 3, 2, IRON, METAL, 6)
     for k in range(4):
         a = k * pi / 2 + pi / 4
@@ -341,10 +330,6 @@ def scene():
         else:
             col = LIMESTONE
         world.slab(2, w.z1, w.z2, w.poly, col, STONE)
-        if w.name.startswith(("Outer ", "Inner ")):
-            _merlons_along(world, w.poly, w.z2, h=28, col=ASHLAR)
-        elif w.kind == "keep_parapet" and len(w.poly) == 4:
-            _merlons_along(world, w.poly[-1:] + w.poly[:-1], w.z2, h=28, col=ASHLAR)
         if _is_axis_rect(w.poly):
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             solids.append([x1, y1, w.z1, x2, y2, w.z2])
@@ -383,6 +368,10 @@ def scene():
     trim = {"corbel": LIMESTONE, "arch": LIMESTONE, "beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
     for kind, poly, z1, z2 in C.details():
         world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
+
+    stone = {"footing": MOSS_STONE, "merlon": ASHLAR, "cap": LIMESTONE, "rock": LIMESTONE}
+    for what, low, high, z1, z2 in L.WORN_STONE:
+        world.loft(low, high, z1, z2, stone[what], STONE)
 
     # ---- 4. 14 Exterior + 14 Interior Wall-Hugging Medieval Buildings ----------------------
     for idx, ob in enumerate(L.OUTER_BUILDINGS):
@@ -441,7 +430,10 @@ def scene():
     world.box(272, -176, 596, 320, 304, 624, ASHLAR, STONE)
 
     for b in L.STRUCTURES:
-        solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
+        if b.kind in ("pillar", "crypt_pillar"):
+            poly_walls.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, L.pillar_poly(b)])
+        else:
+            solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
 
         if b.kind == "bell_tower":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
@@ -472,14 +464,14 @@ def scene():
                 world.tube(cx + ox, cy, b.z2, b.z2 + 24, 6, 4, GOLD, METAL, 8)
                 world.ball(cx + ox, cy, b.z2 + 28, 5, 5, 7, TORCH_GLOW, GLOW)
 
-        elif b.kind == "crypt_pillar":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, CRYPT_GRANITE, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z1, b.x2 + 8, b.y2 + 8, b.z1 + 18, STONE_DARK, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 18, b.x2 + 8, b.y2 + 8, b.z2, STONE_DARK, STONE)
-
-        elif b.kind == "pillar":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, STONE_DARK, STONE)
-            world.box(b.x1 - 8, b.y1 - 8, b.z2 - 20, b.x2 + 8, b.y2 + 8, b.z2, ASHLAR, STONE)
+        elif b.kind in ("crypt_pillar", "pillar"):
+            cx, cy, r = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, (b.x2 - b.x1) / 2
+            col, trim_col = (CRYPT_GRANITE, STONE_DARK) if b.kind == "crypt_pillar" else (STONE_DARK, ASHLAR)
+            world.tube(cx, cy, b.z1, b.z2, r * .98, r * .92, col, STONE, 16)
+            world.tube(cx, cy, b.z1, b.z1 + 10, r * 1.24, r * 1.2, trim_col, STONE, 16)
+            world.tube(cx, cy, b.z1 + 10, b.z1 + 20, r * 1.2, r, trim_col, STONE, 16)
+            world.tube(cx, cy, b.z2 - 26, b.z2 - 8, r * .95, r * 1.28, trim_col, STONE, 16)
+            world.tube(cx, cy, b.z2 - 8, b.z2, r * 1.3, r * 1.3, trim_col, STONE, 16)
 
         elif b.kind == "post":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)

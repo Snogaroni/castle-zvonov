@@ -6,9 +6,19 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.9: Worn, rounded, weathered stone
+
+*31 December 2026, 3:38 PM*
+
+- **Softer shapes:** Round towers have 16 sides instead of 12. Corners on the wings, apse, and eight-sided towers are rounded off, the stone prows have blunt tips, and pillars are round with flared tops and bases. In the game map, the outer wall towers are now round instead of square.
+- **Worn stonework:** Castle walls have a sloping foot. Battlements vary in height with worn tops, and some are broken. Loose cap stones sit along the yard walls, balcony posts have caps, and there's rubble at the foot of the walls.
+- **Weathered surface (browser):** Stones are uneven with rounded edges, pits, and dark joints. Moss grows low down and in damp spots, with lichen patches, rain stains, and mossy roof slates.
+- **Weathered surface (game map):** Damaged and mossy versions of the stock stone are mixed in, mossiest on the north and west sides.
+- **BO3 map source:** 4,814 brushes, 0 problems. The added stonework is walk-through, so it can't snag players or zombies. Not compiled yet.
+
 ## 0.8: A castle with curves, and a balcony all the way around it
 
-*31 December 2026, 2:45 PM*
+*31 December 2026, 2:38 PM*
 
 - **Wrap-around balcony:** Floor 2 now has an outside balcony that follows the whole castle, in and out around every tower. It's 160 wide the whole way (new loop `L11`, 8,709 units) and you reach it through 6 archways. You can shoot over the railing but can't jump off, so nobody skips a door.
 - **New castle shape:** The plain rectangle is gone. There's a south gatehouse with two round towers, two round and two eight-sided corner towers, a curved chapel apse at the north end, many-sided east and west wings, and two pointed stone prows. Every room is walk-in on floors 1, 2, and 3.
