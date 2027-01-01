@@ -49,9 +49,10 @@ FLICKER = dict(stops=12.6, radius=230)  # the part that flickers comes with the 
 
 
 def _faces():
-    """Every upright side of stone a torch could hang on: (name, corner, next corner, bottom, top)."""
+    """Every upright side of stone, or of a house against the wall, that a torch could hang on: (name, corner, next corner, bottom, top)."""
     out = []
     stone = [(w.name, w.poly, w.z1, w.z2) for w in L.WALLS if w.kind not in ("unseen", "deck")] + [(f.name, f.poly, f.z_bot, f.z) for f in L.FLOOR_SLABS if f.name.startswith("Wall Walk 17")] + [(b.name, L.pillar_poly(b), b.z1, b.z2) for b in L.STRUCTURES if "pillar" in b.kind]
+    stone += [(b.name, L.building_geom(b)["poly"], b.base_z, b.base_z + b.h_wall) for b in L.INNER_BUILDINGS]
     for name, poly, z1, z2 in stone:
         ring = poly if L.poly_area(poly) > 0 else poly[::-1]
         out += [(name, a, b, z1, z2) for a, b in zip(ring, ring[1:] + ring[:1])]

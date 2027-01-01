@@ -6,6 +6,22 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.23: The East Stables Yard, and the horses who knew
+
+*Being made*
+
+- **The story in the yard:** The horses heard what was coming. They kicked their doors down and left the night before the bell rang.
+- **Turnip:** He's been dead for 12 years. He came back for his silver shoes, which went into the bell. The farrier he once kicked is dead too, and is putting his shoes on for him.
+- **Hay wagon:** There's nobody in it. Ignore the boots.
+- **Lord Slavomil's golden carriage:** It's packed and ready, with his portraits inside. There are no horses, so his servants pulled it until they ran off without their shoes.
+- **Stables:** Thunder's door hangs by one hinge, and Butter went straight through hers.
+- **The way out:** Somewhere behind the carriage is the hole they made in the castle wall.
+- **The mule stayed:** A sign points to the Brewhouse, where Mule Kick is.
+- **The other houses:** A bale on a hoist, two unused saddles, and a cat who works nights at the hayloft. Horse armour for sale at the armory, never worn. The farrier has no silver left, and no days without a kick.
+- **Around the edge:** The stable boys' beds, a water trough, a heap that's free to take, and the geese who got out of their crate in the South Gate Yard.
+- **Two things to run around:** You can run around Turnip's pen, around the wagon, or around both. The loop is 240 wide at its narrowest.
+- **Light:** Three new torches, a fire, and a lantern in the dark corners.
+
 ## 0.22.2: Lower ledges, and an arch by Juggernog
 
 *Being made*
