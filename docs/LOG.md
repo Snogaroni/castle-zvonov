@@ -2,6 +2,16 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026, night: v0.12 stray blocks, power switch, textures & houses
+
+- **Asked for (after playing 0.11.1):** Remove the mossy cubes and other random blocks, put the power switch on a wall, fix the castle's textures, and make the houses mostly wood with a couple of stone ones.
+- **Found:** The blocks were `STRUCTURES` props that `greybox.py` only drew as plain boxes. The house "stone" and plaster were almost flat colours. `find_textures.py` looked in the wrong folder, so it found 4 materials instead of 5,612.
+- **Changed:** Five courtyard props removed in both castles. Switch on the Forge's north wall. New `TEXTURES`, roof tiles and wood grain that follow the shape (`rows`, `_timber`), and framed houses with doors, shutters, and eaves (`_wall_building_brushes`).
+- **Checked:** Layout checks, 6,820 brushes with 0 problems, the real `.map` drawn with the real textures before building, and the browser castle with no errors. All 22 textures are in the compiled map.
+- **Built:** List 8 s, Compile 26 s, Light 46 s, Link 96 s, with no errors. Copied into the game.
+- **Version:** `0.12` (31 December 2026, 8:22 PM).
+- **Left over:** Playtest. The altar, banquet table, and Crypt tombs are still simple boxes.
+
 ## 31 December 2026, evening: folder move & v0.11.1 built in BO3
 
 - **Asked for:** Make `C:\maps\Talmberg` the castle's only folder, then build 0.11.1.

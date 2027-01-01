@@ -1,4 +1,4 @@
-"""Castle Zvonov (zm_zvonov) — v0.11.1 timber framing.
+"""Castle Zvonov (zm_zvonov) — v0.12 new stone and timber houses.
 
 Single source of truth for the whole map. The outline of the central castle itself lives in tools/castle.py.
   - Central castle around (0, 64), four levels: Crypt B1 (Z=-128), Great Chapel Hall F1 (Z=64, spawn),
@@ -284,8 +284,8 @@ ZONES = [
     Zone("crypt_zone",   "Crypt Basement (B1)",   -128, -160,  56, "#8c929e", "Power-locked vaulted underground Crypt directly beneath the Castle · Pack-a-Punch"),
     Zone("south_bailey", "South Gate Yard",         64,  -16, 512, "#dcd4c0", "Main yard outside Castle South Portcullis · Garrison Guardhouse & S Wall Walk"),
     Zone("east_bailey",  "East Stables Yard",       64,  -16, 512, "#cfc0a2", "6 inner-wall Stables, Brewery & Armory buildings · Mule Kick & E Wall Walk"),
-    Zone("west_bailey",  "West Herbary Yard",       64,  -16, 512, "#b5c79e", "Herb Garden, Stone Well & W Wall Walk gate · Speed Cola"),
-    Zone("forge_zone",   "SW Forge & Mill",         32,  -16, 512, "#c7b29e", "OUTSIDE WATERWHEEL POWER SWITCH + 3 Foundry/Mill buildings · Double Tap"),
+    Zone("west_bailey",  "West Herbary Yard",       64,  -16, 512, "#b5c79e", "Herb Garden & W Wall Walk gate · Speed Cola"),
+    Zone("forge_zone",   "SW Forge & Mill",         32,  -16, 512, "#c7b29e", "OUTSIDE POWER SWITCH + 3 Foundry/Mill buildings · Double Tap"),
     Zone("north_bailey", "North Abbey Yard",        64,  -16, 512, "#c6c0d4", "Abbey Cloister, Scriptorium, Graveyard & NW Crypt Cellar entrance · N Wall Walk"),
     Zone("wall_zone",    "360° Wall Walk",         208,  192, 512, "#bec4cc", "Full 360° concentric elevated walkway (4 cardinal gates N/E/S/W) · Stamin-Up"),
 ]
@@ -354,39 +354,39 @@ STAIRS = [
 
 OUTER_BUILDINGS = [
     WallBuilding("Cooper's Barrel Shed",    0,  0.04, 192, 132, 160, "lean",  58, "wood",       "shingle",    False, True,  "out"),
-    WallBuilding("Lord's Granary",          2,  0.00, 232, 172, 224, "gable", 86, "plaster",    "slate",      False, True,  "out"),
+    WallBuilding("Lord's Granary",          2,  0.00, 232, 172, 224, "gable", 86, "wood",    "slate",      False, True,  "out"),
     WallBuilding("North Barbican Watch",    5,  0.00, 260, 188, 240, "gable", 92, "stone",      "slate",      False, True,  "out"),
     WallBuilding("Pilgrim's Shrine",        6,  0.06, 152, 140, 184, "hip",   84, "stone",      "slate",      False, True,  "out"),
-    WallBuilding("Gravedigger's Cottage",   8, -0.05, 196, 152, 176, "gable", 76, "plaster",    "shingle",    True,  True,  "out"),
-    WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "dark_stone", "dark_slate", False, False, "out"),
-    WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "stone",      "slate",      True,  True,  "out"),
-    WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "gable", 88, "plaster",    "slate",      True,  True,  "out"),
+    WallBuilding("Gravedigger's Cottage",   8, -0.05, 196, 152, 176, "gable", 76, "wood",    "shingle",    True,  True,  "out"),
+    WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "wood", "dark_slate", False, False, "out"),
+    WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "wood",      "slate",      True,  True,  "out"),
+    WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "gable", 88, "wood",    "slate",      True,  True,  "out"),
     WallBuilding("Tanner's Smokehouse",    14, -0.10, 180, 132, 168, "lean",  56, "wood",       "shingle",    True,  False, "out"),
-    WallBuilding("Miller's Sluice House",  16,  0.05, 204, 148, 184, "lean",  64, "moss_stone", "slate",      False, True,  "out"),
+    WallBuilding("Miller's Sluice House",  16,  0.05, 204, 148, 184, "lean",  64, "wood", "slate",      False, True,  "out"),
     WallBuilding("King's Toll Barbican",   17,  0.00, 272, 196, 252, "gable", 98, "stone",      "slate",      False, True,  "out"),
     WallBuilding("Charcoal Burner's Shed", 18, -0.12, 168, 120, 148, "lean",  52, "wood",       "shingle",    True,  False, "out"),
-    WallBuilding("Wheelwright's Workshop", 20,  0.10, 216, 156, 192, "gable", 78, "plaster",    "shingle",    True,  True,  "out"),
-    WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "hip",   96, "plaster",    "slate",      False, True,  "out"),
+    WallBuilding("Wheelwright's Workshop", 20,  0.10, 216, 156, 192, "gable", 78, "wood",    "shingle",    True,  True,  "out"),
+    WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "hip",   96, "wood",    "slate",      False, True,  "out"),
 ]
 
 INNER_BUILDINGS = [
     # East Stables Yard (Z=64) — 6 inner-wall medieval buildings
     WallBuilding("Master's Stables Barn",   0,  0.00, 224, 152, 192, "gable", 80, "wood",       "shingle",    False, True,  "in", "east_bailey",  64),
     WallBuilding("Hayloft & Tack Shed",     1,  0.00, 212, 144, 176, "lean",  56, "wood",       "shingle",    False, False, "in", "east_bailey",  64),
-    WallBuilding("East Armory & Fletcher",  2,  0.00, 228, 148, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "east_bailey",  64),
+    WallBuilding("East Armory & Fletcher",  2,  0.00, 228, 148, 208, "gable", 84, "wood",      "slate",      True,  True,  "in", "east_bailey",  64),
     WallBuilding("Farrier's Shoeing Shed", 20,  0.00, 204, 136, 168, "lean",  54, "wood",       "shingle",    True,  True,  "in", "east_bailey",  64),
-    WallBuilding("Brewmaster's Tavern",    21,  0.00, 228, 148, 208, "gable", 84, "plaster",    "slate",      True,  True,  "in", "east_bailey",  64),
-    WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "plaster",    "shingle",    False, True,  "in", "east_bailey",  64),
+    WallBuilding("Brewmaster's Tavern",    21,  0.00, 228, 148, 208, "gable", 84, "wood",    "slate",      True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "wood",    "shingle",    False, True,  "in", "east_bailey",  64),
 
     # North Abbey & Graveyard Yard (Z=64) — 4 inner-wall abbey & mortuary buildings
     WallBuilding("Abbey Cloister Chapel",   4,  0.14, 216, 148, 224, "gable", 88, "stone",      "slate",      False, True,  "in", "north_bailey", 64),
-    WallBuilding("Monks' Scriptorium",      6, -0.14, 212, 144, 200, "gable", 78, "plaster",    "slate",      True,  True,  "in", "north_bailey", 64),
+    WallBuilding("Monks' Scriptorium",      6, -0.14, 212, 144, 200, "gable", 78, "wood",    "slate",      True,  True,  "in", "north_bailey", 64),
     WallBuilding("Abbey Reliquary Chapel",  8,  0.00, 220, 148, 204, "gable", 80, "dark_stone", "dark_slate", False, False, "in", "north_bailey", 64),
-    WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "stone",      "slate",      True,  True,  "in", "north_bailey", 64),
+    WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "wood",      "slate",      True,  True,  "in", "north_bailey", 64),
 
     # SW Forge & Waterwheel (Z=32, POWER ZONE) — 3 smithy & mill buildings
-    WallBuilding("Royal Blacksmith Foundry", 13, 0.00, 232, 156, 212, "gable", 84, "stone",     "slate",      True,  True,  "in", "forge_zone",   32),
-    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 148, 196, "lean",  64, "moss_stone", "slate",      False, True,  "in", "forge_zone",   32),
+    WallBuilding("Royal Blacksmith Foundry", 13, 0.00, 232, 156, 212, "gable", 84, "wood",     "slate",      True,  True,  "in", "forge_zone",   32),
+    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 148, 196, "lean",  64, "wood", "slate",      False, True,  "in", "forge_zone",   32),
     WallBuilding("Smelter & Coal Shed",     15, -0.08, 192, 132, 160, "lean",  52, "wood",       "shingle",    True,  False, "in", "forge_zone",   32),
 
     # South Gate Yard (Z=64) — Garrison Guardhouse east of South Gate
@@ -814,13 +814,6 @@ STRUCTURES = [
     Box("Crypt Vault Pier SE", "crypt_zone",    256, -256,  320, -192, -128,  48, "crypt_pillar"),
     Box("Crypt Sarcophagus W", "crypt_zone",   -160,  -48,  -48,  128, -128, -40, "tomb"),
     Box("Crypt Sarcophagus E", "crypt_zone",     48,  -48,  160,  128, -128, -40, "tomb"),
-
-    # Exterior Courtyard Centerpiece Landmarks
-    Box("Toll Cart",           "south_bailey",  -80, -1040,   80,  -848,  64, 136, "cart"),
-    Box("Hay Wagon",           "east_bailey",  1216,   -80, 1376,   144,  64, 128, "wagon"),
-    Box("Stone Well",          "west_bailey", -1376,   -32, -1216,  128,  64, 160, "well"),
-    Box("Smithy Hearth & Bell","forge_zone",  -1248,  -960, -1088,  -816,  32, 160, "smithy"),
-    Box("Abbey Stone Cross",   "north_bailey",  -80,  1040,   80,  1200,  64, 208, "gravestone"),
 ]
 
 def pillar_poly(b):
@@ -865,7 +858,8 @@ ITEMS = [
 
     # Key Objectives (POWER SWITCH OUTSIDE IN SW FORGE; PACK-A-PUNCH UNDERGROUND IN CRYPT B1!)
     Item("Pack-a-Punch",     "pap",   "crypt_zone",      0,  -400, -128,  90, "Underground Crypt Basement (B1) south shrine"),
-    Item("Waterwheel Power", "power", "forge_zone",  -1440,  -912,   32,   0, "Outside SW Forge beside Royal Blacksmith Foundry"),
+    # On the south face of the Forge's north wall. The switch's back is 7 behind its middle, so it sits flat on the stone
+    Item("Waterwheel Power", "power", "forge_zone",  -1060,  -583,   32,   0, "On the Forge's north wall, just east of the Mill Arch"),
 
     # 3 Waterwheel Quest Parts
     Item("Sluice Crank",     "part",  "west_bailey", -1152,  -352,   64,  90, "West Herbary Yard stone bench"),
@@ -980,16 +974,16 @@ ROUTES = [
     Route("L3",  "Belfry Crown (F3) rooftop loop",        "keep_f3_zone", True,  448, [
         (-416, -352), (416, -352), (416, 448), (-416, 448), (-416, -352),
     ]),
-    Route("L4",  "South Gate Yard cart loop",             "south_bailey", True,   64, [
+    Route("L4",  "South Gate Yard loop",             "south_bailey", True,   64, [
         (-384, -1216), (384, -1216), (384, -776), (-384, -776), (-384, -1216),
     ]),
-    Route("L5",  "East Stables wagon loop",               "east_bailey",  True,   64, [
+    Route("L5",  "East Stables Yard loop",               "east_bailey",  True,   64, [
         (1096, -448), (1536, -448), (1536, 448), (1096, 448), (1096, -448),
     ]),
-    Route("L6",  "West Herbary well loop",                "west_bailey",  True,   64, [
+    Route("L6",  "West Herbary Yard loop",                "west_bailey",  True,   64, [
         (-1536, -288), (-1096, -288), (-1096, 384), (-1536, 384), (-1536, -288),
     ]),
-    Route("L7",  "SW Forge & Power foundry loop",         "forge_zone",   True,   32, [
+    Route("L7",  "SW Forge & Power loop",         "forge_zone",   True,   32, [
         (-1360, -928), (-1200, -1088), (-976, -1088), (-976, -704), (-1360, -704), (-1360, -928),
     ]),
     Route("L8",  "360° Wall Walk battlement loop",        "wall_zone",    True,  208, WALL_LOOP_PTS),
@@ -1528,7 +1522,7 @@ Generated by `tools/layout.py`. Do not edit by hand — change `tools/layout.py`
 def main():
     problems, narrow = check()
     print(
-        f"Castle Zvonov (v0.11.1 timber framing): {len(ZONES)} zones, {len(DOORS)} doors, "
+        f"Castle Zvonov (v0.12 new stone and timber houses): {len(ZONES)} zones, {len(DOORS)} doors, "
         f"{len(STAIRS)} stairs, {len(FLOOR_SLABS)} floor slabs, {len(WALLS)} wall pieces, "
         f"{len(INNER_BUILDINGS)} inner buildings, {len(OUTER_BUILDINGS)} outer buildings"
     )

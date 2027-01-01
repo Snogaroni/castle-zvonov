@@ -6,6 +6,17 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.12: New stone, timber houses, and no stray blocks
+
+*31 December 2026, 8:22 PM*
+
+- **Stray blocks gone:** The two mossy cubes, the wooden block in the South Yard, and two more like them (the hay wagon and the smithy) are removed. They were plain boxes standing in for props. The mossy blocks along the foot of the walls are plain castle stone now.
+- **Power switch on a wall:** It's mounted flat on the Forge's north wall, just east of the Mill Arch, with a light on it. The slab it was half stuck to is gone.
+- **New castle stone:** Darker weathered blocks on the ground floor, paler ones above, and rubble stone on the outer walls, instead of clean tan blocks. The Crypt has dark granite blocks. Floors, grass, and dirt are new too, and the gates are dark iron instead of nearly white.
+- **Houses:** 22 of the 28 are timber now and 6 are stone. Each has a stone foot, oak framing, a door, shutters, and a roof with eaves. Some were blank before because their texture was almost a flat colour.
+- **Roof tiles and wood grain** follow the shape they're on.
+- **BO3 map:** 6,820 brushes, 0 problems. Compile, Light, and Link finished with no errors. Not playtested yet.
+
 ## 0.11.1: Ready to build in Black Ops III
 
 *31 December 2026, 6:53 PM*

@@ -12,7 +12,6 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
 """
 import json
 import sys
-import zlib
 from itertools import combinations
 from math import atan2, cos, degrees, hypot, radians, sin
 
@@ -25,34 +24,52 @@ BLOCKS = L.ROOT / "map" / "prefabs" / "blocks.map"
 MAIN = L.ROOT / "map" / f"{NAME}.map"
 SCRIPT = L.ROOT / "usermap" / "scripts" / "zm" / f"{NAME}.gsc"
 
-# Pure stock BO3 weathered medieval stone palette (zero brick)
 HIDDEN = "caulk"
 CLIP = "clip"
-# What each surface is made of: (material name, how many units one copy covers). To try other Mod Tools materials, put only
-# the ones you want to change in tools/textures.json, such as {"CURTAIN_STONE": ["material_name", 128]}
+# What each surface is made of: (material name, how many units one copy covers). All of them come with the Mod Tools, and
+# were picked by looking at the pictures themselves. To try others, put only the ones you want to change in
+# tools/textures.json, such as {"CURTAIN_STONE": ["material_name", 128]}
 TEXTURES = {
-    "CURTAIN_STONE": ("t7_rock_wall_grouted", 128),
-    "BLOCK_STONE": ("t7_cai_stone_block_wall_01", 128),
-    "AGED_STONE": ("t7_cai_stone_block_wall_01_dam", 128),
-    "MOSS_STONE": ("t7_stone_moss_lichen", 128),
-    "DARK_STONE": ("t7_stone_granite_cracked_dark", 128),
+    "CURTAIN_STONE": ("t7_rock_wall_loose", 160),                     # outer walls: rubble stone
+    "BLOCK_STONE": ("t7_stone_wall_blocks_01", 160),                  # castle, upper floors: pale weathered blocks
+    "AGED_STONE": ("t7_stone_sandstone_block_med_01_grey", 128),      # castle, ground floor and trim: darker blocks
+    "MOSS_STONE": ("t7_brick_rock_wall_moss_01", 128),
+    "DARK_STONE": ("t7_stone_granite_block_med_01", 128),             # Crypt
+    "HOUSE_STONE": ("t7_stone_wall_medieval", 128),
+    "PLINTH": ("t7_stone_wall_cut_fieldstone", 128),                  # the stone foot under every house
     "COBBLE": ("t7_stone_cobblestone_01", 96),
-    "FLAGSTONE": ("t7_stone_flagstone_floor", 96),
+    "FLAGSTONE": ("t7_stone_flagstone_floor_02", 128),
+    "HALL_FLOOR": ("t7_stone_gneiss_tile_irregular", 128),
     "ROOF": ("t7_stone_slate_roof_tile_01", 96),
-    "PLASTER": ("t7_plaster_smooth_light_01", 128),
-    "WOOD": ("t7_wood_planks_rustic", 64),
-    "DARK_WOOD": ("t7_wood_worn_darker_brown", 64),
-    "DIRT": ("t7_dirt_rocky_02", 128),
-    "GRASS": ("t7_grass_lawn_medium_small_green_vibrant", 128),
-    "IRON": ("t7_metal_bare_iron_matte", 64),
-    "WATER": ("t7_water_pond", 128),
+    "SHINGLE": ("p7_vld_wood_shingles_01", 192),
+    "WOOD": ("t7_wood_planks_rustic", 128),
+    "WOOD_GREY": ("t7_wood_planks_weathered_teak", 128),
+    "WOOD_MOSSY": ("t7_wood_worn_decaying_01", 96),
+    "DOOR_WOOD": ("t7_wood_worn_dark_oak", 64),                       # warmer, so doors and shutters stand out
+    "DARK_WOOD": ("t7_wood_planks_worn", 96),
+    "BEAM": ("t7_wood_beam_worn_oak_bleached_dark", (32, 128)),       # a tall picture: 32 across, 128 along the grain
+    "DIRT": ("t7_dirt_grassy_forest_ground", 128),
+    "GRASS": ("t7_grass_crab_low_sparse_green", 160),
+    "IRON": ("t7_metal_worn_painted_graphite_dirty", 64),
 }
 SWAPS = L.ROOT / "tools" / "textures.json"
 if SWAPS.exists():
     for _role, _paint in json.loads(SWAPS.read_text(encoding="utf-8")).items():
         if _role not in TEXTURES:
             sys.exit(f"tools/textures.json: there's no surface called {_role}. Pick from {', '.join(TEXTURES)}")
-        TEXTURES[_role] = (str(_paint[0]), int(_paint[1]))
+        TEXTURES[_role] = (str(_paint[0]), tuple(_paint[1]) if isinstance(_paint[1], list) else int(_paint[1]))
+
+
+def rows(paint):
+    """A roof's texture, turned on each side so its rows follow the eaves and the right way is up."""
+    def pick(way):
+        x, y, z = way
+        if abs(z) < max(abs(x), abs(y)) or hypot(x, y) < abs(z) * .02:  # steep sides come out right already
+            return paint
+        return (*paint[:2], round(degrees(atan2(x, -y)) % 360, 2))
+    return pick
+
+
 CURTAIN_STONE = TEXTURES["CURTAIN_STONE"]
 BLOCK_STONE = TEXTURES["BLOCK_STONE"]
 AGED_STONE = TEXTURES["AGED_STONE"]
@@ -60,14 +77,20 @@ MOSS_STONE = TEXTURES["MOSS_STONE"]
 DARK_STONE = TEXTURES["DARK_STONE"]
 COBBLE = TEXTURES["COBBLE"]
 FLAGSTONE = TEXTURES["FLAGSTONE"]
-ROOF = TEXTURES["ROOF"]
-PLASTER = TEXTURES["PLASTER"]
+HALL_FLOOR = TEXTURES["HALL_FLOOR"]
+HOUSE_STONE = TEXTURES["HOUSE_STONE"]
+PLINTH = TEXTURES["PLINTH"]
+ROOF = rows(TEXTURES["ROOF"])
+SHINGLE = rows(TEXTURES["SHINGLE"])
 WOOD = TEXTURES["WOOD"]
 DARK_WOOD = TEXTURES["DARK_WOOD"]
+DOOR_WOOD = TEXTURES["DOOR_WOOD"]
+HOUSE_WOODS = (WOOD, TEXTURES["WOOD_GREY"], TEXTURES["WOOD_MOSSY"])
+BEAM = TEXTURES["BEAM"]
+BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
-WATER = TEXTURES["WATER"]
 
 CORE = "_prefabs/zm/zm_core/{}.map"
 REACH = 48
@@ -111,8 +134,6 @@ WALL_GUNS = [
     ("KN-44",   "ar_standard",   "forge_zone",   -832, -736, 180),
 ]
 
-POWER_SWITCH_POS = (-1440, -912, 32, 0)
-
 
 def facing(x, y, to):
     return round(degrees(atan2(to[1] - y, to[0] - x))) % 360
@@ -124,7 +145,7 @@ def step(yaw):
 
 def zone_floor_mat(zkey):
     return {
-        "start_zone":   FLAGSTONE,
+        "start_zone":   HALL_FLOOR,
         "keep_f2_zone": WOOD,
         "keep_f3_zone": COBBLE,
         "south_bailey": COBBLE,
@@ -132,9 +153,23 @@ def zone_floor_mat(zkey):
         "west_bailey":  GRASS,
         "forge_zone":   FLAGSTONE,
         "north_bailey": GRASS,
-        "crypt_zone":   FLAGSTONE,
+        "crypt_zone":   HALL_FLOOR,
         "wall_zone":    COBBLE,
     }[zkey]
+
+
+def castle_stone(z):
+    """The castle's ground floor is darker, heavier stone than the floors above it."""
+    return AGED_STONE if z < 253 else BLOCK_STONE
+
+
+def _timber(name, poly, z1, z2):
+    """A beam or a post, with the wood's grain running along it."""
+    dx, dy = max(((b[0] - a[0], b[1] - a[1]) for a, b in zip(poly, poly[1:] + poly[:1])), key=lambda v: hypot(*v))
+    if z2 - z1 > hypot(dx, dy):
+        return _poly_prism(name, poly, z1, z2, BEAM, BEAM, BEAM, ghost=True)
+    end = (*BEAM, round(degrees(atan2(dx, -dy)) % 360, 2))
+    return _poly_prism(name, poly, z1, z2, end, BEAM_FLAT, end, ghost=True)
 
 
 def _poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN, ghost=False):
@@ -148,7 +183,7 @@ def _poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN, gho
 def _bastion_tower(world, name, cx, cy, z1, z2, r=92, roof_h=156, body_mat=CURTAIN_STONE):
     ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, k, 16)]
     world.append(_poly_prism(f"{name} body", ring(r), z1, z2, body_mat, body_mat, ghost=True))
-    world.append(_loft(f"{name} foot", ring(r + 18), ring(r + 3), z1, z1 + 150, MOSS_STONE))
+    world.append(_loft(f"{name} foot", ring(r + 18), ring(r + 3), z1, z1 + 150, body_mat))
     world.append(_poly_prism(f"{name} crown", ring(r + 10), z2, z2 + 20, AGED_STONE, AGED_STONE, ghost=True))
     world.append(_cone(f"{name} roof", ring(r + 18), z2 + 20, (cx, cy, z2 + 20 + roof_h), ROOF))
 
@@ -179,65 +214,91 @@ def _cone(name, ring, z, tip, paint):
 
 
 def _convex_brush(name, faces, middle, paint, ghost=True):
-    out = []
-    for a, b, c in faces:
-        away = M.dot(M.cross(M.minus(a, b), M.minus(c, b)), M.minus(a, middle)) > 0
-        out.append(((a, b, c) if away else (c, b, a), paint))
-    return M.shape(name, out, ghost=ghost)
+    """paint is one texture, or a list with one for each side."""
+    paints = paint if isinstance(paint, list) else [paint] * len(faces)
+    return M.shape(name, [M.facing_out(*f, middle, p) for f, p in zip(faces, paints)], ghost=ghost)
 
 
 def _wall_building_brushes(world, solid_polys, idx, b):
-    """Emit BO3 brushes for an outer (ghost) or inner (solid wall, ghost roof) medieval building."""
+    """One house against the wall: a stone foot, plank or stone walls, oak framing, a door, shutters and a roof with eaves.
+    Inner houses are solid up to the roof. Players walk through the trim, so nobody snags on it."""
     g = L.building_geom(b)
-    bl, br, fr, fl = g["bl"], g["br"], g["fr"], g["fl"]
-    poly = g["poly"]
-    plinth_mat = DARK_STONE if b.wall_mat == "dark_stone" else MOSS_STONE
-    wall_mat = {
-        "stone": CURTAIN_STONE,
-        "moss_stone": MOSS_STONE,
-        "dark_stone": DARK_STONE,
-        "plaster": PLASTER,
-        "wood": WOOD,
-    }[b.wall_mat]
-    roof_mat = ROOF if b.roof_mat in ("slate", "dark_slate") else DARK_WOOD
+    bl, br, poly = g["bl"], g["br"], g["poly"]
+    (nx, ny), (tx, ty) = g["n"], g["t"]
+    wood = b.wall_mat == "wood"
+    wall_mat = HOUSE_WOODS[idx % len(HOUSE_WOODS)] if wood else DARK_STONE if b.wall_mat == "dark_stone" else HOUSE_STONE
+    roof_mat = SHINGLE if b.roof_mat == "shingle" else ROOF
+    inner = b.side == "in"
+    back, front, hw = (2 if inner else -4), b.depth, b.width / 2
     zb = b.base_z
     h = zb + b.h_wall
     tag = f"{b.side} {idx} {b.name}"
-    wall_ghost = (b.side == "out")
+    ox, oy = (bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2
 
-    if wall_ghost:
-        world.append(_poly_prism(f"{tag} plinth", poly, zb - 32, zb + 52, plinth_mat, plinth_mat, HIDDEN, ghost=True))
-        world.append(_poly_prism(f"{tag} wall", poly, zb + 52, h, wall_mat, wall_mat, HIDDEN, ghost=True))
-    else:
-        # Solid inner-wall building sits cleanly ON top of the bailey floor slab (z = zb..h)
-        world.append(_poly_prism(f"{tag} plinth", poly, zb, zb + 52, plinth_mat, plinth_mat, HIDDEN, ghost=False))
-        world.append(_poly_prism(f"{tag} wall", poly, zb + 52, h, wall_mat, wall_mat, HIDDEN, ghost=False))
+    def at(d, w):
+        """A spot d out from the castle wall and w along it."""
+        return round(ox + nx * (d - back) + tx * w, 2), round(oy + ny * (d - back) + ty * w, 2)
+
+    def box(what, d1, d2, w1, w2, z1, z2, paint):
+        world.append(_poly_prism(f"{tag} {what}", [at(d1, w1), at(d2, w1), at(d2, w2), at(d1, w2)], z1, z2, paint, paint, paint, ghost=True))
+
+    def hull(what, outline, w1, w2, paints):
+        """An outline of (out from the wall, up) points, stretched along the wall. One paint for each edge, then the ends."""
+        lo, hi = ([(*at(d, w), z) for d, z in outline] for w in (w1, w2))
+        n = len(outline)
+        faces = [(lo[k], lo[(k + 1) % n], hi[k]) for k in range(n)] + [tuple(lo[:3]), tuple(hi[:3])]
+        world.append(_convex_brush(f"{tag} {what}", faces, tuple(sum(p[k] for p in lo + hi) / (2 * n) for k in range(3)), paints))
+
+    world.append(_poly_prism(f"{tag} plinth", poly, zb if inner else zb - 32, zb + 52, PLINTH, PLINTH, HIDDEN, ghost=not inner))
+    world.append(_poly_prism(f"{tag} wall", poly, zb + 52, h, wall_mat, wall_mat, HIDDEN, ghost=not inner))
+    if inner:
         solid_polys.append((f"{tag} body", poly, zb, h))
 
-    bl0, br0, fr0, fl0 = (*bl, h), (*br, h), (*fr, h), (*fl, h)
+    # Oak framing
+    box("plate", back, front + 4, -hw - 4, hw + 4, h - 10, h, BEAM_FLAT)
+    if wood:
+        box("sill", back, front + 4, -hw - 4, hw + 4, zb + 48, zb + 58, BEAM_FLAT)
+        for side in (-1, 1):
+            box(f"corner {side}", front - 8, front + 4, *sorted((side * (hw - 8), side * (hw + 4))), zb + 58, h - 10, BEAM)
+            world.append(M.pole(f"{tag} brace {side}", (*at(12, side * (hw + 1)), zb + 62), (*at(front - 14, side * (hw + 1)), h - 14), 3.5, BEAM))
+
+    # A door in the middle of the front, and shuttered windows beside it
+    if b.h_wall >= 164:
+        box("door", front - 1, front + 5, -22, 22, zb, zb + 86, DOOR_WOOD)
+        for side in (-1, 1):
+            box(f"jamb {side}", front - 1, front + 6, *sorted((side * 22, side * 29)), zb, zb + 86, BEAM)
+            if wood:
+                box(f"stud {side}", front - 1, front + 4, *sorted((side * 23, side * 29)), zb + 95, h - 10, BEAM)
+        box("lintel", front - 1, front + 7, -33, 33, zb + 86, zb + 95, BEAM_FLAT)
+    wz = min(h - 42, zb + 112)
+    for side in (-1, 1) if b.width >= 210 else (1,):
+        mid = round(side * hw * .6)
+        box(f"window {side}", front - 1, front + 5, mid - 16, mid + 16, wz - 19, wz + 19, BEAM)
+        for leaf, (w1, w2) in enumerate(((-12, -.75), (.75, 12))):
+            box(f"shutter {side} {leaf}", front - 1, front + 6.5, mid + w1, mid + w2, wz - 15, wz + 15, DOOR_WOOD)
+
+    # The roof: boards with eaves, over a filled-in end wall
+    up = h + b.roof_h
+    board = [DARK_WOOD, BEAM_FLAT, roof_mat, BEAM_FLAT, BEAM_FLAT, BEAM_FLAT]  # underneath, edge, top, edge, ends
     if b.roof_style == "lean":
-        bl1, br1 = (*bl, h + b.roof_h), (*br, h + b.roof_h)
-        mid = ((bl[0] + br[0] + fr[0] + fl[0]) / 4, (bl[1] + br[1] + fr[1] + fl[1]) / 4, h + b.roof_h * 0.28)
-        faces = [(bl0, br0, fr0), (bl0, br0, br1), (bl1, br1, fr0), (bl0, fl0, bl1), (br0, fr0, br1)]
-        world.append(_convex_brush(f"{tag} roof", faces, mid, roof_mat, ghost=True))
+        drop = 14 * b.roof_h / (front - back)
+        hull("gable", [(back, h), (front, h), (back, up)], -hw, hw, [HIDDEN] * 3 + [wall_mat] * 2)
+        hull("roof", [(back, up), (front + 14, h - drop), (front + 14, h - drop + 6), (back, up + 6)], -hw - 10, hw + 10, board)
     elif b.roof_style == "gable":
-        rl = ((bl[0] + fl[0]) / 2, (bl[1] + fl[1]) / 2, h + b.roof_h)
-        rr = ((br[0] + fr[0]) / 2, (br[1] + fr[1]) / 2, h + b.roof_h)
-        mid = ((bl[0] + br[0] + fr[0] + fl[0]) / 4, (bl[1] + br[1] + fr[1] + fl[1]) / 4, h + b.roof_h * 0.35)
-        faces = [(bl0, br0, fr0), (bl0, br0, rr), (fl0, fr0, rr), (bl0, fl0, rl), (br0, fr0, rr)]
-        world.append(_convex_brush(f"{tag} roof", faces, mid, roof_mat, ghost=True))
+        ridge = (back + front) / 2
+        drop = 12 * b.roof_h / (front - ridge)
+        hull("gable", [(back, h), (front, h), (ridge, up)], -hw, hw, [HIDDEN] * 3 + [wall_mat] * 2)
+        hull("roof front", [(ridge, up), (front + 12, h - drop), (front + 12, h - drop + 8), (ridge, up + 8)], -hw - 10, hw + 10, board)
+        hull("roof back", [(ridge, up), (back, h), (back, h + 8), (ridge, up + 8)], -hw - 10, hw + 10, board)
     else:
-        apex = (g["mid"][0], g["mid"][1], h + b.roof_h)
-        mid = (g["mid"][0], g["mid"][1], h + b.roof_h * 0.28)
-        faces = [(bl0, br0, fr0), (bl0, br0, apex), (br0, fr0, apex), (fr0, fl0, apex), (fl0, bl0, apex)]
-        world.append(_convex_brush(f"{tag} roof", faces, mid, roof_mat, ghost=True))
+        ring = [(*at(d, w), h) for d, w in ((back, -hw - 10), (front + 12, -hw - 10), (front + 12, hw + 10), (back, hw + 10))]
+        tip = (*at((back + front) / 2, 0), up)
+        faces = [tuple(ring[:3])] + [(ring[k], ring[(k + 1) % 4], tip) for k in range(4)]
+        world.append(_convex_brush(f"{tag} roof", faces, (tip[0], tip[1], h + b.roof_h * .28), [DARK_WOOD] + [roof_mat] * 4))
 
     if b.chimney:
-        tx, ty = g["t"]
-        nx, ny = g["n"]
-        ax = (bl[0] + br[0]) * 0.5 + nx * (b.depth * 0.35) + tx * (b.width * 0.22)
-        ay = (bl[1] + br[1]) * 0.5 + ny * (b.depth * 0.35) + ty * (b.width * 0.22)
-        world.append(M.block(f"{tag} chimney", (ax - 14, ay - 14, h - 4, ax + 14, ay + 14, h + b.roof_h + 46), AGED_STONE, ghost=True))
+        ax, ay = at(back + front * .35, b.width * .22)
+        world.append(M.block(f"{tag} chimney", (ax - 14, ay - 14, h - 4, ax + 14, ay + 14, up + 46), PLINTH, ghost=True))
 
 
 def build():
@@ -293,7 +354,7 @@ def build():
             else:
                 d = (st.x2 - st.x1) / sub_n
                 box = (st.x2 - (k + 1) * d, st.y1, z_bot, st.x2 - k * d, st.y2, z_top)
-            add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, DARK_STONE if st.zone == "crypt_zone" else CURTAIN_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
+            add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, DARK_STONE if st.zone == "crypt_zone" else AGED_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
 
     # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------
     for idx, w in enumerate(L.WALLS):
@@ -304,7 +365,7 @@ def build():
         elif w.kind == "rail":
             paint = AGED_STONE
         else:
-            paint = AGED_STONE if zlib.crc32(f"{w.name} {idx}".encode()) % 5 < 2 else BLOCK_STONE  # weather some of it
+            paint = castle_stone(w.z1)
         add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint)
         if w.kind == "parapet":
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
@@ -323,7 +384,7 @@ def build():
     # --- 3. All 19 Door Archways & 4 Cardinal Wall Walk Gatehouse Roofs --------------------
     for d in L.DOORS:
         clear_top, z_top = L.door_arch(d)
-        arch_mat = DARK_STONE if d.n in (12, 13) else BLOCK_STONE
+        arch_mat = DARK_STONE if d.n in (12, 13) else castle_stone(d.z)
         if z_top > clear_top:
             add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (arch_mat, arch_mat, arch_mat))
         if d.z == 208:
@@ -339,35 +400,40 @@ def build():
 
     for idx, stone in enumerate(L.ARCHES):
         what = stone[0]
-        world.append(_upright(f"arch {what} {idx}", stone, AGED_STONE if what == "ring" else BLOCK_STONE, ghost=what != "fill"))
+        low = min(p[2] for side in C.corners(stone) for p in side)
+        paint = castle_stone(low)
+        if what == "ring":  # the ring of stones round an arch stands out from its wall
+            paint = BLOCK_STONE if paint == AGED_STONE else AGED_STONE
+        world.append(_upright(f"arch {what} {idx}", stone, paint, ghost=what != "fill"))
 
     # --- 4. 8 Outer Bastions, Castle Tower Tops, Roofs & Trim, and 28 Inner/Outer Wall Buildings -----
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
-        body_mat = DARK_STONE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else CURTAIN_STONE)
-        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, r=96, roof_h=168, body_mat=body_mat)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, r=96, roof_h=168)
 
     for name, poly, z1, z2 in C.tower_tops():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
         world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
-    trim = {"beam": DARK_WOOD, "post": AGED_STONE, "pinnacle": BLOCK_STONE}
+    trim = {"post": AGED_STONE, "pinnacle": BLOCK_STONE}
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
-        world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
+        world.append(_timber(f"{kind} {idx}", poly, z1, z2) if kind == "beam" else
+                     _poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
 
     # Timber framing under the plank floors
     for idx, (kind, poly, z1, z2) in enumerate(L.TIMBERS):
-        paint = DARK_WOOD if kind == "timber" else AGED_STONE
-        world.append(_poly_prism(f"{kind} {idx}", poly, z1, z2, paint, paint, paint, ghost=True))
+        world.append(_timber(f"{kind} {idx}", poly, z1, z2) if kind == "timber" else
+                     _poly_prism(f"{kind} {idx}", poly, z1, z2, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
     for idx, brace in enumerate(L.BRACES):
-        world.append(_upright(f"brace {idx}", brace, DARK_WOOD))
+        world.append(_upright(f"brace {idx}", brace, BEAM))
 
-    # Worn stone: sloping wall feet, chipped battlements, cap stones and rubble. Mossier on the damp north and west sides
+    # Worn stone: sloping wall feet, chipped battlements, cap stones and rubble. Only small cap stones and rubble get moss
     for idx, (what, low, high, z1, z2) in enumerate(L.WORN_STONE):
-        x, y = low[0]
-        damp = y > 500 or x < -900
-        paint = MOSS_STONE if (what == "footing" and damp) or (what in ("cap", "rock") and idx % 3 == 0) else (AGED_STONE if idx % 2 else BLOCK_STONE)
+        if what == "footing":  # the same stone as the wall: in moss, these looked like stray blocks
+            paint = AGED_STONE
+        else:
+            paint = MOSS_STONE if what != "merlon" and idx % 3 == 0 else AGED_STONE if idx % 2 else BLOCK_STONE
         world.append(_loft(f"worn {what} {idx}", low, high, z1, z2, paint))
 
     for idx, b in enumerate(L.ALL_WALL_BUILDINGS):
@@ -395,13 +461,8 @@ def build():
             "altar": BLOCK_STONE,
             "crypt_pillar": DARK_STONE,
             "pillar": AGED_STONE,
-            "post": DARK_WOOD,
+            "post": BEAM,
             "table": WOOD,
-            "cart": WOOD,
-            "wagon": DARK_WOOD,
-            "well": MOSS_STONE,
-            "smithy": BLOCK_STONE,
-            "gravestone": MOSS_STONE,
             "tomb": DARK_STONE,
         }.get(b.kind, CURTAIN_STONE)
         if b.kind in ("pillar", "crypt_pillar"):
@@ -416,10 +477,6 @@ def build():
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             add_ghost("altar cross stem", (cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76), IRON)
             add_ghost("altar cross arm", (cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58), IRON)
-        elif b.kind == "smithy":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            add_ghost("smithy chimney", (cx - 28, cy - 28, b.z2, cx + 28, cy + 28, b.z1 + 240), AGED_STONE)
-            add_ghost("waterwheel rim", (-1496, -1040, 48, -1464, -880, 192), DARK_WOOD)
 
     # --- 6. All 19 Doors (17 buyable zombie_debris + 2 power electric_door Crypt gates) ----
     for d in L.DOORS:
@@ -539,8 +596,9 @@ def build():
             thing("script_struct", chest, script_noteworthy=chest, targetname="treasure_chest_use", zombie_cost=950, **place)
             thing("zbarrier_zmcore_MagicBox", chest, script_noteworthy=f"{chest}_zbarrier", **place, **MAGIC_BOX)
 
-    px, py, pz, pyaw = POWER_SWITCH_POS
-    piece("power_switch", "power_switch", px, py, pz, pyaw)
+    for it in L.ITEMS:
+        if it.kind == "power":
+            piece("power_switch", "power_switch", it.x, it.y, it.z, it.yaw)
 
     for gname, gpiece, gzone, gx, gy, gyaw in WALL_GUNS:
         gz = L.ZONE_BY_KEY[gzone].z
@@ -589,8 +647,8 @@ def build():
         # Castle Floor 3 Belfry Pavilion glow
         ("keep F3 belfry S", 0, -128, 560, 7, 520),
         ("keep F3 belfry N", 0,  256, 560, 7, 520),
-        # Outside Forge warm hearth glow
-        ("forge hearth", -1200, -900, 148, 7, 560),
+        # Torchlight on the power switch, so it's easy to find
+        ("power switch", -1060, -650, 150, 7, 560),
     ):
         thing(
             "light",

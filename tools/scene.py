@@ -483,39 +483,6 @@ def scene():
             for tx in (b.x1 + 36, (b.x1 + b.x2) / 2, b.x2 - 36):
                 world.box(tx - 8, b.y1 + 12, b.z1, tx + 8, b.y2 - 12, b.z1 + 32, DARK_OAK)
 
-        elif b.kind == "cart":
-            world.box(b.x1, b.y1, b.z1 + 22, b.x2, b.y2, b.z1 + 42, OAK, PLANKS_Y)
-            world.box(b.x1 + 4, b.y1 + 4, b.z1 + 42, b.x2 - 4, b.y2 - 4, b.z1 + 66, DARK_OAK, PLANKS_Y)
-            world.box(b.x1 + 16, b.y1 + 24, b.z1 + 66, b.x2 - 16, b.y2 - 24, b.z1 + 84, STRAW)
-            for wx in (b.x1 - 4, b.x2 + 4):
-                world.wheel(0, wx, (b.y1 + b.y2) / 2, b.z1 + 26, 26, 8, DARK_OAK)
-
-        elif b.kind == "wagon":
-            world.box(b.x1, b.y1, b.z1 + 18, b.x2, b.y2, b.z1 + 48, STRAW)
-            world.box(b.x1 + 6, b.y1 + 6, b.z1 + 8, b.x2 - 6, b.y2 - 6, b.z1 + 22, OAK, PLANKS)
-
-        elif b.kind == "well":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.tube(cx, cy, b.z1, b.z1 + 40, 56, 54, MOSS_STONE, STONE, 12)
-            world.tube(cx, cy, b.z1 + 24, b.z1 + 26, 40, 40, "#1c3f52", WATER, 10)
-            for px in (cx - 46, cx + 46):
-                world.rod((px, cy, b.z1 + 36), (px, cy, b.z1 + 112), 8, DARK_OAK)
-            world.tube(cx, cy, b.z1 + 110, b.z1 + 158, 72, 6, SLATE, ROOFING, 4)
-
-        elif b.kind == "smithy":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.box(b.x1 + 8, b.y1 + 8, b.z1, b.x2 - 8, b.y2 - 8, b.z1 + 56, STONE_DARK, STONE)
-            world.box(b.x1 + 28, b.y1 + 28, b.z1 + 56, b.x2 - 28, b.y2 - 28, b.z1 + 84, FORGE_GLOW, GLOW)
-            world.box(cx - 28, cy - 28, b.z1 + 84, cx + 28, cy + 28, b.z1 + 240, ASHLAR, STONE)
-            world.wheel(1, -1480, -960, 108, 84, 28, DARK_OAK, PLANKS)
-            boards.append(["power", -1440, -912, 118, 0, 96, 36])
-
-        elif b.kind == "gravestone":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 24, MOSS_STONE, STONE)
-            world.box(cx - 10, cy - 10, b.z1 + 24, cx + 10, cy + 10, b.z1 + 136, LIMESTONE, STONE)
-            world.box(cx - 38, cy - 8, b.z1 + 88, cx + 38, cy + 8, b.z1 + 104, LIMESTONE, STONE)
-
         elif b.kind == "tomb":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 52, CRYPT_GRANITE, STONE)
             world.box(b.x1 - 6, b.y1 - 6, b.z1 + 52, b.x2 + 6, b.y2 + 6, b.z2, LIMESTONE, STONE)
@@ -533,9 +500,11 @@ def scene():
             boards.append(["pap", it.x, it.y + 32, it.z + 96, 90, 88, 28])
             label("Pack-a-Punch", it.x, it.y + 20, it.z + 144, 26, "#d0bfff")
         elif it.kind == "power":
-            world.box(it.x - 16, it.y - 16, it.z, it.x + 16, it.y + 16, it.z + 52, IRON, METAL)
-            world.box(it.x - 6, it.y - 6, it.z + 52, it.x + 6, it.y + 6, it.z + 64, FORGE_GLOW, GLOW)
-            label("Power Switch", it.x, it.y, it.z + 94, 24, "#ffd43b")
+            # Flat on the wall behind it, facing south
+            world.box(it.x - 20, it.y - 5, it.z, it.x + 20, it.y + 7, it.z + 95, IRON, METAL)
+            world.box(it.x - 6, it.y - 9, it.z + 42, it.x + 6, it.y - 5, it.z + 58, FORGE_GLOW, GLOW)
+            boards.append(["power", it.x, it.y + 5.5, it.z + 120, 270, 96, 36])
+            label("Power Switch", it.x, it.y - 8, it.z + 152, 24, "#ffd43b")
         elif it.kind == "part":
             world.box(it.x - 14, it.y - 14, it.z, it.x + 14, it.y + 14, it.z + 28, "#705330", PLANKS)
             world.ball(it.x, it.y, it.z + 36, 9, 9, 9, GOLD, GLOW)

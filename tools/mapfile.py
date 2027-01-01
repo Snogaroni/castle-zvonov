@@ -29,11 +29,13 @@ def new_id(name):
 
 def side(corners, paint):
     """One line of a block: three corners of a side, then its texture. paint is a name, or (name, inches
-    one copy of the picture covers, turn). Treyarch draws 64 inches to a copy, so that is the default."""
+    one copy of the picture covers, turn). Treyarch draws 64 inches to a copy, so that is the default.
+    A picture that isn't square has two sizes: (across, down)."""
     texture, size, turn = (paint, None, 0) if isinstance(paint, str) else (*paint, 0)[:3]
     size = size or (128 if texture.startswith("script_") else 64)
+    across, down = size if isinstance(size, tuple) else (size, size)
     points = " ".join("( {:g} {:g} {:g} )".format(*c) for c in corners)
-    return f" {points} {texture} {size:g} {size:g} 0 0 {turn:g} 0 lightmap_gray 16384 16384 0 0 0 0\n"
+    return f" {points} {texture} {across:g} {down:g} 0 0 {turn:g} 0 lightmap_gray 16384 16384 0 0 0 0\n"
 
 
 def block(name, box, paint, ghost=False):
@@ -106,7 +108,8 @@ def whole_pieces(outline):
 
 def prism(name, outline, axis, low, high, paint, ghost=True):
     """An outline stretched along an axis, such as a roof. For axis x the outline is (y, z) points, for y it
-    is (x, z), and for z it is (x, y). paint is one texture, or a list: one for each edge, then the two ends."""
+    is (x, z), and for z it is (x, y). paint is one texture, or a list: one for each edge, then the two ends.
+    A paint can also be a function that picks the texture from the way a side faces."""
     turns = [turn_at(a, b, c) for a, b, c in zip(outline, outline[1:] + outline[:1], outline[2:] + outline[:2])]
     if min(turns) < -1e-6 and max(turns) > 1e-6:  # its sides would cut each other away, or run off across the whole map
         raise ValueError(f"{name} has a dent in it, so it can't be one block: {outline}")
@@ -118,9 +121,16 @@ def prism(name, outline, axis, low, high, paint, ghost=True):
     sides += [(tuple(put(p, t) for p in outline[:3]), paints[n + k]) for k, t in enumerate((low, high))]
     out = []
     for (a, b, c), look in sides:  # the corners have to go round the right way, or the side faces inwards
-        away = dot(cross(minus(a, b), minus(c, b)), minus(a, middle)) > 0
-        out.append(((a, b, c) if away else (c, b, a), look))
+        out.append(facing_out(a, b, c, middle, look))
     return shape(name, out, ghost)
+
+
+def facing_out(a, b, c, middle, paint):
+    """(corners, texture) for one side of a shape, with its corners going round so it faces away from the middle."""
+    way = cross(minus(a, b), minus(c, b))
+    if dot(way, minus(a, middle)) <= 0:
+        a, c, way = c, a, tuple(-k for k in way)
+    return (a, b, c), paint(way) if callable(paint) else paint
 
 
 def pole(name, p, q, r, paint, ghost=True):

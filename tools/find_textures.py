@@ -36,7 +36,7 @@ def tools_folders():
 def materials(folder):
     """{material name: the asset file it's in}. A copy made from another material counts if the original does."""
     found, copies = {}, []
-    for gdt in (folder / "source_data").rglob("*.gdt"):
+    for gdt in [f for d in ("source_data", "texture_assets") for f in (folder / d).rglob("*.gdt")]:
         for name, parent in MATERIAL.findall(gdt.read_text(encoding="utf-8", errors="replace")):
             if parent:
                 copies.append((name, parent, gdt.name))
@@ -79,7 +79,7 @@ def main():
     import greybox
     lines += ["## What the map uses now", ""]
     for role, (name, size) in greybox.TEXTURES.items():
-        lines.append(f"- {role}: `{name}`, {size} units" + ("" if name in found else " **(not found in the Mod Tools)**"))
+        lines.append(f"- {role}: `{name}`, {' x '.join(map(str, size)) if isinstance(size, tuple) else size} units" + ("" if name in found else " **(not found in the Mod Tools)**"))
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(castle)} of {len(found)} materials look like Der Eisendrache. Wrote {OUT.relative_to(L.ROOT)}")
 

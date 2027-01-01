@@ -30,6 +30,8 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 ## Checking & layout
 
 - **"It finished" isn't "it worked":** Always read tool output and exit codes.
+- **Props need a game version too:** A prop that looks detailed in the browser castle is only a plain box in the game unless `greybox.py` draws it. Don't add one to `STRUCTURES` without that.
+- **Look at textures, don't trust names:** `t7_stone_granite_cracked_dark` is a flat near-black. Open the picture in the Mod Tools' `texture_assets` before using a material.
 - **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
 - **Layout constraints:** Stacked multi-story floors (e.g. the 3-story central castle) require distinct non-overlapping Z-range `info_volume`s, floor cutouts over stairwells, and staircase step rise ≤ 18 units.
 - **Gates and triggers:** A gate needs a gap at its very middle, about 72 above the floor, or the game can't see the trigger through the bars. `greybox.py` checks this.
