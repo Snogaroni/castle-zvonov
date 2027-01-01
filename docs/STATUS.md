@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 1:31 PM
+**Last changed:** 1 January 2027, 1:38 PM
 
-## What works now (Version 0.22: built and in the game, not played yet)
+## What works now (Version 0.22.1: built and in the game, not played yet)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
@@ -20,7 +20,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
 - **BO3 map source:** 20,684 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
 - **Light (`tools/light.py`, `tools/art.py`):** 177 wall torches with flame, flicker, and shadows, 204 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.22` (1 Jan 2027, 1:31 PM, backed up in `D:\Castle Zvonov builds\0.22 (2027-01-01 1.31 PM)`). Compile, Light, and Link had no errors, and it's copied into the game. `tools/paths.py` says zombies can reach everywhere.
+- **Last built on PC:** `Castle Zvonov 0.22.1` (1 Jan 2027, 1:38 PM, backed up in `D:\Castle Zvonov builds\0.22.1 (2027-01-01 1.38 PM)`): 0.22 with **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0). Only the script changed, so only List and Link ran, with no errors. It's copied into the game. `tools/paths.py` said zombies can reach everywhere in 0.22.
 
 ## Not tried yet
 
@@ -45,7 +45,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Next
 
-1. The user playtests 0.22 first: frame rate, dark spots, stuck zombies, doors. The last three yards come after that. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. The user playtests 0.22.1 first (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. The last three yards come after that. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
 4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The Great Chapel Hall, the gallery, the Crypt, the Forge, the top, and the South Gate Yard are done. Still bare: the East Stables, West Herbary, and North Abbey yards. The user picks the next one.

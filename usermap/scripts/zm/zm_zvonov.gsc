@@ -61,6 +61,7 @@ function main()
 	level.dog_rounds_allowed = false; // Must be ABOVE zm_usermap::main(), which turns dog rounds on if this isn't set yet.
 	zm_usermap::main();
 	level.local_doors_stay_open = true; // Keep Crypt electric power gates permanently open once power is on.
+	level.player_starting_points = 10000; // FOR TESTING ONLY: take this line out before 1.0, and players start with 500 again. It must be BELOW zm_usermap::main(), which sets 500.
 	
 	level._zombie_custom_add_weapons =&custom_add_weapons;
 	

@@ -6,6 +6,13 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.22.1: 10,000 points to start with, for testing
+
+*1 January 2027, 1:38 PM*
+
+- **Points:** Everybody starts with 10,000 points instead of 500, so it's quick to open doors and look around. This is only for testing, and it goes back to 500 before 1.0.
+- **BO3 map:** The castle is the same as in 0.22.
+
 ## 0.22: The South Gate Yard, and the queue to get out
 
 *1 January 2027, 1:31 PM*

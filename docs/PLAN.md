@@ -39,6 +39,7 @@ Core layout rules: `1 unit = 1 inch`, keep `start_zone` name, no stacked floors 
 - [ ] Burning pitch trap and crypt hoist
 - [ ] Main quest (silence the bell)
 - [ ] Online co-op playtest with friends
+- [ ] Take out the 10,000 test points (`level.player_starting_points` in `usermap/scripts/zm/zm_zvonov.gsc`) before the Steam release
 - [ ] Steam Workshop release (`1.0`)
 
 ## Layout Summary

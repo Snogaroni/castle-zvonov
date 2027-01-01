@@ -2,6 +2,15 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 1:38 PM: v0.22.1 10,000 points for testing
+
+- **Asked for:** "can you quickly change it so i start with 10000 points so i can buy all doors to test?"
+- **Changed:** One line in `usermap/scripts/zm/zm_zvonov.gsc`: `level.player_starting_points = 10000`, below `zm_usermap::main()`. Stock `_zm.gsc` sets it to 500 in there, and `_zm_stats.gsc` gives it to each player once they've joined. It comes out again before 1.0.
+- **Good to know:** All 25 doors together cost 23,000. 10,000 is enough for the whole test route (front door, drawbridge, Forge, Crypt, and up to the roof cost 5,250).
+- **Built:** Only a script changed, so only List (7 s) and Link (29 s) ran, in a side folder, on 0.22's finished map and light. No errors. Copied into the game.
+- **Version:** `0.22.1` (1 January 2027, 1:38 PM).
+- **Left over:** The playtest itself.
+
 ## 1 January 2027, 1:31 PM: v0.22 the South Gate Yard
 
 - **Asked for:** "Furnish the South Gate Yard next."
