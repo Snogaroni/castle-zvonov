@@ -578,10 +578,10 @@ def build():
     for idx, (tag, poly, z1, z2) in enumerate(L.CLIPS):
         world.append(_poly_prism(f"clip {tag} {idx}", poly, z1, z2, CLIP, CLIP, CLIP, ghost=False))
     for tag, box in (
-        ("f2 atrium clip S", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y1, 432)),
-        ("f2 atrium clip N", (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16, 432)),
-        ("f2 atrium clip W", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, 304, L.ATRIUM_X1, L.ATRIUM_Y2, 432)),
-        ("f2 atrium clip E", (L.ATRIUM_X2, L.ATRIUM_Y1, 304, L.ATRIUM_X2 + 16, L.ATRIUM_Y2, 432)),
+        ("f2 atrium clip S", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1 - 16, C.RAIL_TOP, L.ATRIUM_X2 + 16, L.ATRIUM_Y1, 432)),
+        ("f2 atrium clip N", (L.ATRIUM_X1 - 16, L.ATRIUM_Y2, C.RAIL_TOP, L.ATRIUM_X2 + 16, L.ATRIUM_Y2 + 16, 432)),
+        ("f2 atrium clip W", (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, C.RAIL_TOP, L.ATRIUM_X1, L.ATRIUM_Y2, 432)),
+        ("f2 atrium clip E", (L.ATRIUM_X2, L.ATRIUM_Y1, C.RAIL_TOP, L.ATRIUM_X2 + 16, L.ATRIUM_Y2, 432)),
     ):
         world.append(M.block(tag, box, CLIP))
 
@@ -594,12 +594,12 @@ def build():
         if d.z == 208:
             across = (d.x2 - d.x1) > (d.y2 - d.y1)
             if across:
-                add_ghost(f"gate {d.n} pier W", (d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top), BLOCK_STONE)
-                add_ghost(f"gate {d.n} pier E", (d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier W", (d.x1 - 36, d.y1, L.WALK_TOP, d.x1, d.y2, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier E", (d.x2, d.y1, L.WALK_TOP, d.x2 + 36, d.y2, z_top), BLOCK_STONE)
                 world.append(M.prism(f"gate {d.n} roof", [(d.y1 - 24, z_top), (d.y2 + 24, z_top), ((d.y1 + d.y2) / 2, z_top + 68)], "x", d.x1 - 40, d.x2 + 40, ROOF, ghost=True))
             else:
-                add_ghost(f"gate {d.n} pier S", (d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top), BLOCK_STONE)
-                add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier S", (d.x1, d.y1 - 36, L.WALK_TOP, d.x2, d.y1, z_top), BLOCK_STONE)
+                add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, L.WALK_TOP, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
                 world.append(M.prism(f"gate {d.n} roof", [(d.x1 - 24, z_top), (d.x2 + 24, z_top), ((d.x1 + d.x2) / 2, z_top + 68)], "y", d.y1 - 40, d.y2 + 40, ROOF, ghost=True))
 
     for idx, stone in enumerate(L.ARCHES):
@@ -622,7 +622,7 @@ def build():
         world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
     trim = {"pinnacle": BLOCK_STONE}
     for idx, (x, y, ground) in enumerate(L.ARCADE[2]):  # a round pier between the balcony's arches, up past the railing
-        world.append(_poly_prism(f"balcony pier {idx}", [(round(a, 2), round(b, 2)) for a, b in C.ngon(x, y, 17, 8)], ground, 322, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
+        world.append(_poly_prism(f"balcony pier {idx}", [(round(a, 2), round(b, 2)) for a, b in C.ngon(x, y, 17, 8)], ground, C.PIER_TOP, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
         world.append(_timber(f"{kind} {idx}", poly, z1, z2) if kind == "beam" else
                      _poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))

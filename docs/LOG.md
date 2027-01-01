@@ -2,6 +2,15 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027: v0.22.2 lower ledges, and an arch by Juggernog (not built for the game yet)
+
+- **Asked for:** Ledges 2 blocks high instead of 3, "so i can shoot down at zombies on the lower floor", for all ledges. By Juggernog: extend the wall across so the beams have bearing, cover the floorboards above it, and "make an archway like the others around the map".
+- **Changed:** `LEDGE = 32` in `tools/castle.py` sets every ledge now (they were 44 to 54). The wings' inner wall is 32 thick instead of 16, which covers the edge of the boarded ceiling, and it has an arch 160 wide (`WING_ARCH` in `tools/layout.py`). Both wings. A heavy beam crosses the way into each corner tower on both floors. The ground-floor joists reach their beams, and the ones over Doors 5 and 6 stop at the stone. Banners, flag strings, and the name sign came down with the ledges.
+- **Left as they were:** The castle windows on floor 2. They look out onto the balcony at the same height, so there's nothing below to shoot at.
+- **Found:** You can jump 39 high, so a 32-high ledge needs an invisible wall above it. The stairs and the bell tower had none, and on the balcony it sat a hair behind the stone at 8 corners. All closed.
+- **Checked:** Layout checks (no loop got narrower), 20,751 brushes with 0 problems, every beam end, 108 robot walks (4 new ones through the arches), a robot that sprints and jumps at the ledges from 393 spots, the script check, and pictures.
+- **Left over:** Build it for the game. `tools/paths.py` needs that build.
+
 ## 1 January 2027, 1:38 PM: v0.22.1 10,000 points for testing
 
 - **Asked for:** "can you quickly change it so i start with 10000 points so i can buy all doors to test?"

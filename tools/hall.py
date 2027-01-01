@@ -317,10 +317,10 @@ def _banners():
     for s in (-1, 1):
         a = at(s * 320, 0, E if s < 0 else W)  # on the gallery's stone rail, over the nave. For a wall that faces west, w is north
         for k, y in enumerate((-116, 32, 158)):
-            banner(a, 0, -y if s < 0 else y, 118, 234, ("RED", "GREEN", "RED")[k], ("bell", "cross", "bell")[k])
+            banner(a, 0, -y if s < 0 else y, 102, 218, ("RED", "GREEN", "RED")[k], ("bell", "cross", "bell")[k])
     a = at(0, 288, S)
     for s in (-1, 1):
-        banner(a, 0, s * 168, 146, 234, "RED", "bell")
+        banner(a, 0, s * 168, 130, 218, "RED", "bell")
     for x, y, out, field, sign in ((-352, -192, S, "RED", "bell"), (352, -192, S, "GREEN", "cross"), (-352, 224, S, "GREEN", "band"), (-352, -192, W, "GREEN", "band"), (352, -192, E, "RED", "bell"), (-352, 224, W, "RED", "bell")):
         shield(at(x, y, out), 32, 0, 72, field, sign)  # on the columns
     for k, w in enumerate((-96, -48, 48, 96)):

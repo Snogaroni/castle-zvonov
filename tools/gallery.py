@@ -628,7 +628,7 @@ def _armour(a, d, w, cloth, sign):
 
 def _wings():
     """West: the armoury. East, around Juggernog: what he shot."""
-    a = on(-752, 280, W, "Armoury")
+    a = on(-768, 280, W, "Armoury")
     portrait(a, 0, 44, 78, "sword", "RED")
     for w, field, sign in ((-50, "GREEN", "cross"), (50, "GREEN", "band")):
         shield(a, 0, w, 84, field, sign)
@@ -644,7 +644,7 @@ def _wings():
     c.block("bench", 0, 19, -34, 34)
     glaze(c, 0, 44)
 
-    a = on(752, 280, E, "Trophies")
+    a = on(768, 280, E, "Trophies")
     for w, size in ((-46, .9), (0, 1.15), (46, .9)):
         a.front("DOOR_WOOD", [(w, 74), (w + 10, 84), (w + 9, 100), (w - 9, 100), (w - 10, 84)], 0, 2)
         a.loft("LINEN", (2, 7, w - 2, w + 2), (2, 11, w - 4.5, w + 4.5), 78, 90)
