@@ -28,6 +28,8 @@ Core layout rules: `1 unit = 1 inch`, keep `start_zone` name, no stacked floors 
 - [x] Build and deploy `Castle Zvonov 0.1` with all 10 zones, 13 doors (11 buyable + 2 power-locked iron portcullis gates), 8 smooth stairs, 40 zombie spawns, 7 perks, 5 mystery box spots, Pack-a-Punch, 6 wall guns, and temp power switch in the Forge (`List 7s / Compile 7s / Light 83s / Link 101s`, 0 errors)
 - [x] Back up `0.1` build to `D:\Castle Zvonov builds` and release `v0.1` on GitHub
 - [ ] Playtest `Castle Zvonov 0.1` in Black Ops III and fix any issues
+- [x] Build `Castle Zvonov 0.11.1` and copy it into the game (`List 18s / Compile 27s / Light 53s / Link 84s`, 0 errors)
+- [ ] Playtest `Castle Zvonov 0.11.1`: balcony frame rate, zombies on the balcony and stairs, and all 19 gates
 - [ ] Replace temporary Forge power switch with the waterwheel power quest
 
 ### Phase 4: Looks, Atmosphere, Fun Parts & Release
@@ -69,6 +71,6 @@ Every note you send gets added here right away and ticked when done and verified
 | [x] | Make all openings in the castle walls rounded archways, not square, and make the doors iron gates instead of wood | Done 31 Dec 2026 (v0.10): half-round arches on every doorway, balcony arch, and window, plus 19 iron gates (5,931 brushes, 0 problems). The small house doors in the yards are still wood |
 | [x] | Add beams under the wooden planks, with real architecture as a guide, so they don't look unsupported | Done 31 Dec 2026 (v0.11): joists, a long beam, and braced wall posts under the balcony, plus joists and beams under the indoor floor 2 (6,376 brushes, 0 problems) |
 | [ ] | Use Der Eisendrache textures for the castle walls, castle floors, and ground when building it in Black Ops III | Only the ones that ship with the Mod Tools (hard rule 1), nothing ripped from the game. Next: run `py tools/find_textures.py` on the PC, then pick from `docs/TEXTURES.md` and put the choices in `tools/textures.json` |
-| [ ] | Make `C:\maps\Talmberg` the main file location | Written into `CLAUDE.md` and `GEMINI.md`. Next: on the PC, rename the practice project there and clone the castle into its place |
-| [ ] | Walk the map on PC, then decide what to do next | Waiting for the user |
+| [x] | Make `C:\maps\Talmberg` the main file location | Done 31 Dec 2026: castle moved there with every file checked, old folder in the Recycle Bin, practice project kept in `C:\maps\Talmberg-practice` |
+| [ ] | Walk the map on PC, then decide what to do next | `0.11.1` is built and in the game. Waiting for the user to playtest |
 | [x] | Move the Crypt into a basement directly underneath the castle and make the central castle a big open Holy Roman Great Chapel Hall with twin staircases on both sides and an open balcony | Done 31 Dec 2026 (v0.7): moved `crypt_zone` (`Pack-a-Punch`) directly underneath the castle at `B1 Z = -128` with 2 power-locked cellar staircases (`Doors 12 & 13`), cleared the center of F1 & F2 into a wide-open double-height Romanesque Great Chapel Hall (`L1` narrowest `416`) with High Altar, colonnade aisles, twin West & East side-wall grand staircases, and a `640 × 512` open central Atrium balcony on F2; upgraded `walk.html` for negative-Z Crypt physics, `zm_zvonov.gsc` (19 doors), and `blocks.map` (**1,145 brushes, 0 problems**) |

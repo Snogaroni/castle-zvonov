@@ -2,6 +2,15 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026, evening: folder move & v0.11.1 built in BO3
+
+- **Asked for:** Make `C:\maps\Talmberg` the castle's only folder, then build 0.11.1.
+- **Folder:** Practice project moved to `C:\maps\Talmberg-practice`. Castle copied in, all 166 files matched by hash, old folder sent to the Recycle Bin.
+- **Found:** The old folder had an unfinished, different 0.4 (props and dusk lighting) that was never pushed. It's saved on the local branch `local-0.4-busier-castle`. The Mod Tools had the same 0.4 map, and `greybox.py setup` would have kept its sunset sky, so 0.11.1's own `map/zm_zvonov.map` was used instead.
+- **Built:** List 18 s, Compile 27 s, Light 53 s, Link 84 s, with no errors. Saved in `D:\Castle Zvonov builds` and copied into the game, where every file matches the build.
+- **Version:** `0.11.1` (31 December 2026, 6:53 PM).
+- **Left over:** Playtest: balcony frame rate, zombies on the balcony and stairs, and all 19 gates.
+
 ## 1 January 2027: v0.11.1 getting ready to build in BO3
 
 - **Asked for:** Get 0.11 ready for Black Ops III.

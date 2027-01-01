@@ -25,6 +25,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **PowerShell PATH:** `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` and may be missing from default shell `PATH`. `sync.ps1` prepends them automatically; prepend them in manual commands too.
 - **Build backups:** Every BO3 build is saved in `D:\Castle Zvonov builds` (outside OneDrive so ~2 GB builds don't sync). Never delete a saved build unless asked.
 - **`to-game` doesn't send the main map:** The sky, sun volumes, and player starts are in `map/zm_zvonov.map`. After any change to them, run `from-game`, `py tools/greybox.py setup`, then `map-to-game` before `build`.
+- **`setup` keeps the sky it finds:** It replaces walls, volumes, and starts, but not the sky model or sun settings. After `from-game`, check `git diff map/zm_zvonov.map` so an old or test map in the Mod Tools doesn't slip its lighting into the build.
 
 ## Checking & layout
 
