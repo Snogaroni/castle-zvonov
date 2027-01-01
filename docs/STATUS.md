@@ -41,7 +41,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Made, not in a version yet
 
-- None.
+- **East Stables Yard (0.23):** finished and checked in the browser castle, on the git branch `east-stables` (only on this PC). Not built for the game, because the user is playtesting 0.22.1 first. Any fixes from the playtest go on `master`. Then merge the branch and build.
 
 ## Next
 
