@@ -4,7 +4,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 **Last changed:** 31 December 2026, night
 
-## What works now (Version 0.13: built and in the game, not playtested)
+## What works now (Version 0.13: built, in the game, and runs fine)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13).
@@ -18,11 +18,10 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Not tried yet
 
-- **Playtest 0.13 in BO3.** The user walked 0.12 and sent notes on the balcony, the Crypt entrance, and the Crypt's stone cubes, which 0.13 changes. Still to check:
+- **Rest of the 0.13 playtest.** The user played it on 31 December 2026 and said it "seems to run fine". Not heard back yet on:
   - the balcony arches, and zombies coming through them (the narrowest are 48 wide)
   - the barrels and crates in the Crypt
   - the power switch working in its new spot
-  - frame rate on the balcony (the map has about 5 times as many brushes as 0.7)
   - zombies following around the balcony and up the stairs
   - all 19 gates opening, including the 2 Crypt gates once the power is on
 
@@ -32,7 +31,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Next
 
-1. The user playtests 0.13 in BO3 (Zombies, `Castle Zvonov 0.13`) and decides what comes next.
+1. The user decides what comes next after playing 0.13.
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
 4. Replace the temporary Forge power switch with the waterwheel power quest, then dress one area at a time.

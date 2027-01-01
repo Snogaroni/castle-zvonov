@@ -10,7 +10,8 @@ Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md
 - **Checked:** Layout checks, 7,198 brushes with 0 problems, no gaps in the balcony floor, both sunk gates fully inside stone, the real `.map` drawn with the real textures and models, and the browser castle with no errors.
 - **Built:** List 8 s, Compile 27 s, Light 47 s, Link 91 s, with no errors. Copied into the game.
 - **Version:** `0.13` (31 December 2026, 9:02 PM).
-- **Left over:** Playtest. The altar and banquet table are still simple boxes.
+- **Playtest:** The user said it "seems to run fine".
+- **Left over:** The altar and banquet table are still simple boxes.
 
 ## 31 December 2026, night: v0.12 stray blocks, power switch, textures & houses
 
