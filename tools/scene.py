@@ -377,12 +377,12 @@ def _archway(world, d, col=ASHLAR):
     world.box(d.x1, d.y1, crown, d.x2, d.y2, z_top, col, STONE)
     if d.z == 208:
         if d.x2 - d.x1 > d.y2 - d.y1:
-            world.box(d.x1 - 36, d.y1, 256, d.x1, d.y2, z_top, col, STONE)
-            world.box(d.x2, d.y1, 256, d.x2 + 36, d.y2, z_top, col, STONE)
+            world.box(d.x1 - 36, d.y1, L.WALK_TOP, d.x1, d.y2, z_top, col, STONE)
+            world.box(d.x2, d.y1, L.WALK_TOP, d.x2 + 36, d.y2, z_top, col, STONE)
             _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
         else:
-            world.box(d.x1, d.y1 - 36, 256, d.x2, d.y1, z_top, col, STONE)
-            world.box(d.x1, d.y2, 256, d.x2, d.y2 + 36, z_top, col, STONE)
+            world.box(d.x1, d.y1 - 36, L.WALK_TOP, d.x2, d.y1, z_top, col, STONE)
+            world.box(d.x1, d.y2, L.WALK_TOP, d.x2, d.y2 + 36, z_top, col, STONE)
             _gable_roof_y(world, d.x1 - 24, d.x2 + 24, d.y1 - 40, d.y2 + 40, z_top, 68, SLATE)
 
 
@@ -489,7 +489,7 @@ def scene():
             poly_walls.append([x1, y1, w.z1, x2, y2, w.z2, w.poly])
 
     # See-through walls: windows, the balcony railing, rooftop edges, and the open Atrium balustrades
-    for _, poly, z1, z2 in L.CLIPS:
+    for _, poly, z1, z2 in L.CLIPS + [(w.name, w.poly, w.z2, 512) for w in L.WALLS if w.kind == "parapet"]:
         x1, y1, x2, y2 = L.poly_bbox(poly)
         poly_walls.append([x1, y1, z1, x2, y2, z2, poly])
     for x1, y1, x2, y2 in (
@@ -498,7 +498,7 @@ def scene():
         (L.ATRIUM_X1 - 16, L.ATRIUM_Y1, L.ATRIUM_X1, L.ATRIUM_Y2),
         (L.ATRIUM_X2, L.ATRIUM_Y1, L.ATRIUM_X2 + 16, L.ATRIUM_Y2),
     ):
-        solids.append([x1, y1, 304, x2, y2, 432])
+        solids.append([x1, y1, C.RAIL_TOP, x2, y2, 432])
 
     # ---- 3. 8 Outer Bastion Towers + the Castle's Tower Tops, Roofs & Trim ----------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
@@ -588,8 +588,8 @@ def scene():
         world.upright(frame, shape, near, far, LIMESTONE if what == "ring" else ASHLAR, STONE)
 
     # Castle Zvonov heraldic sign above South Main Portcullis (Door 1)
-    world.box(-108, -518, 416, 108, -512, 488, IRON, METAL)
-    boards.append(["castle", 0, -519.5, 452, 270, 200, 64])
+    world.box(-108, -518, 407, 108, -512, 479, IRON, METAL)  # just below the top of the wall
+    boards.append(["castle", 0, -519.5, 443, 270, 200, 64])
 
     # ---- 6. Nave Colonnade, Altar & Crypt ----------------------------------------------------
     for b in L.STRUCTURES:
@@ -616,7 +616,7 @@ def scene():
 
     # Piers between the balcony's arches, and the barrels and crates in the Crypt
     for x, y, ground in L.ARCADE[2]:
-        world.tube(x, y, ground, 322, 17, 17, LIMESTONE, STONE, 8)
+        world.tube(x, y, ground, C.PIER_TOP, 17, 17, LIMESTONE, STONE, 8)
     for p in L.PROPS:
         yaw = p.turn[1] if isinstance(p.turn, tuple) else p.turn
         if "sack" in p.model:

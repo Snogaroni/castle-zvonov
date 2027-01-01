@@ -846,10 +846,10 @@ def spot(key, d, w):
 
 def _gatehouse():
     wall = lambda name, x1, y1, x2, y2, z1, z2, kind="gate": WALLS.append((name, C.rect(x1, y1, x2, y2), z1, z2, kind))
-    inner = lambda n, x1, x2: WALLS.append((f"Inner parapet 17 {n}", [(x1, IN), (x1, WALK_IN), (x2, WALK_IN), (x2, IN)], -32, 256, "parapet"))
+    inner = lambda n, x1, x2: WALLS.append((f"Inner parapet 17 {n}", [(x1, IN), (x1, WALK_IN), (x2, WALK_IN), (x2, IN)], -32, 208 + C.LEDGE, "parapet"))
 
     def outer(n, x1, x2, x1b=None, x2b=None):
-        WALLS.append((f"Outer parapet 17 {n}", [(x1b or x1, WALK_OUT), (x1, OUT), (x2, OUT), (x2b or x2, WALK_OUT)], -32, 256, "parapet"))
+        WALLS.append((f"Outer parapet 17 {n}", [(x1b or x1, WALK_OUT), (x1, OUT), (x2, OUT), (x2b or x2, WALK_OUT)], -32, 208 + C.LEDGE, "parapet"))
 
     # The wall itself, with gaps for the gate, the door to the gate stair, and the door to the timber stair
     inner("W", -FLAT[0], -480)
@@ -865,11 +865,11 @@ def _gatehouse():
         wall(f"Gatehouse outer pier {s}", x1, OUT, x2, WALK_OUT, -32, ROOM_TOP)
         wall(f"Gate room header {s}", w1, WALK_OUT, w2, WALK_IN, 352, ROOM_TOP)
     wall("Gatehouse over the passage", -GATE, WALK_IN, GATE, IN, 192, ROOM_TOP)
-    wall("Gatehouse over the gate", -GATE, OUT, GATE, WALK_OUT, 192, 262)
-    wall("Gatehouse window W", -GATE, OUT, -40, WALK_OUT, 262, 340)
-    wall("Gatehouse window E", 40, OUT, GATE, WALK_OUT, 262, 340)
+    wall("Gatehouse over the gate", -GATE, OUT, GATE, WALK_OUT, 192, 208 + C.LEDGE)
+    wall("Gatehouse window W", -GATE, OUT, -40, WALK_OUT, 208 + C.LEDGE, 340)
+    wall("Gatehouse window E", 40, OUT, GATE, WALK_OUT, 208 + C.LEDGE, 340)
     wall("Gatehouse window top", -GATE, OUT, GATE, WALK_OUT, 340, ROOM_TOP)
-    CLIPS.append(("gate room window", C.rect(-40, OUT, 40, WALK_OUT), 262, 340))
+    CLIPS.append(("gate room window", C.rect(-40, OUT, 40, WALK_OUT), 208 + C.LEDGE, 340))
 
     # Its back half, in the courtyard, with the tight stair up to the wall walk on the west side
     wall("Gatehouse side E", GATE, IN, 128, MOUTH, -32, ROOM_TOP)
@@ -877,9 +877,9 @@ def _gatehouse():
     wall("Gatehouse over the stair", -128, IN, -GATE, -1512, 184, ROOM_TOP)
     wall("Gatehouse front", -GATE, MOUTH - 16, GATE, MOUTH, 216, ROOM_TOP)
     wall("Gatehouse ceiling", -GATE, IN, GATE, MOUTH - 16, 240, 256, "deck")
-    wall("Gate stair side", -512, -1512, -128, -1496, -32, 256)
-    wall("Gate stair end", -512, IN, -496, -1512, -32, 256)
-    CLIPS.extend([("gate stair side", C.rect(-512, -1512, -128, -1496), 256, 432), ("gate stair end", C.rect(-512, IN, -496, -1512), 256, 432)])
+    wall("Gate stair side", -512, -1512, -128, -1496, -32, 208 + C.LEDGE)
+    wall("Gate stair end", -512, IN, -496, -1512, -32, 208 + C.LEDGE)
+    CLIPS.extend([("gate stair side", C.rect(-512, -1512, -128, -1496), 208 + C.LEDGE, 432), ("gate stair end", C.rect(-512, IN, -496, -1512), 208 + C.LEDGE, 432)])
     ROOMS.append(("gate passage", C.rect(-GATE, OUT, GATE, MOUTH), 0, 192))
     ROOMS.append(("gate room", C.rect(-128, WALK_OUT, 128, WALK_IN), 208, ROOM_TOP))
 
@@ -1042,18 +1042,18 @@ def _ditch(outer):
     for y in (-2178, -2110, -2040, -1950):
         foot = 0 if y < BANK else BED
         for x in (x1 - 8, x2):
-            part("BEAM", x, y - 4, x + 8, y + 4, foot, round(up(y) + 46, 1))
+            part("BEAM", x, y - 4, x + 8, y + 4, foot, round(up(y) + C.LEDGE + 3, 1))
         if y > BANK:
             part("BEAM", x1, y - 4, x2, y + 4, round(up(y) - 26, 1), round(up(y) - 16, 1), (1, 0))
     for x in (x1 - 4, x2 + 4):
-        for z in (24, 42):
+        for z in (15, C.LEDGE - 2):
             PARTS.append(("rod", "BEAM", (x, y1 + 4, round(up(y1 + 4) + z, 1)), (x, y2 - 2, round(up(y2 - 2) + z, 1)), 2))
     n = 4
     for k in range(n):
         a, b = round(y1 + (y2 - y1) * k / n), round(y1 + (y2 - y1) * (k + 1) / n)
         for lo in (x1 - 16, x2):
-            WALLS.append((f"Timber stair rail {lo} {k}", C.rect(lo, a, lo + 16, b), 0, round(up(b) + 46), "unseen"))
-            CLIPS.append((f"timber stair rail {lo} {k}", C.rect(lo, a, lo + 16, b), round(up(b) + 46), SKY))
+            WALLS.append((f"Timber stair rail {lo} {k}", C.rect(lo, a, lo + 16, b), 0, round(up(b) + C.LEDGE), "unseen"))
+            CLIPS.append((f"timber stair rail {lo} {k}", C.rect(lo, a, lo + 16, b), round(up(b) + C.LEDGE), SKY))
 
 
 # --- The village ----------------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 1:38 PM
+**Last changed:** 1 January 2027, after 0.22.1
 
 ## What works now (Version 0.22.1: built and in the game, not played yet)
 
@@ -39,9 +39,10 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - zombies following around the balcony and up the stairs
   - all the gates opening, including the 2 Crypt gates once the power is on
 
-## Made, not in a version yet
+## Made, not built for the game yet
 
-- **East Stables Yard (0.23):** finished and checked in the browser castle, on the git branch `east-stables` (only on this PC). Not built for the game, because the user is playtesting 0.22.1 first. Any fixes from the playtest go on `master`. Then merge the branch and build.
+- **0.22.2 (on `master`):** ledges 32 high (`LEDGE` in `tools/castle.py`), a stone arch into each wing, and a wall or beam under every beam end. In the browser castle now. 20,751 brushes, 0 problems.
+- **East Stables Yard (0.23):** finished and checked in the browser castle, on the git branch `east-stables` (only on this PC). Not built for the game, because the user is playtesting 0.22.1 first. It has 0.22.2 merged in. Any fixes from the playtest go on `master`. Then merge the branch and build.
 
 ## Next
 

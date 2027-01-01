@@ -250,7 +250,7 @@ def _flags():
     for k, (turn, to) in enumerate(((22.5, (654, 530, 682)), (67.5, (144, 884, 552)), (112.5, (-144, 884, 552)), (157.5, (-654, 530, 682)),
                                     (202.5, (-690, -396, 648)), (247.5, (-312, -464, 600)), (292.5, (312, -464, 600)), (337.5, (690, -396, 648)))):
         x, y = B.flat(B.EDGE - 4, turn)
-        flags((x, y, B.FLOOR + 44), to, 26 if abs(to[0]) < 400 else 36, k)
+        flags((x, y, B.FLOOR + C.LEDGE - 2), to, 26 if abs(to[0]) < 400 else 36, k)
     for k, turn in enumerate((45, 90, 135, 225, 270, 315)):  # and his banners under the gallery, high enough to walk below
         t = radians(turn)
         a = on(B.X + cos(t) * B.EDGE, B.Y + sin(t) * B.EDGE, (cos(t), sin(t)), "Banner", B.FLOOR)

@@ -243,8 +243,8 @@ def _tower(inner):
     for p in C.tidy(C.join(C.minus([C.rect(x1, y1 - 24, TX - 120, y1)], ring(OUTER)))):
         WALLS.append(("Charnel Tower door S", p, YARD, 240, "gate"))
     for k, p in enumerate(C.tidy(C.join(C.minus([cut(C.rect(WEST.x2, y2, TX + 104, 2000), inner)], ring(OUTER + .3))))):
-        WALLS.append((f"Charnel buttress {k}", p, YARD, 300, "gate"))
-        CLIPS.append((f"charnel buttress {k}", p, 300, SKY))
+        WALLS.append((f"Charnel buttress {k}", p, YARD, C.RAIL_TOP, "gate"))
+        CLIPS.append((f"charnel buttress {k}", p, C.RAIL_TOP, SKY))
 
     # A sloping stone foot, where there's no door or stair
     for k in range(24):
@@ -268,8 +268,8 @@ def _tower(inner):
     far = lambda t: r2((WEST.x2, TY + tan(radians(t)) * (WEST.x2 - TX)))
     edge = [polar(OUTER + .5, 180), polar(OUTER + .5, LANDING_END), far(LANDING_END), far(180)]
     edge = edge if C.area(edge) > 0 else edge[::-1]
-    WALLS.append(("Charnel landing rail", edge, 240, 300, "rail"))
-    CLIPS.append(("charnel landing", edge, 300, SKY))
+    WALLS.append(("Charnel landing rail", edge, 240, C.RAIL_TOP, "rail"))
+    CLIPS.append(("charnel landing", edge, C.RAIL_TOP, SKY))
 
     _tower_top()
     TORCHES.extend([("charnel door S", -654, y1 - 12, YARD, 70), ("charnel door N", -670, y2 - 4, YARD, 70), ("charnel foot", *polar(OUTER + 6, 348.75), YARD, 88)])
@@ -343,15 +343,15 @@ def _railing(x, y1, y2, tag, face):
     if y2 - y1 < 20:
         return
     lo, hi = sorted((x, x + face * 12))
-    WALLS.append((f"{tag} railing {x} {y1}", C.rect(lo, y1, hi, y2), 256, 306, "unseen"))
-    CLIPS.append((f"{tag} railing {x} {y1}", C.rect(lo, y1, hi, y2), 306, SKY))
+    WALLS.append((f"{tag} railing {x} {y1}", C.rect(lo, y1, hi, y2), 256, C.RAIL_TOP, "unseen"))
+    CLIPS.append((f"{tag} railing {x} {y1}", C.rect(lo, y1, hi, y2), C.RAIL_TOP, SKY))
     m = x + face * 6
-    for z1, z2, half in ((258, 262, 2.5), (294, 299, 3.5)):
+    for z1, z2, half in ((258, 262, 2.5), (C.RAIL_TOP - 5, C.RAIL_TOP, 3.5)):
         PARTS.append(("prism", "BEAM", C.rect(m - half, y1, m + half, y2), z1, z2, (0, 1)))
     n = max(1, round((y2 - y1) / 21))
     for k in range(n):
         y = round(y1 + (y2 - y1) * (k + .5) / n, 1)
-        PARTS.append(("prism", "BEAM", C.rect(m - 1.7, y - 1.7, m + 1.7, y + 1.7), 262, 294, (0, 0)))
+        PARTS.append(("prism", "BEAM", C.rect(m - 1.7, y - 1.7, m + 1.7, y + 1.7), 262, C.RAIL_TOP - 5, (0, 0)))
 
 
 def _lantern(x, y, top, tag):
@@ -405,7 +405,7 @@ def _walk(w, inner):
                         PARTS.append(("rod", "BEAM", (x, y + s * 5, 168), (x, y + s * 42, 214), 3.4))
                 PARTS.append(("rod", "BEAM", (x + (5 if x == px1 else -5), y, 172), (x + (40 if x == px1 else -40), y, 228), 3.2))
             # and above, up to the roof
-            low = 320 if west_wall and x == px1 else 256 if y < foot else 300
+            low = 320 if west_wall and x == px1 else 256 if y < foot else C.RAIL_TOP
             beam(x - 5, y - 5, x + 5, y + 5, low, PLATE)
             for s in (-1, 1):
                 if w.start < y + s * 34 < end and low < 310:
@@ -459,8 +459,8 @@ def _walk(w, inner):
     sides = [(w.x1, w.west), (w.east, w.x2)] if not west_wall else [(w.east, w.x2)]
     for lo, hi in sides:
         for p in C.tidy([cut(C.rect(lo, w.door, hi, 2000), inner)]):  # the low walls beside them
-            WALLS.append((f"{w.tag} side {lo}", p, YARD, 300, "gate"))
-            CLIPS.append((f"{w.tag} side {lo}", p, 300, SKY))
+            WALLS.append((f"{w.tag} side {lo}", p, YARD, C.RAIL_TOP, "gate"))
+            CLIPS.append((f"{w.tag} side {lo}", p, C.RAIL_TOP, SKY))
     if west_wall:  # the wall between the yards is only as high as your chest from up here
         CLIPS.append((f"{w.tag} yard wall", C.rect(w.x1 - 16, w.start, w.x1, 1640), 320, SKY))
 

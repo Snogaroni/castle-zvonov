@@ -687,6 +687,10 @@ ARCADE = [  # lower where a covered walk starts
 ], _stones, _piers
 
 
+WALK_TOP, ROOF_TOP = 208 + C.LEDGE, 448 + C.LEDGE  # the low walls along the wall walk, and around the rooftop
+WING_ARCH = (32, 192)  # where the gallery opens into the two wings, south to north
+
+
 def _build_walls():
     w = []
 
@@ -698,7 +702,7 @@ def _build_walls():
         poly = [OVAL_MID_OUT[k], OVAL_OUT[k], OVAL_OUT[k2], OVAL_MID_OUT[k2]]
         if poly_area(poly) < 0:
             poly.reverse()
-        w.append(PolyWall(f"Outer parapet {k}", poly, -32, 256, "parapet"))
+        w.append(PolyWall(f"Outer parapet {k}", poly, -32, WALK_TOP, "parapet"))
 
     # 1b. Tall inner curtain wall (24 segments, split cleanly at N/E/S/W Wall Walk gates)
     for k in range(N_OVAL):
@@ -710,7 +714,7 @@ def _build_walls():
             ):
                 if poly_area(p) < 0:
                     p.reverse()
-                w.append(PolyWall(nm, p, -32, 256, "parapet"))
+                w.append(PolyWall(nm, p, -32, WALK_TOP, "parapet"))
         elif k == 23:
             for nm, p in (
                 ("Inner parapet E-S", [OVAL_IN[23], OVAL_MID_IN[23], (2064, -32), (2000, -32)]),
@@ -718,7 +722,7 @@ def _build_walls():
             ):
                 if poly_area(p) < 0:
                     p.reverse()
-                w.append(PolyWall(nm, p, -32, 256, "parapet"))
+                w.append(PolyWall(nm, p, -32, WALK_TOP, "parapet"))
         elif k == 17:
             continue  # the Main Gate: tools/village.py
         elif k == 11:
@@ -728,14 +732,14 @@ def _build_walls():
             ):
                 if poly_area(p) < 0:
                     p.reverse()
-                w.append(PolyWall(nm, p, -32, 256, "parapet"))
+                w.append(PolyWall(nm, p, -32, WALK_TOP, "parapet"))
         elif k in {g[0] for g in W.GAPS}:
-            w += [PolyWall(f"Inner parapet {k}", p, -32, 256, "parapet") for p in W.wall_gap(k, OVAL_IN, OVAL_MID_IN)[0]]
+            w += [PolyWall(f"Inner parapet {k}", p, -32, WALK_TOP, "parapet") for p in W.wall_gap(k, OVAL_IN, OVAL_MID_IN)[0]]
         else:
             poly = [OVAL_IN[k], OVAL_MID_IN[k], OVAL_MID_IN[k2], OVAL_IN[k2]]
             if poly_area(poly) < 0:
                 poly.reverse()
-            w.append(PolyWall(f"Inner parapet {k}", poly, -32, 256, "parapet"))
+            w.append(PolyWall(f"Inner parapet {k}", poly, -32, WALK_TOP, "parapet"))
 
     # 2. Underground Crypt Basement Perimeter Walls (Z=-128..48, resting flush on B1 floor -160..-128!)
     w.append(PolyWall("Crypt South Foundation", rect_poly(KEEP_X1, KEEP_Y1, KEEP_X2, KEEP_IY1), -128, 48, "crypt"))
@@ -766,14 +770,14 @@ def _build_walls():
         if side.tower:  # a tower carries on up past the rooftop, with open arches to look out of
             top = C.TOWERS[side.tower][0]
             views = C.windows(side)
-            wall("F3 sill", [], 448, 496)
-            wall("F3 pier", views, 496, 580)
+            wall("F3 sill", [], 448, ROOF_TOP)
+            wall("F3 pier", views, ROOF_TOP, 580)
             wall("F3 crown", [], 580, top)
             for g in views:
-                clips += [(f"F3 window {k}", p, 496, 580) for p in side.piece(*g)]
+                clips += [(f"F3 window {k}", p, ROOF_TOP, 580) for p in side.piece(*g)]
         else:
-            wall("F3 parapet", [], 448, 496, "keep_parapet")
-            clips += [(f"F3 parapet {k}", p, 496, 720) for p in side.piece(0, side.long)]
+            wall("F3 parapet", [], 448, ROOF_TOP, "keep_parapet")
+            clips += [(f"F3 parapet {k}", p, ROOF_TOP, 720) for p in side.piece(0, side.long)]
     for name, p in C.prow_solids():
         w.append(PolyWall(name, p, 64, 448, "keep"))
 
@@ -781,39 +785,40 @@ def _build_walls():
     # a door by jumping off
     w += [PolyWall(f"Balcony arcade {k}", p, z1, z2, "keep") for k, (p, z1, z2) in enumerate(ARCADE[0])]
     n = len(C.EDGE)
+    near = C.offset(C.EDGE, -C.RAIL - .5)  # a little in front of the stone, so there's nothing to get a foot on
     for k in range(n):
-        clips += [(f"Balcony {k}", p, C.RAIL_TOP, 432) for p in C.tidy(C.minus([[C.EDGE[k], C.EDGE[(k + 1) % n], C.EDGE_IN[(k + 1) % n], C.EDGE_IN[k]]], *W.openings()))]
+        clips += [(f"Balcony {k}", p, C.RAIL_TOP, 432) for p in C.tidy(C.minus([[C.EDGE[k], C.EDGE[(k + 1) % n], near[(k + 1) % n], near[k]]], *W.openings()))]
 
-    # 4. Open Atrium Stone Balustrades on Floor 2 (Z=256..304 — look straight DOWN into Great Chapel Hall!)
-    w.append(PolyWall("Atrium F2 rail S", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y1 - 16, ATRIUM_X2 + 16, ATRIUM_Y1), 256, 304, "rail"))
-    w.append(PolyWall("Atrium F2 rail N", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y2, ATRIUM_X2 + 16, ATRIUM_Y2 + 16), 256, 304, "rail"))
-    w.append(PolyWall("Atrium F2 rail W", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y1, ATRIUM_X1, ATRIUM_Y2), 256, 304, "rail"))
-    w.append(PolyWall("Atrium F2 rail E", rect_poly(ATRIUM_X2, ATRIUM_Y1, ATRIUM_X2 + 16, ATRIUM_Y2), 256, 304, "rail"))
+    # 4. Open Atrium Stone Balustrades on Floor 2 (two rows of stone — look straight DOWN into Great Chapel Hall!)
+    w.append(PolyWall("Atrium F2 rail S", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y1 - 16, ATRIUM_X2 + 16, ATRIUM_Y1), 256, C.RAIL_TOP, "rail"))
+    w.append(PolyWall("Atrium F2 rail N", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y2, ATRIUM_X2 + 16, ATRIUM_Y2 + 16), 256, C.RAIL_TOP, "rail"))
+    w.append(PolyWall("Atrium F2 rail W", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y1, ATRIUM_X1, ATRIUM_Y2), 256, C.RAIL_TOP, "rail"))
+    w.append(PolyWall("Atrium F2 rail E", rect_poly(ATRIUM_X2, ATRIUM_Y1, ATRIUM_X2 + 16, ATRIUM_Y2), 256, C.RAIL_TOP, "rail"))
 
     # 5. Twin Side-Wall Grand Staircase Enclosures & Balustrades (West X=-736..-544, East X=544..736)
     # F1->F2 side staircases (open scenic balustrade along hall edge on F2; sealed inner wall on F1 so Doors 5/6 isolate F2!)
     # West F1->F2 stair: hugs outer wall X=-736, inner side wall at X=-544..-528, north back bulkhead at Y=0..16
     w.append(PolyWall("Stair F1->F2 W side", rect_poly(-544, -352, -528, 16), 64, 240, "keep"))
     w.append(PolyWall("Stair F1->F2 W back", rect_poly(-736, 0, -544, 16), 64, 240, "keep"))
-    w.append(PolyWall("Stair F2 W rail E",   rect_poly(-544, -304, -528, 0), 256, 304, "rail"))
-    w.append(PolyWall("Stair F2 W rail S",   rect_poly(-736, -304, -544, -288), 256, 304, "rail"))
+    w.append(PolyWall("Stair F2 W rail E",   rect_poly(-544, -304, -528, 0), 256, C.RAIL_TOP, "rail"))
+    w.append(PolyWall("Stair F2 W rail S",   rect_poly(-736, -304, -544, -288), 256, C.RAIL_TOP, "rail"))
 
     # East F1->F2 stair: hugs outer wall X=736, inner side wall at X=528..544, north back bulkhead at Y=0..16
     w.append(PolyWall("Stair F1->F2 E side", rect_poly(528, -352, 544, 16), 64, 240, "keep"))
     w.append(PolyWall("Stair F1->F2 E back", rect_poly(544, 0, 736, 16), 64, 240, "keep"))
-    w.append(PolyWall("Stair F2 E rail W",   rect_poly(528, -304, 544, 0), 256, 304, "rail"))
-    w.append(PolyWall("Stair F2 E rail S",   rect_poly(544, -304, 736, -288), 256, 304, "rail"))
+    w.append(PolyWall("Stair F2 E rail W",   rect_poly(528, -304, 544, 0), 256, C.RAIL_TOP, "rail"))
+    w.append(PolyWall("Stair F2 E rail S",   rect_poly(544, -304, 736, -288), 256, C.RAIL_TOP, "rail"))
 
     # F2->F3 side staircases (West X=-736..-544 & East X=544..736, Y=256..544)
     w.append(PolyWall("Stair F2->F3 W side", rect_poly(-544, 192, -528, 560), 256, 432, "keep"))
     w.append(PolyWall("Stair F2->F3 W back", rect_poly(-736, 544, -544, 560), 256, 432, "keep"))
-    w.append(PolyWall("Stair F3 W rail E",   rect_poly(-544, 240, -528, 544), 448, 496, "rail"))
-    w.append(PolyWall("Stair F3 W rail S",   rect_poly(-736, 240, -544, 256), 448, 496, "rail"))
+    w.append(PolyWall("Stair F3 W rail E",   rect_poly(-544, 240, -528, 544), 448, ROOF_TOP, "rail"))
+    w.append(PolyWall("Stair F3 W rail S",   rect_poly(-736, 240, -544, 256), 448, ROOF_TOP, "rail"))
 
     w.append(PolyWall("Stair F2->F3 E side", rect_poly(528, 192, 544, 560), 256, 432, "keep"))
     w.append(PolyWall("Stair F2->F3 E back", rect_poly(544, 544, 736, 560), 256, 432, "keep"))
-    w.append(PolyWall("Stair F3 E rail W",   rect_poly(528, 240, 544, 544), 448, 496, "rail"))
-    w.append(PolyWall("Stair F3 E rail S",   rect_poly(544, 240, 736, 256), 448, 496, "rail"))
+    w.append(PolyWall("Stair F3 E rail W",   rect_poly(528, 240, 544, 544), 448, ROOF_TOP, "rail"))
+    w.append(PolyWall("Stair F3 E rail S",   rect_poly(544, 240, 736, 256), 448, ROOF_TOP, "rail"))
 
     # 6. The Crypt's cellar stairwell inside the hall, which keeps Door 13 sealed
     # East Crypt Stair (Door 13 at Y=128..192 inside the hall, descends NORTH Y=192->480, 128 clear at the bottom)
@@ -827,11 +832,18 @@ def _build_walls():
     w.append(PolyWall("Crypt gate slot", rect_poly(320, 128, 544, 192), -128, 48, "crypt"))
 
     # The F2->F3 stairs used to lean on the outer wall. Where a wing or tower opened it up, close that side again
-    for sx in (-752, 736):
-        for y1, y2, z1, z2, kind in ((192, 560, 256, 432, "keep"), (240, 544, 448, 496, "rail")):
+    for s in (-1, 1):
+        # In the wings it's as thick as the castle wall and goes all the way across, with an arch to the gallery, so the
+        # gallery's beams and boards end on stone
+        side = lambda thick, y1, y2: rect_poly(min(s * 736, s * (736 + thick)), y1, max(s * 736, s * (736 + thick)), y2)
+        for y1, y2, z1, z2, kind, thick in ((192, 400, 256, 432, "keep", C.WALL), (400, 560, 256, 432, "keep", 16), (240, 544, 448, ROOF_TOP, "rail", 16)):
             there = [x.poly for x in w if x.name.startswith("Castle F") and x.z1 < z2 and x.z2 > z1]
-            for p in C.tidy(C.minus([rect_poly(sx, y1, sx + 16, y2)], *there)):
+            for p in C.tidy(C.minus([side(thick, y1, y2)], *there)):
                 w.append(PolyWall("Stair F2->F3 outer side", p, z1, z2, kind))
+        w.append(PolyWall("Castle F2 arch wing", side(C.WALL, *WING_ARCH), 404, 432, "keep"))
+
+    # Nobody can stand on the low walls around the stairs, where zombies can't reach
+    clips += [(x.name, x.poly, x.z2, 432 if x.z2 < 432 else 720) for x in w if x.kind == "rail" and x.name.startswith("Stair F")]
 
     # 7. 5 Radial Bailey Quadrant Divider Walls (flush from Central Castle corners -> OVAL_IN, 0 free-standing!)
     w += _split_wall_v("Divider SE (South↔East)",   768,  832, -1700,  -512, -32, 320, DOORS, "wall")
@@ -850,8 +862,8 @@ def _build_walls():
     for p in C.tidy([clip_rect_to_oval(-960, -1700, -832, -1412)]):
         w.append(PolyWall("Forge Corner landing foot", p, 32, 192, "gate"))
     for p in C.tidy([clip_rect_to_oval(-976, -1700, -960, -1412)]):
-        w.append(PolyWall("Forge Corner landing rail", p, 32, 256, "rail"))
-        clips.append(("Forge Corner landing", p, 256, V.SKY))
+        w.append(PolyWall("Forge Corner landing rail", p, 32, WALK_TOP, "rail"))
+        clips.append(("Forge Corner landing", p, WALK_TOP, V.SKY))
     w += [PolyWall(*x) for x in V.WALLS]
     return w, clips + V.CLIPS
 
@@ -1155,6 +1167,9 @@ def _arches():
         wide, thick = (d.x2 - d.x1, d.y2 - d.y1) if across else (d.y2 - d.y1, d.x2 - d.x1)
         out += C.arch(frame, 0, wide, door_arch(d)[0], thick, 12, True, 13)
     out += C.arch((-96, V.MOUTH - 16, 1, 0), 0, 192, 216, 16, 12, True, 13)  # into the gatehouse from the courtyard
+    y1, y2 = WING_ARCH
+    for frame in ((736 + C.WALL, y1, 0, 1), (-736 - C.WALL, y2, 0, -1)):  # from the gallery into the two wings
+        out += C.arch(frame, 0, y2 - y1, 404, C.WALL, 12, True, 13)
     return out
 
 
@@ -1164,13 +1179,14 @@ ARCHES = _arches() + ARCADE[1] + W.ARCHES
 # Which way each ceiling's beams run on floor 1: across the floorboards, in one piece from a wall to a wall or a big beam.
 # (area, True if the beams run east to west)
 BAYS = [
-    (rect_poly(KEEP_IX1, KEEP_IY1, KEEP_IX2, ATRIUM_Y1 - 15), False),
-    (rect_poly(KEEP_IX1, ATRIUM_Y2 + 15, KEEP_IX2, KEEP_IY2), False),
+    (rect_poly(-536, KEEP_IY1 - 8, 536, ATRIUM_Y1 - 15), False),
+    (rect_poly(KEEP_IX1 - 8, KEEP_IY1 - 8, -536, -344), False), (rect_poly(536, KEEP_IY1 - 8, KEEP_IX2 + 8, -344), False),  # to the stone over Doors 5 and 6
+    (rect_poly(KEEP_IX1, ATRIUM_Y2 + 15, KEEP_IX2, KEEP_IY2 + 8), False),
     (rect_poly(-528, ATRIUM_Y1 - 1, ATRIUM_X1 - 15, 16), True), (rect_poly(ATRIUM_X2 + 15, ATRIUM_Y1 - 1, 528, 16), True),
-    (rect_poly(KEEP_IX1, 16, ATRIUM_X1 - 15, ATRIUM_Y2 + 1), True), (rect_poly(ATRIUM_X2 + 15, 16, KEEP_IX2, ATRIUM_Y2 + 1), True),
+    (rect_poly(KEEP_IX1 - 8, 16, ATRIUM_X1 - 15, ATRIUM_Y2 + 1), True), (rect_poly(ATRIUM_X2 + 15, 16, KEEP_IX2 + 8, ATRIUM_Y2 + 1), True),
 ]
 TOP_BAYS = [  # the same under the rooftop, where the two stairs come up
-    rect_poly(KEEP_IX1, KEEP_IY1, KEEP_IX2, 192), rect_poly(-528, 192, 528, 560), rect_poly(KEEP_IX1, 560, KEEP_IX2, KEEP_IY2),
+    rect_poly(KEEP_IX1 - 8, KEEP_IY1, KEEP_IX2 + 8, 192), rect_poly(-536, 192, 536, 560), rect_poly(KEEP_IX1 - 8, 560, KEEP_IX2 + 8, KEEP_IY2),
 ]
 
 
@@ -1201,7 +1217,7 @@ def _worn_stone():
     for x, y, ground in ARCADE[2]:  # a cap and a foot for every pier of the balcony's arches
         out.append(("footing", near(C.ngon(x, y, 25, 8)), near(C.ngon(x, y, 19, 8)), ground, ground + 22))
         cap = C.ngon(x, y, 21, 8)
-        out.append(("cap", [(round(a, 2), round(b, 2)) for a, b in cap], [(round(a, 2), round(b, 2)) for a, b in C.offset(cap, -9)], 322, 333))
+        out.append(("cap", [(round(a, 2), round(b, 2)) for a, b in cap], [(round(a, 2), round(b, 2)) for a, b in C.offset(cap, -9)], C.PIER_TOP, C.PIER_TOP + 11))
 
     # Loose cap stones along the tops of the bailey dividers
     for x1, y1, x2, y2 in DIVIDERS:

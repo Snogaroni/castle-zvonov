@@ -74,3 +74,4 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Balcony over a yard:** Zone volumes must not overlap in height. The yards stop at Z 240 under the balcony, or the player would count as being in both places.
 - **Rounded corners:** Move an outline in first, then round it. Moving a rounded outline in by more than its rounding folds the corners over and makes broken brushes.
 - **Bulges on the castle:** Every part in `tools/castle.py` has to be convex and overlap the core rectangle. Keep new walls clear of the four castle stairs, which lean on the old rectangle.
+- **Low walls:** Players can jump 39 high. Anything lower than that at an edge needs an invisible wall above it, half an inch in front of the stone, or rounding leaves a hair to stand on. Things that hang on a ledge (banners, flag strings, the name sign) have to move with it.

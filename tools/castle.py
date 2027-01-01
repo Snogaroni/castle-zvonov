@@ -10,7 +10,9 @@ CORE = (-768, -512, 768, 640)  # the original rectangle, still the heart of the 
 WALL = 32                      # castle wall thickness
 BALCONY = 184                  # wall face to the outside of the stone that carries the balcony
 RAIL = 24                      # how thick that stone is, from the ground up to the top of the railing
-RAIL_TOP = 300
+LEDGE = 32                     # how high every low wall is that you can shoot down over: two rows of stone
+RAIL_TOP = 256 + LEDGE         # on floor 2
+PIER_TOP = RAIL_TOP + 22       # the round piers of the balcony's arches stand up past the railing
 EPS = 1e-6
 
 
@@ -693,12 +695,45 @@ def balcony_frame():
 
 def top_frame(bays):
     """Joists under the rooftop, east to west in one piece, resting on two long beams that stand on the gallery's columns."""
-    out = []
+    out = [("timber", _strip(*b), 402, 418) for b in _corner_beams(True)]
     for poly in bays:
-        out += [(kind, p, 418, 432) for kind, p, _, _ in joists(poly, True, 68)]
+        out += [(kind, p, 418, 432) for kind, p, _, _ in joists(_to_corners(poly, True), True, 68)]
         y1, y2 = min(p[1] for p in poly), max(p[1] for p in poly)
         out += [("timber", rect(x - 9, y1, x + 9, y2), 402, 418) for x in (-368, 368)]
     return out
+
+
+# A heavy beam across the way into each corner tower, from the end of one wall to the end of the other. Joists on both sides of
+# it rest on it. Upstairs, the northern ones end on the wall behind the stairs instead
+_ACROSS = {"SE": ((640, -486), (742, -380)), "NE": ((638, 614), (742, 511))}
+_ACROSS_TOP = {"SE": _ACROSS["SE"], "NE": ((638, 614), (748, 556))}
+
+
+def _corner_lines(top):
+    """(tower, one end, other end), with the middle of the castle always on the left."""
+    for key, (a, b) in (_ACROSS_TOP if top else _ACROSS).items():
+        for s in (1, -1):
+            p, q = (s * a[0], a[1]), (s * b[0], b[1])
+            if p[0] * (q[1] - p[1]) < p[1] * (q[0] - p[0]):  # the middle is on the right, so turn it around
+                p, q = q, p
+            yield ("SE Round Tower" if s > 0 else "SW Round Tower") if key == "SE" else ("NE Octagon Tower" if s > 0 else "NW Octagon Tower"), p, q
+
+
+def _corner_beams(top):
+    for _, p, q in _corner_lines(top):
+        long = hypot(q[0] - p[0], q[1] - p[1])
+        yield *p, (q[0] - p[0]) / long, (q[1] - p[1]) / long, 0, long, 8
+
+
+def _to_corners(poly, top, tower=None):
+    """Stop a floor at the beams across the corners. With a tower's name: that tower's side of its own beam."""
+    for name, p, q in _corner_lines(top):
+        if tower in (None, name) and poly:
+            long = hypot(q[0] - p[0], q[1] - p[1])
+            n = (-(q[1] - p[1]) / long * 6, (q[0] - p[0]) / long * 6)  # both sides go 6 past the middle of the beam
+            s = 1 if tower else -1
+            poly = _cut(poly, *((x + s * n[0], y + s * n[1]) for x, y in (p, q)), not tower)
+    return poly
 
 
 def joists(poly, along_x, gap=60):
@@ -721,11 +756,14 @@ def indoor_frame(floors, atrium):
     """Joists under the floor 2 rooms and gallery, with a heavy beam wherever they'd otherwise end in thin air."""
     out = []
     for poly, along_x in floors:
-        out += joists(poly, along_x)
+        out += joists(_to_corners(poly, False), along_x)
     for name, room in ROOMS.items():
-        for p in minus([offset(room, -WALL)], CORE_POLY):
-            out += joists(p, "Wing" in name)
+        if "Round" in name or "Octagon" in name:
+            out += joists(_to_corners(offset(room, -WALL), False, name), False)
+        else:
+            for p in minus([offset(room, -WALL)], offset(CORE_POLY, -8)):  # as far as the beams below
+                out += joists(p, "Wing" in name)
     x1, y1, x2, y2 = atrium
-    beams = [(-528, y1 - 15, 528, y1 - 1), (-736, y2 + 1, 736, y2 + 15), (x1 - 15, y1 - 1, x1 - 1, y2 + 1), (x2 + 1, y1 - 1, x2 + 15, y2 + 1)]
+    beams = [(-528, y1 - 15, 528, y1 - 1), (-744, y2 + 1, 744, y2 + 15), (x1 - 15, y1 - 1, x1 - 1, y2 + 1), (x2 + 1, y1 - 1, x2 + 15, y2 + 1)]
     beams += [(744, 32, 762, 368), (-762, 32, -744, 368), (-224, 614, 224, 632), (-352, -506, -144, -488), (144, -506, 352, -488)]
-    return out + [("timber", rect(*b), 212, 240) for b in beams]
+    return out + [("timber", rect(*b), 212, 240) for b in beams] + [("timber", _strip(*b), 212, 226) for b in _corner_beams(False)]

@@ -130,16 +130,18 @@ def _walls():
     # Low walls: in the arches above each stair, and where the floor stops beside it
     for f in FLIGHTS:
         for turn in (f.door + 90, f.door + 135):
-            wall(f"sill {turn % 360}", face(turn % 360, IN - 1, OUT - 4, -HALF, HALF), FLOOR, FLOOR + 36, "rail")
+            wall(f"sill {turn % 360}", face(turn % 360, IN - 1, OUT - 4, -HALF, HALF), FLOOR, FLOOR + C.LEDGE, "rail")
         a = f.door + 67.5
         n = (-sin(radians(a)), cos(radians(a)))  # back from the edge, on to the floor
         p, q = polar(NEWEL, a), flat(IN, a)
-        wall(f"edge {a % 360}", [r2((p[0] - n[0] * 10, p[1] - n[1] * 10)), r2((q[0] - n[0] * 10 - .41 * 10 * cos(radians(a)), q[1] - n[1] * 10 - .41 * 10 * sin(radians(a)))), q, p], FLOOR, FLOOR + 36, "rail")
+        wall(f"edge {a % 360}", [r2((p[0] - n[0] * 10, p[1] - n[1] * 10)), r2((q[0] - n[0] * 10 - .41 * 10 * cos(radians(a)), q[1] - n[1] * 10 - .41 * 10 * sin(radians(a)))), q, p], FLOOR, FLOOR + C.LEDGE, "rail")
+    # Nobody can stand on them, where zombies can't reach
+    CLIPS.extend((name, poly, z2, FLOOR + 132) for name, poly, _, z2, kind in WALLS if kind == "rail" and name.startswith("Bell Tower"))
     # The railing around the gallery
     for k in range(8):
         poly = face(45 * k, EDGE - RAIL, EDGE)
-        WALLS.append((f"Bell Gallery railing {k}", poly, FLOOR, FLOOR + 46, "unseen"))
-        CLIPS.append((f"bell gallery railing {k}", poly, FLOOR + 46, TOP))
+        WALLS.append((f"Bell Gallery railing {k}", poly, FLOOR, FLOOR + C.LEDGE, "unseen"))
+        CLIPS.append((f"bell gallery railing {k}", poly, FLOOR + C.LEDGE, TOP))
     WALLS.append(("Bell Tower bell", [r2(p) for p in C.ngon(X, Y, 49, 12)], FLOOR, TOP, "unseen"))
 
 
@@ -174,14 +176,14 @@ def _outside():
             a.rod("BEAM", (OUT + 4, 0, 110), (EDGE - 26, 0, FLOOR - ROOF - 20), 4.5)
         # The railing: posts, two rails and crossed braces between them
         m, half = EDGE - 6, side(EDGE - 6)
-        a.box("BEAM", m - 4, m + 4, -half, half, FLOOR - ROOF + 40, FLOOR - ROOF + 46)
+        a.box("BEAM", m - 4, m + 4, -half, half, FLOOR - ROOF + C.LEDGE - 6, FLOOR - ROOF + C.LEDGE)
         a.box("BEAM", m - 2.5, m + 2.5, -half, half, FLOOR - ROOF + 4, FLOOR - ROOF + 9)
         posts = [-half + 2 * half * j / 3 for j in range(4)]
         for s in posts[:3]:
-            a.box("BEAM", m - 4.5, m + 4.5, s - 4.5, s + 4.5, FLOOR - ROOF, FLOOR - ROOF + 50)
+            a.box("BEAM", m - 4.5, m + 4.5, s - 4.5, s + 4.5, FLOOR - ROOF, FLOOR - ROOF + C.LEDGE + 4)
         for p, q in zip(posts, posts[1:]):
-            a.rod("BEAM", (m, p + 4, FLOOR - ROOF + 9), (m, q - 4, FLOOR - ROOF + 41), 2)
-            a.rod("BEAM", (m, q - 4, FLOOR - ROOF + 9), (m, p + 4, FLOOR - ROOF + 41), 2)
+            a.rod("BEAM", (m, p + 4, FLOOR - ROOF + 9), (m, q - 4, FLOOR - ROOF + C.LEDGE - 5), 2)
+            a.rod("BEAM", (m, q - 4, FLOOR - ROOF + 9), (m, p + 4, FLOOR - ROOF + C.LEDGE - 5), 2)
         # A little window in the roof, on every other side
         if k % 2 == 0:
             a.box("LOGS", 118, 190, -17, 17, 396, 438, "d")

@@ -6,6 +6,14 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.22.2: Lower ledges, and an arch by Juggernog
+
+*Being made*
+
+- **Ledges:** Every ledge you can shoot over is now two blocks high instead of three, so you can shoot down at zombies below. That's the gallery over the hall, the stairs, the balcony, the covered walks, the Wall Walk, the rooftop, the tower tops, the bell tower, and the window over the main gate. You still can't climb over them.
+- **Juggernog's room:** The wall goes all the way across now, with a stone arch like the others in the castle. The roof beams rest on it, and the floorboards no longer show above the deer heads. The matching room in the west wing got the same.
+- **Beams:** Every other beam end in the castle was checked too. The four corner towers each got a heavy beam across the way in, upstairs and down, so the beams there don't stop in the air. The joists that stuck out over the two stairs are cut back.
+
 ## 0.22.1: 10,000 points to start with, for testing
 
 *1 January 2027, 1:38 PM*
