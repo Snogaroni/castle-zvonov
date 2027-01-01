@@ -65,6 +65,7 @@ TEXTURES = {
     "GREEN": ("zvonov_cloth_green", 48),
     "HERB": ("zvonov_cloth_herb", 24),
     "GOLD": ("zvonov_cloth_gold", 48),                                # gold thread and gold paint
+    "SOOT": ("zvonov_soot", 64),
     "BRASS": ("zvonov_brass", 64),
     "SILVER": ("zvonov_silver", 64),
     "LIME": ("t7_plaster_rough_worn_01", 192),                        # the round Charnel Tower
@@ -112,7 +113,7 @@ BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
-STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "BRASS", "SILVER", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
+STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "SOOT", "BRASS", "SILVER", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
 STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128), CRYPT=DARK_STONE)
 
 CORE = "_prefabs/zm/zm_core/{}.map"
@@ -666,7 +667,8 @@ def build():
             cx, cy, r = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, (b.x2 - b.x1) / 2
             ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, r * k, 8)]
             world.append(_loft(f"{b.name} base", ring(1.34), ring(1.1), b.z1, b.z1 + 20, BLOCK_STONE))
-            world.append(_loft(f"{b.name} head", ring(1.1), ring(1.38), b.z2 - 24, b.z2, BLOCK_STONE))
+            top = b.z1 + 104 if b.kind == "crypt_pillar" else b.z2  # the ribs of the Crypt's vault start from here
+            world.append(_loft(f"{b.name} head", ring(1.1), ring(1.38), top - 24, top, BLOCK_STONE))
             continue
         if b.kind == "clutter":  # only what you bump into. What you see is in L.PROPS
             world.append(M.block(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), CLIP))

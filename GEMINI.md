@@ -51,6 +51,7 @@ Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` move
 | `tools/belltower.py`, `tools/walks.py` | The bell tower. The round Charnel Tower, covered walks, stalls, graves, and the low walls beside the stairs. Both use `village.py`'s lists |
 | `tools/hall.py` | The furniture and decorations in the Great Chapel Hall and the small rooms around it. Uses `village.py`'s lists and furniture |
 | `tools/gallery.py` | The furniture, portraits, and decorations in the gallery (floor 2) and its tower rooms. Uses the bigger pieces from `hall.py` |
+| `tools/tombs.py` | The tombs, bones, bell furnace, and everything else in the Crypt, and the stone ribs under its ceiling |
 | `tools/ground.py` | The curved cobblestone paths |
 | `tools/paths.py` | After a build, checks that zombies can reach every area, house, and spawn point (`py tools/paths.py "<Mod Tools folder>"`) |
 | `tools/light.py`, `tools/art.py` | Light: sun, sky, torch spots, and light probes. Art: makes the torch model, its flame, and our sun settings in the Mod Tools (run by `sync.ps1 to-game`) |

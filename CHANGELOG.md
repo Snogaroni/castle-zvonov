@@ -6,6 +6,24 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.19: The Crypt is furnished
+
+*1 January 2027, 12:07 PM*
+
+- **The story under the castle:** When the silver ran out, the bell founder was ordered to melt down what the dead were buried with. Now you can see where it happened.
+- **Vault:** Stone ribs arch from pillar to pillar under the ceiling, with two new pillars to carry them.
+- **Bell furnace:** Pack-a-Punch stands under a great stone hood, beside a small furnace that's still burning, its bellows, a heap of charcoal, and a crate of grave goods waiting to go in.
+- **The lords' tombs:** Five along the west wall. One has been robbed, and the dead toll-keeper has broken out of his. His toll box is still open for business.
+- **Lord Slavomil's own tomb:** The biggest one down here, under a red and gold roof. He isn't dead yet, and the carver isn't finished.
+- **Sorting table:** Scales, goblets, a small crown, and the list of what was taken. Somebody kept count on the wall.
+- **Dance of the Dead:** A wall painting of skeletons dancing with the lord, the lady, the monk, and the cook.
+- **Bones:** A wall and a heap of them by the Bone Tunnel, a wheel of candles trimmed with skulls, and shelves of the dead behind the stairs. Some of the shelves are empty.
+- **Gravedigger's corner:** Coffins, a workbench, his tools, and somebody waiting under a shroud.
+- **In the floor:** 16 grave slabs, and one grave that has come open from below.
+- **Room to fight:** The loop is as wide as before, and the barrels and crates in the middle are still there.
+- **Moved:** The torch in the middle of the north wall is now two, one on each side of the lord's tomb.
+- **BO3 map:** 16,501 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.18: The gallery is furnished
 
 *1 January 2027, 11:35 AM*

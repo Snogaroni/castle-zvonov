@@ -2,6 +2,18 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 12:07 PM: v0.19 the Crypt is furnished
+
+- **Asked for:** "just move on": skip the playtest for now and furnish the next area, the Crypt.
+- **Changed:** New `tools/tombs.py`. Stone ribs under the ceiling and two new pillars, the bell furnace around Pack-a-Punch, five tombs along the west wall, Lord Slavomil's own unfinished tomb, a sorting table, a Dance of the Dead painting, a bone wall, shelves of the dead, a gravedigger's corner, and 16 grave slabs. The barrels and crates stayed.
+- **Story:** From `START.md`: the silver ran out, so Zdislava had to melt down the grave goods. Matous the toll-keeper has broken out of his tomb, and Dorota leaves the dead their supper.
+- **New material:** `zvonov_soot`, our own black, for the open grave, the furnace, and empty coffins. The Crypt's dark stone looked the same as the floor.
+- **Found:** The new pillar tops swallowed four torches, so those hang lower now. The browser castle drew rolled-over bones pointing the wrong way; fixed in `tools/scene.py`.
+- **Checked:** Layout checks (the Crypt's loop is still 224 wide), 16,501 brushes with 0 problems, a robot walk of 60 paths in the browser castle (11 new ones in the Crypt), and pictures from about 35 spots. `tools/paths.py` read the built map: zombies can reach all 97 places it looks at.
+- **Built:** List 4 s, Compile 53 s, Light 454 s, Link 96 s, with no errors. Copied into the game.
+- **Version:** `0.19` (1 January 2027, 12:07 PM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 11:35 AM: v0.18 the gallery is furnished
 
 - **Asked for:** "Furnish the gallery": the second area of furnishing the castle one at a time.

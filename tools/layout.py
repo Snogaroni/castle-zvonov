@@ -27,6 +27,7 @@ import walks as W
 import belltower as B
 import gallery as GA
 import hall as H
+import tombs as TB
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -81,6 +82,7 @@ W.make(OVAL_IN)
 B.make()
 H.make()
 GA.make()
+TB.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -874,9 +876,11 @@ STRUCTURES = [
     *(Box(f"{name} Post {k}", "keep_f3_zone", x - 12, y - 12, x + 12, y + 12, 448, C.TOWERS[name][0], "post")
       for k, (name, x, y) in enumerate(C.tower_posts())),
 
-    # Basement B1: Underground Crypt Vault Pillars, and what PROPS below stacks in the middle (Z=-128..48)
+    # Basement B1: Underground Crypt Vault Pillars, and what PROPS below stacks in the middle (Z=-128..48). The rest is in tools/tombs.py
     Box("Crypt Vault Pier SW", "crypt_zone",   -320, -256, -256, -192, -128,  48, "crypt_pillar"),
     Box("Crypt Vault Pier SE", "crypt_zone",    256, -256,  320, -192, -128,  48, "crypt_pillar"),
+    Box("Crypt Vault Pier NW", "crypt_zone",   -320,  192, -256,  256, -128,  48, "crypt_pillar"),
+    Box("Crypt Vault Pier NE", "crypt_zone",    256,  192,  320,  256, -128,  48, "crypt_pillar"),  # against the wall of the stairs
     Box("Crypt Barrels",       "crypt_zone",   -156,   -8,  -64,   82, -128, -60, "clutter"),
     Box("Crypt Crates",        "crypt_zone",     62,  -52,  160,   56, -128, -60, "clutter"),
 ]
@@ -1099,7 +1103,7 @@ ROUTES = [
         (-48, 1184), (592, 1184), (592, 1408), (-48, 1408), (-48, 1184),
     ]),
     Route("L10", "Crypt Basement (B1) underground loop",  "crypt_zone",   True, -128, [
-        (-544, -352), (544, -352), (544, 48), (240, 48), (240, 224), (-240, 224), (-240, 160), (-544, 160), (-544, -352),
+        (-490, -330), (490, -330), (520, 20), (208, 100), (196, 330), (-210, 330), (-420, 340), (-500, 200), (-490, -330),
     ]),
     Route("L11", "Wrap-around balcony loop (F2)",         "keep_f2_zone", True,  256, C.BALCONY_PATH + C.BALCONY_PATH[:1]),
     Route("R",   "Outer Bailey 360° ring around Castle",  "south_bailey", True,   64, BAILEY_RING_PTS),

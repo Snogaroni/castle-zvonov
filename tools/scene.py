@@ -45,7 +45,7 @@ PAP_GLOW = "#9c5cff"
 # What the parts in tools/village.py are made of
 STUFF = {
     "PLASTER": ("#b9a686", LIMEWASH), "LIME": ("#cdc3aa", LIMEWASH), "CRYPT": ("#4f5258", STONE), "STRAW": ("#a88c45", LEAVES), "GRASS": ("#4e5b34", GROUND), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
-    "GREEN": ("#3d5936", CLOTH), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
+    "GREEN": ("#3d5936", CLOTH), "SOOT": ("#0b0a0a", FLAT), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
     "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),
@@ -202,6 +202,14 @@ def make_village_props():
     model("v_grave").upright((0, 0, 0, 1), [(-14, 0), (14, 0), (14, 34), (8, 44), (-8, 44), (-14, 34)], -4, 4, "#77746b", STONE)
     model("v_skull").ball(0, 0, 4, 4.4, 3.4, 4, bone, CLOTH).box(1, -2, 0, 4, 2, 2.4, bone)
     model("v_bone").rod((-8, 0, 0), (8, 0, 0), 2, bone).ball(-8, 0, 0, 1.8, 1.8, 1.8, bone).ball(8, 0, 0, 1.8, 1.8, 1.8, bone)
+    m = model("v_hand").box(-3, -2.4, 0, 1, 2.4, 1.6, bone)
+    for k in range(4):
+        m.rod((1, -2.1 + 1.4 * k, 1), (5, -3 + 2 * k, .8), .5, bone)
+    m = model("v_skeleton").ball(0, 0, 27, 4, 3.6, 4.6, bone, CLOTH).rod((0, 0, -2), (0, 0, 23), 1.6, bone).box(-2, -5, -4, 2, 5, 1, bone)
+    for k in range(5):
+        m.box(-3, -6 + k * .5, 6 + 3 * k, 3, 6 - k * .5, 7.6 + 3 * k, bone)
+    for s in (-1, 1):
+        m.rod((0, s * 6, 19), (0, s * 14, 8), 1.4, bone).rod((0, s * 14, 8), (1, s * 21, -3), 1.2, bone).rod((0, s * 4, -2), (1, s * 5, -21), 1.8, bone).rod((1, s * 5, -21), (0, s * 5, -40), 1.5, bone)
     model("v_trough").box(-15, -36, 0, 15, 36, 6, OAK, PLANKS).box(-15, -36, 6, -12, 36, 22, OAK, PLANKS).box(12, -36, 6, 15, 36, 22, OAK, PLANKS).box(-15, -36, 6, 15, -33, 22, OAK, PLANKS).box(-15, 33, 6, 15, 36, 22, OAK, PLANKS)
     model("v_saddle").ball(0, 0, 4, 12, 8, 5, "#4a2c1a", CLOTH).ball(-10, 0, 8, 4, 7, 5, "#3c2315", CLOTH)
     model("v_fork").rod((0, 0, 0), (0, 0, 52), 1.8, OAK).rod((0, -4, 0), (0, -4, -14), .9, IRON).rod((0, 4, 0), (0, 4, -14), .9, IRON).rod((0, -4, 0), (0, 4, 0), 1.2, IRON)
@@ -232,7 +240,7 @@ def _village_prop(name):
     """(which stand-in, how much to scale it)"""
     if "barrel" in name:
         return "barrel", .55 if name.endswith("_sml") else .87
-    for word, what in (("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
+    for word, what in (("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_hand", "v_hand"), ("bones_skeleton", "v_skeleton"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
         if word in name:
             return what, 1
     for word, what in (("stool", "v_stool"), ("bucket", "v_bucket"), ("round_tall", "v_tall"), ("basket", "v_basket"), ("candle", "v_candle"), ("book_vintage_open", "v_open"), ("book", "v_book"),
@@ -534,6 +542,8 @@ def scene():
     for name, x, y, z, turn, size in V.MODELS:
         what, k = _village_prop(name)
         tilt, yaw = (turn[0], turn[1]) if isinstance(turn, tuple) else (0, turn)
+        if what == "v_bone" and isinstance(turn, tuple) and turn[2]:
+            yaw += 90  # rolled over, the game's bones point sideways
         put(what, x, y, z, yaw, tilt, bump=False, size=round(size * k, 2))
     for _, x, y, z, _ in V.FIRES:
         world.tube(x, y, z - 4, z + 8, 9, 7, FORGE_GLOW, GLOW, 7)
@@ -597,8 +607,9 @@ def scene():
             world.tube(cx, cy, b.z1, b.z2, r * .98, r * .92, col, STONE, 16)
             world.tube(cx, cy, b.z1, b.z1 + 10, r * 1.24, r * 1.2, trim_col, STONE, 16)
             world.tube(cx, cy, b.z1 + 10, b.z1 + 20, r * 1.2, r, trim_col, STONE, 16)
-            world.tube(cx, cy, b.z2 - 26, b.z2 - 8, r * .95, r * 1.28, trim_col, STONE, 16)
-            world.tube(cx, cy, b.z2 - 8, b.z2, r * 1.3, r * 1.3, trim_col, STONE, 16)
+            top = b.z1 + 104 if b.kind == "crypt_pillar" else b.z2  # the ribs of the Crypt's vault start from here
+            world.tube(cx, cy, top - 26, top - 8, r * .95, r * 1.28, trim_col, STONE, 16)
+            world.tube(cx, cy, top - 8, top, r * 1.3, r * 1.3, trim_col, STONE, 16)
 
         elif b.kind == "post":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)

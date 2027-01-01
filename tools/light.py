@@ -92,10 +92,10 @@ def _torches():
     add("crypt south", (200, -470), (560, -470), floor=-128)
     add("crypt side", (726, -200), (726, 300), floor=-128)
     add("crypt north", (640, 598), floor=-128)
-    add("crypt north", (30, 598), floor=-128, both=False)
+    add("crypt tomb", (126, 598), floor=-128)
     add("crypt stair", (310, 330), (554, 330), floor=-128, both=False)
     add("crypt by the Bone Tunnel", (-336, 598), floor=-128, both=False)
-    add("crypt pier", (250, -224), (326, -224), floor=-128)
+    add("crypt pier", (250, -224), (326, -224), floor=-128, up=60)
     add("down to the crypt", (346, 262), floor=24, both=False)
 
     # Great Chapel Hall
