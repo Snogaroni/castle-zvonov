@@ -25,6 +25,7 @@ import castle as C
 import village as V
 import walks as W
 import belltower as B
+import hall as H
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,6 +78,7 @@ OVAL_POLY = OVAL_MID_OUT
 V.make(OVAL_IN, OVAL_OUT)
 W.make(OVAL_IN)
 B.make()
+H.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -1103,7 +1105,7 @@ ROUTES = [
     Route("G",   "Grand Chapel + Bailey full lap",        "start_zone",   True,   64, [
         (0, -352), (0, -944), (384, -944), (384, -1024), (1232, -1024),
         (1232, 64), (1232, 1120), (0, 1120),
-        (0, 528), (-192, 528), (-192, -352), (0, -352),
+        (0, 528), (-240, 528), (-240, -352), (0, -352),
     ]),
     Route("L12", "Village loop around the well",          "village_zone", True,    0, [
         (-288, -2368), (288, -2368), (288, -2784), (-288, -2784), (-288, -2368),

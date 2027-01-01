@@ -2,13 +2,13 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 2:57 AM
+**Last changed:** 1 January 2027, 9:01 AM
 
-## What works now (Version 0.16: built and in the game, not played yet)
+## What works now (Version 0.17: built and in the game, not played yet)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel.
-  - **F1 Great Chapel Hall (`start_zone`, Z 64):** spawn, High Altar, twin side stairs.
+  - **F1 Great Chapel Hall (`start_zone`, Z 64):** spawn, twin side stairs. Furnished (`tools/hall.py`): benches, altar, banners, candle wheels, fireplace, high table, the old lord's tomb, and six small rooms (guards, cloaks, study, bell founder, pantry, priest's robes).
   - **F2 Gallery (`keep_f2_zone`, Z 256):** open atrium inside, **wrap-around balcony outside** (160 clear, 6 archways) on 47 stone arches that reach the ground, Juggernog in the East Wing.
   - **F3 Belfry Crown (`keep_f3_zone`, Z 448):** battlements, 6 open tower tops, and the bell tower (`tools/belltower.py`): two stairs inside, an open bell room, and a gallery around it.
 - **Outside:** 5 yards of dirt with curved cobblestone paths (`tools/ground.py`), power switch in the SW Forge, 24 solid wall buildings, 360° Wall Walk. 25 doors between areas, 20 stairs, 56 spawns, 18 loops (`All checks passed.`).
@@ -16,12 +16,13 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
-- **BO3 map source:** 12,135 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
-- **Light (`tools/light.py`, `tools/art.py`):** 168 wall torches with flame, flicker, and shadows, 218 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.16` (1 Jan 2027, 2:57 AM, backed up in `D:\Castle Zvonov builds\0.16 (2027-01-01 2.57 AM)`). Compile, Light, and Link had no errors, and it's copied into the game. `tools/paths.py` says zombies can reach everywhere.
+- **BO3 map source:** 13,117 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
+- **Light (`tools/light.py`, `tools/art.py`):** 171 wall torches with flame, flicker, and shadows, 217 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
+- **Last built on PC:** `Castle Zvonov 0.17` (1 Jan 2027, 9:01 AM, backed up in `D:\Castle Zvonov builds\0.17 (2027-01-01 9.01 AM)`). Compile, Light, and Link had no errors, and it's copied into the game. `tools/paths.py` says zombies can reach everywhere.
 
 ## Not tried yet
 
+- **The furnished hall (0.17), in the game:** zombies finding their way around the benches, our own brass and silver, the light from the fireplace and candle wheels, and the frame rate at the start.
 - **Everything new in 0.16, in the game:**
   - zombies tearing the boards off the windows of the Potter's House and the Chandler's House, and climbing out
   - both stairs in the bell tower, the curved stairs on the Charnel Tower, and zombies following on them
@@ -42,10 +43,10 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Next
 
-1. The user plays 0.16. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. The user plays 0.17. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
-4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The user picks the first one.
+4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The Great Chapel Hall is done. The user picks the next one.
 5. Replace the temporary Forge power switch with the waterwheel power quest.
 
 ## Good to know

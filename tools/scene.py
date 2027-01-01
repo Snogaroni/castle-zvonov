@@ -45,7 +45,7 @@ PAP_GLOW = "#9c5cff"
 # What the parts in tools/village.py are made of
 STUFF = {
     "PLASTER": ("#b9a686", LIMEWASH), "LIME": ("#cdc3aa", LIMEWASH), "CRYPT": ("#4f5258", STONE), "STRAW": ("#a88c45", LEAVES), "GRASS": ("#4e5b34", GROUND), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
-    "GREEN": ("#3d5936", CLOTH), "HERB": ("#66743a", LEAVES), "BRASS": ("#a8843a", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
+    "GREEN": ("#3d5936", CLOTH), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
     "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),
@@ -589,17 +589,7 @@ def scene():
             solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
 
         if b.kind == "altar":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            # Stepped Holy Roman limestone dais & crimson altar cloth + golden candlesticks & cross
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 14, ASHLAR, STONE)
-            world.box(b.x1 + 14, b.y1 + 12, b.z1 + 14, b.x2 - 14, b.y2 - 12, b.z2 - 8, LIMESTONE, STONE)
-            world.box(b.x1 + 10, b.y1 + 8, b.z2 - 8, b.x2 - 10, b.y2 - 8, b.z2, ASHLAR, STONE)
-            world.box(b.x1 + 24, b.y1 + 6, b.z1 + 22, b.x2 - 24, b.y1 + 14, b.z2 - 2, "#7c2323", CLOTH)
-            world.box(cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76, GOLD, METAL)
-            world.box(cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58, GOLD, METAL)
-            for ox in (-64, 64):
-                world.tube(cx + ox, cy, b.z2, b.z2 + 24, 6, 4, GOLD, METAL, 8)
-                world.ball(cx + ox, cy, b.z2 + 28, 5, 5, 7, TORCH_GLOW, GLOW)
+            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, LIMESTONE, STONE)  # everything on it is in tools/hall.py
 
         elif b.kind in ("crypt_pillar", "pillar"):
             cx, cy, r = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, (b.x2 - b.x1) / 2

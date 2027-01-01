@@ -49,6 +49,7 @@ Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` move
 | `tools/greybox.py`, `tools/mapfile.py`, `tools/check_scripts.py` | BO3 greybox map builder and script checker |
 | `tools/village.py` | The main gate, ditch, drawbridge, village, and every house you can walk into, with its furniture. Used by both the browser castle and the game map |
 | `tools/belltower.py`, `tools/walks.py` | The bell tower. The round Charnel Tower, covered walks, stalls, graves, and the low walls beside the stairs. Both use `village.py`'s lists |
+| `tools/hall.py` | The furniture and decorations in the Great Chapel Hall and the small rooms around it. Uses `village.py`'s lists and furniture |
 | `tools/ground.py` | The curved cobblestone paths |
 | `tools/paths.py` | After a build, checks that zombies can reach every area, house, and spawn point (`py tools/paths.py "<Mod Tools folder>"`) |
 | `tools/light.py`, `tools/art.py` | Light: sun, sky, torch spots, and light probes. Art: makes the torch model, its flame, and our sun settings in the Mod Tools (run by `sync.ps1 to-game`) |

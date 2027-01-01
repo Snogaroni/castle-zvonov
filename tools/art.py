@@ -28,11 +28,15 @@ PAINTS = {
     "zvonov_torch_char": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.17 0.14 0.12 1", usage="<not in editor>")),
 }
 IRON, WOOD, CLOTH, CHAR = PAINTS
-# Cloth for the houses, used by tools/greybox.py
+# Cloth and metal for the furniture, used by tools/greybox.py. The Mod Tools' real brass and silver only show what they mirror,
+# so by candlelight they'd be nearly black: ours are worn paint in those colours
 CLOTHS = {
     "zvonov_cloth_red": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.46 0.09 0.07 1")),
     "zvonov_cloth_green": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.16 0.27 0.15 1")),
     "zvonov_cloth_herb": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.30 0.38 0.16 1")),
+    "zvonov_cloth_gold": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.66 0.43 0.13 1")),
+    "zvonov_brass": ("t7_metal_paint_worn_white", dict(colorTint="0.60 0.41 0.15 1", specColorTint="0.80 0.62 0.34 1")),
+    "zvonov_silver": ("t7_metal_paint_worn_white", dict(colorTint="0.56 0.57 0.58 1")),
 }
 # Cobbles for the paths in tools/ground.py, which fade out into the dirt at their edges. Changed the same way Treyarch's own ground that fades is
 GROUND = {

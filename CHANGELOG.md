@@ -6,6 +6,19 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.17: The Great Chapel Hall is furnished
+
+*1 January 2027, 9:01 AM*
+
+- **Chapel:** A long red carpet runs from the south door to the altar, between two columns of carved benches. One has been knocked over. Behind the altar stands a painted altarpiece with the bell of Zvonov in the middle.
+- **Overhead:** Two great wheels of candles hang on chains in the middle of the hall, and red and green banners hang from the gallery.
+- **Feast hall:** A big fireplace with a burning fire, a high table with a meal nobody finished, the lord's chair, a tapestry of the castle, and a cupboard full of brass and silver.
+- **Six small rooms around the hall:** A guard room with a dice game, a cloak room, a scribe's study, a pantry, a room for the priest's robes, and the bell founder's corner.
+- **Clues to the story:** The bell founder's corner has the clay mould of the bell, his small trial bells, a few bars of silver, and a crate of things taken from graves. By the Crypt stairs, somebody has pushed the lid off the old lord's tomb.
+- **Room to fight:** The benches have a wide lane all the way around them, so you can still lead zombies in a circle.
+- **Moved:** The hall's north-west torches, to make room for the tapestry, and a new torch in the pantry and the priest's room.
+- **BO3 map:** 13,117 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.16: A bell tower to climb, a round Crypt tower, covered walks, and a bigger village
 
 *1 January 2027, 2:57 AM*

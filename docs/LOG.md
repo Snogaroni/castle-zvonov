@@ -2,6 +2,18 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 9:01 AM: v0.17 the Great Chapel Hall is furnished
+
+- **Asked for:** "Start with the hall": the first area of furnishing the castle one at a time.
+- **Changed:** New `tools/hall.py`, a chapel and a feast hall in one, plus six small rooms around it. The bell of Zvonov is the sign on the banners, shields, and altar. Three new looks in `art.py`: brass, silver, and gold thread. The altar's old cross and candles moved there from `scene.py` and `greybox.py`.
+- **Story:** The bell founder's corner has the clay mould, silver, and grave goods, and the old lord's tomb by the Crypt stairs has been robbed.
+- **Moved:** The hall's north-west torches, around the tapestry. Loop G's hall leg, 48 west, clear of the benches.
+- **Found:** A basin stood in the guard room's doorway, and a fallen bench left a gap too tight to walk through. Both moved.
+- **Checked:** Layout checks, 13,117 brushes with 0 problems, a robot walk of 37 paths in the browser castle (9 new ones in the hall), and pictures from about 20 spots. `tools/paths.py` read the built map: zombies can reach all 97 places it looks at.
+- **Built:** List 8 s, Compile 44 s, Light 534 s, Link 344 s, with no errors. Copied into the game.
+- **Version:** `0.17` (1 January 2027, 9:01 AM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 2:57 AM: v0.16 bell tower, Charnel Tower, covered walks & a bigger village
 
 - **Asked for:** "Start on 0.16" (round stair tower for the Crypt, covered upper walkway, more choke points). Added along the way: ground that looks different from the walls, with curved cobblestone paths; low walls that slope along with the stairs; a bigger, uneven Village; a better bell tower to go into, with the bell where it was; and a ditch and drawbridge that make sense. The bell tower pictures were for inspiration only.

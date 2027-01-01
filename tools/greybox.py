@@ -61,10 +61,12 @@ TEXTURES = {
     "RIDGE": ("t7_wood_beam_worn_oak_bleached", (32, 128)),           # pale caps along the steep roofs
     "LINEN": ("t7_cloth_canvas_dirty_01", 48),
     "FUR": ("t7_cloth_carpet_wool_thick", 48),
-    "RED": ("zvonov_cloth_red", 48),                                  # these three are ours: tools/art.py
+    "RED": ("zvonov_cloth_red", 48),                                  # these six are ours: tools/art.py
     "GREEN": ("zvonov_cloth_green", 48),
     "HERB": ("zvonov_cloth_herb", 24),
-    "BRASS": ("t7_metal_paint_rust_brown", 64),
+    "GOLD": ("zvonov_cloth_gold", 48),                                # gold thread and gold paint
+    "BRASS": ("zvonov_brass", 64),
+    "SILVER": ("zvonov_silver", 64),
     "LIME": ("t7_plaster_rough_worn_01", 192),                        # the round Charnel Tower
     "STRAW": ("t7_mp_vld_hay_01", 96),
     "ROUND_COBBLE": ("t7_rock_cobblestone_round", 96),                # inside the main gate. The same stones as the paths
@@ -110,7 +112,7 @@ BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
-STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "BRASS", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
+STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "BRASS", "SILVER", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
 STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128), CRYPT=DARK_STONE)
 
 CORE = "_prefabs/zm/zm_core/{}.map"
@@ -671,10 +673,6 @@ def build():
             world.append(M.block(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), CLIP))
             continue
         add_solid_box(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
-        if b.kind == "altar":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            add_ghost("altar cross stem", (cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76), IRON)
-            add_ghost("altar cross arm", (cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58), IRON)
 
     for k, p in enumerate(L.PROPS):
         things.append(M.model(f"prop {k}", p.model, (p.x, p.y, p.z), p.turn, p.scale))

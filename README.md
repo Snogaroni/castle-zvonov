@@ -16,7 +16,7 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 
 | Area | What's there |
 |---|---|
-| **Great Chapel Hall** (floor 1) | Start, high altar, twin staircases, Quick Revive |
+| **Great Chapel Hall** (floor 1) | Start. Benches and a painted altar, a fireplace and a high table, and six small furnished rooms around it. Twin staircases, Quick Revive |
 | **Triforium Gallery** (floor 2) | Open view down into the hall, a balcony around the whole castle, two covered walks out to the wall, Juggernog |
 | **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, a bell tower you can climb, Deadshot |
 | **Crypt** (basement) | Pack-a-Punch, behind two power-locked gates |
@@ -38,7 +38,9 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | **Main gate and drawbridge** | **Bell Tavern** |
 | ![The drawbridge down over the ditch, seen from the village](docs/images/main-gate.jpg) | ![Inside the Bell Tavern, with its bar, barrels and candles](docs/images/bell-tavern.jpg) |
 | **South Gate Yard** | **Great Chapel Hall** |
-| ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall with its altar and the open gallery above](docs/images/great-chapel-hall.jpg) |
+| ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall, with a red carpet between benches, a painted altar, banners and candle wheels](docs/images/great-chapel-hall.jpg) |
+| **High table** | **Bell founder's corner** |
+| ![The high table, with the lord's chair, an unfinished meal and a tapestry of the castle](docs/images/high-table.jpg) | ![The clay mould of the bell, with small trial bells and a drawing on a bench](docs/images/bell-founder.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
 
