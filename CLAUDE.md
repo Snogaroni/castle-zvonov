@@ -2,6 +2,7 @@
 
 Original haunted medieval castle Zombies map for Call of Duty: Black Ops III (Mod Tools).
 Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` moves files between this folder and the game/Mod Tools.
+**Main folder on the user's PC: `C:\maps\Talmberg`.** Work only there. Before changing anything, check that `git remote get-url origin` ends in `castle-zvonov`: an old practice project (`zm-zvonov`) used the same folder name.
 
 This repo is worked on collaboratively with both **Claude** and **Antigravity** (`GEMINI.md`) as well as human collaborators. Keep shared tracking docs in sync and follow the exact rules below.
 

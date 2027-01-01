@@ -1,7 +1,7 @@
 # Castle Zvonov — Progress
 
 ## Environment
-- **Workspace:** `c:\Users\jakeb\OneDrive\Desktop\Gemini\BO3 Maps\Talmberg`
+- **Workspace:** `C:\maps\Talmberg`
 - **Game & Mod Tools:** `D:\Steam Games\steamapps\common` (game and Mod Tools in separate folders; Additional Assets installed)
 - **Tools installed & working:** Python 3.13, Git, GitHub CLI (`gh` signed in as `Snogaroni`)
 - **Reference repo (read-only):** `C:\maps\sunnyvale-reference` (`AlexSteveTrif/zm-dead-end-acres`)

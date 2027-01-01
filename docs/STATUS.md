@@ -33,6 +33,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Good to know
 
+- The main folder on the PC is `C:\maps\Talmberg` (chosen 1 January 2027). It still has to be moved there: the practice project is in that spot, and the castle is in a OneDrive folder.
 - Items in `docs/IDEAS.md` wait until you say so.
 - `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` (prepend to `PATH` in PowerShell if missing).
 - Build backups stay in `D:\Castle Zvonov builds` (outside OneDrive). Never delete one unless asked.
