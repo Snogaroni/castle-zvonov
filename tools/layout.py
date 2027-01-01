@@ -787,6 +787,7 @@ def _build_walls():
             clips += [(f"F3 parapet {k}", p, ROOF_TOP, 720) for p in side.piece(0, side.long)]
     for name, p in C.prow_solids():
         w.append(PolyWall(name, p, 64, 448, "keep"))
+    w += [PolyWall(name, p if poly_area(p) > 0 else p[::-1], z1, z2, "keep") for name, p, z1, z2 in C.stair_arches()[0]]  # into the towers at the top of the stairs
 
     # The balcony's stone edge: arches from the ground up to the railing, with a see-through clip above it so nobody skips
     # a door by jumping off
@@ -843,7 +844,7 @@ def _build_walls():
         # In the wings it's as thick as the castle wall and goes all the way across, with an arch to the gallery, so the
         # gallery's beams and boards end on stone
         side = lambda thick, y1, y2: rect_poly(min(s * 736, s * (736 + thick)), y1, max(s * 736, s * (736 + thick)), y2)
-        for y1, y2, z1, z2, kind, thick in ((192, 400, 256, 432, "keep", C.WALL), (400, 560, 256, 432, "keep", 16), (240, 544, 448, ROOF_TOP, "rail", 16)):
+        for y1, y2, z1, z2, kind, thick in ((192, 400, 256, 432, "keep", C.WALL), (400, 560, 256, 432, "keep", 16), (240, 516, 448, ROOF_TOP, "rail", 16)):  # the rail stops at the way into the tower
             there = [x.poly for x in w if x.name.startswith("Castle F") and x.z1 < z2 and x.z2 > z1]
             for p in C.tidy(C.minus([side(thick, y1, y2)], *there)):
                 w.append(PolyWall("Stair F2->F3 outer side", p, z1, z2, kind))
@@ -1183,7 +1184,7 @@ def _arches():
     return out
 
 
-ARCHES = _arches() + ARCADE[1] + W.ARCHES
+ARCHES = _arches() + ARCADE[1] + W.ARCHES + C.stair_arches()[1]
 
 
 # Which way each ceiling's beams run on floor 1: across the floorboards, in one piece from a wall to a wall or a big beam.

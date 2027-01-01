@@ -9,7 +9,9 @@ Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md
 - **All signs:** `write()` in `tools/forge.py` puts narrow letters (I, full stop, exclamation mark) in the middle of their space. "FREE DR INKS" looked wrong.
 - **Checked:** Layout checks, 25,927 brushes with 0 problems, the script check, 204 probes, every robot walk (14 new ones around the new things), the jump test from 393 spots, a search for gaps somebody could get stuck in, and pictures of everything.
 - **Holes (the user's pictures from 0.23):** "Opening the door causes the door frame to become invisible." The gates were fine. Undersides of walls, and the outside of the Charnel Tower underground, were painted `caulk`, which isn't drawn, even where they were in the open: over the tunnel in the Crypt's north wall, and both sides of the opening at the tower's end. `tools/holes.py` found 204 such faces. Walls that don't stand on the ground now have a drawn underside (`greybox.py`), and so do the tops of the round wall towers. 0 left, same number of brushes.
-- **Left over:** Build it for the game, then run `tools/paths.py`.
+- **Towers and braces (the user's pictures from 0.23):** The bell tower's corner braces stopped 8 short, because no beam ran out to the corners. A search through every slanted beam in the map found more of them, and the real faults are fixed. The round south towers' posts moved from the middle of the opening to its sides (`tower_posts()`). The two eight-sided towers at the top of the stairs have a flat stone wall with an arch across the opening (`stair_arches()`), and the stair's rail stops where the arch starts.
+- **Checked again:** 25,978 brushes, 0 problems, all layout, script, and light checks, 119 robot walks (11 new ones through the four towers), and the jump test from 389 spots.
+- **Left over:** The Mad King's portrait, which was paused. Then build it for the game and run `tools/paths.py`.
 
 ## 1 January 2027, 3:03 PM: v0.23 new roofs, greener yards, and the East Stables
 

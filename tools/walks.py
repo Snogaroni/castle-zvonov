@@ -385,14 +385,16 @@ def _walk(w, inner):
     west_wall = w is EAST  # its west side is the wall between the yards, which stands 64 higher than the floor
     px1, px2 = (824 if west_wall else w.x1 + 6), w.x2 - 6   # its two lines of posts
     mid, end = (px1 + px2) / 2, w.posts[-1] + 10
+    half, bend, rise = (px2 - px1) / 2, PLATE + 14, 102  # the roof: two slopes that start at bend
     foot = w.door  # stone from here to the wall
 
     # Underneath: posts, two long beams, and joists across them in one piece
     for x in (w.x1 + 8 if west_wall else px1, px2):
         beam(x - 6, w.start, x + 6, foot, 212, 226)
     n = round((foot - w.start) / 54)
-    for k in range(n):
-        y = w.start + (foot - w.start) * (k + .5) / n
+    joists = [w.start + (foot - w.start) * (k + .5) / n for k in range(n)]
+    over = [y for y in w.posts if y < foot]  # the braces on the posts need one of their own to reach
+    for y in over + [y for y in joists if all(abs(y - p) > 13 for p in over)]:
         beam(w.x1 + 1, y - 5, w.x2 - 1, y + 5, 226, 240)
     for y in w.posts:
         for x in (px1, px2):
@@ -403,7 +405,7 @@ def _walk(w, inner):
                 for s in (-1, 1):
                     if w.start < y + s * 40 < foot:
                         PARTS.append(("rod", "BEAM", (x, y + s * 5, 168), (x, y + s * 42, 214), 3.4))
-                PARTS.append(("rod", "BEAM", (x + (5 if x == px1 else -5), y, 172), (x + (40 if x == px1 else -40), y, 228), 3.2))
+                PARTS.append(("rod", "BEAM", (x + (5 if x == px1 else -5), y, 172), (x + (41 if x == px1 else -41), y, 231), 3.2))
             # and above, up to the roof
             low = 320 if west_wall and x == px1 else 256 if y < foot else C.RAIL_TOP
             beam(x - 5, y - 5, x + 5, y + 5, low, PLATE)
@@ -413,15 +415,13 @@ def _walk(w, inner):
         beam(px1 - 10, y - 5, px2 + 10, y + 5, PLATE + 10, PLATE + 20)
         beam(mid - 4, y - 4, mid + 4, y + 4, PLATE + 20, PLATE + 100)
         for s in (-1, 1):
-            PARTS.append(("rod", "BEAM", (mid + s * 3, y, PLATE + 30), (mid + s * 40, y, PLATE + 62), 2.6))
+            PARTS.append(("rod", "BEAM", (mid + s * 3, y, PLATE + 30), (mid + s * 40, y, round(bend + rise * (half - 48) / (half - 8), 1)), 2.6))  # up to the roof
     for x in (px1, px2):
         beam(x - 5, w.start - 4, x + 5, end, PLATE, PLATE + 10)
     beam(mid - 4, w.start - 4, mid + 4, end, PLATE + 96, PLATE + 106)
 
     # The roof: two slopes that bend outward at the bottom, boarded underneath, with pale caps
-    half = (px2 - px1) / 2
     y0, long = w.start - 14, end + 12 - (w.start - 14)
-    bend, rise = PLATE + 14, 102
     for s in (-1, 1):
         x = lambda d: mid + s * (half - d)   # d is in from the line of posts
         shape = lambda pts: [(round(x(d) - mid, 2), z) for d, z in (pts if s > 0 else pts[::-1])]

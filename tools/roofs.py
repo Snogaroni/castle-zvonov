@@ -63,7 +63,7 @@ def round_gallery(x, y, r, z, high=60, rise=180, out=18):
     for k in range(16):
         t = radians(22.5 * k + 11.25)
         at = lambda d, up: (round(x + d * cos(t), 2), round(y + d * sin(t), 2), up)
-        PARTS.append(("rod", "BEAM", at(r - 2, z - 42), at(post - 2, z - 5), 3))
+        PARTS.append(("rod", "BEAM", at(r - 2, z - 35), at(post - 2, z - 5), 3))  # it starts on the stone, above any arch
         PARTS.append(("rod", "BEAM", at(post - 1, z - 3), at(post - 1, z + high), 3.4))
         if k % 3 == 1:
             _slit(x, y, 22.5 * k, wall * cos(pi / 16), z + 28)

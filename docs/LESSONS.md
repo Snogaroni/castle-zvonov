@@ -65,6 +65,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Props need a game version too:** A prop that looks detailed in the browser castle is only a plain box in the game unless `greybox.py` draws it. Don't add one to `STRUCTURES` without that.
 - **Look above a gate that slides up:** A 148-tall gate needs 148 of solid wall over it, or it comes out on the floor above. The Crypt gates sink into solid stone instead.
 - **Undrawn faces only show in the game:** The browser castle draws every face, so a face painted `caulk` looks fine there and is a hole to the sky in the game. `tools/holes.py` finds them as part of `greybox.py`. It can't find a gap where two blocks don't meet.
+- **A brace needs something to land on:** Work out what's at both ends before placing it, and run each end a little way into the wood or stone. Braces under a corner need a beam under that corner.
 - **Real metal is black in the dark:** The Mod Tools' brass, gold, and silver have no colour of their own, only what they mirror. By candlelight, use worn paint in that colour instead (`CLOTHS` in `tools/art.py`).
 - **Thin layers need 0.5 or more:** The map builder turns down anything thinner than about 0.4, so stack flat decorations in steps of at least 0.5.
 - **A color name isn't the same in the game:** `RIDGE` looks like fired clay in the browser castle and is pale wood in the game. `DIRT` has grass on it. Look up the name in `TEXTURES` in `greybox.py` before using it for something new.

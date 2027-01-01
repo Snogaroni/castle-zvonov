@@ -23,7 +23,10 @@ Every version of Castle Zvonov, newest first.
 - **Signs:** The letter I now sits in the middle of its space on every sign in the castle.
 - **Holes around the Crypt gates:** Fixed. At both ends of the Bone Tunnel you could see the sky through the stone. It wasn't the gates: that stone was never drawn, and you only saw it once a gate let you down there.
 - **About 200 smaller holes:** Fixed too. Most were thin strips at the tops of arches and windows. The biggest were under the tops of four wall towers.
-- **BO3 map:** 25,927 brushes, 0 problems. Not built for the game yet.
+- **Bell tower walkway:** Its supports now reach the walkway. There's a new beam under each of the eight corners, and every brace runs right up into the wood.
+- **Towers at the top of the castle:** The columns in the two round towers stand at the sides of the way in now, so you can walk between them. The two towers at the top of the stairs have a stone archway instead of a beam that nothing held up.
+- **Other loose beams:** The braces under both covered walks, a few on the round towers, the stables' hoist, and the rubbish piles all touch what they lean on.
+- **BO3 map:** 25,978 brushes, 0 problems. Not built for the game yet.
 
 ## 0.23: New roofs, greener yards, and the East Stables
 

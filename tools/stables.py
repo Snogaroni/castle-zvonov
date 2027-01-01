@@ -209,7 +209,7 @@ def _loft():
     """The cat is the only one here with a job to do."""
     a = LOFT
     a.box("BEAM", 2, 46, -3.4, 3.4, 144, 151, "d")  # the hoist
-    a.rod("BEAM", (4, 0, 118), (30, 0, 145), 2.2)
+    a.rod("BEAM", (-1, 0, 113), (31, 0, 146), 2.2)
     a.rod("DOOR_WOOD", (40, -3, 139), (40, 3, 139), 4.4)
     a.rod("FUR", (44, 0, 139), (44, 0, 104), .8)
     a.rod("FUR", (36, 0, 139), (6, 20, 62), .8)
@@ -356,7 +356,7 @@ def _carriage():
     b.box("SOOT", 1.3, 1.9, -4, 4, 66.4, 67.6)
     flat(b, "GOLD", [(-4, 72), (4, 72), (5, 76), (-5, 76)], .6, 1.4)
     # The servants pulled it this far, and then they left their shoes
-    a.rod("BEAM", (0, 54, 22), (0, 132, 10), 2.3)
+    a.rod("BEAM", (0, 30, 25.5), (0, 132, 10), 2.3)
     for w in (82, 122):
         a.rod("BEAM", (-19, w, 17 - (w - 82) * .15), (19, w, 17 - (w - 82) * .15), 1.7)
         for s in (-1, 1):

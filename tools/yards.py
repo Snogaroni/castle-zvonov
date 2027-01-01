@@ -188,7 +188,7 @@ def debris(a, seed, wheel=True, half=44):
     rng = random.Random(seed + 1)
     for k in range(3):
         w = rng.uniform(-22, 22)
-        a.rod("BEAM", (34 + 6 * k, w, 1), (5 + 3 * k, w + rng.uniform(-22, 22), 40 - 7 * k), 2.2)
+        a.rod("BEAM", (34 + 6 * k, w, 1), (-2.4, w + rng.uniform(-22, 22), 40 - 7 * k), 2.2)
     rubble(a, 8, 52, -half, half, 12, seed)
     a.model("p7_cai_rock_rubble_pile_07", 22, -half + 16, 0, 50 * seed % 360, .8)
     if wheel:
@@ -477,7 +477,7 @@ def _henhouse():
 def _far_side():
     a = on(868, -3190, N, "Village outhouse", 0)
     outhouse(a, 14, 0, ("OCCUPIED",), 0, 5)
-    a = on(-292, -3168, (-.42, .9), "Gate debris", 0)
+    a = on(-292, -3220, (.098, .995), "Gate debris", 0)  # against the palisade
     debris(a, 96)
     for garden, turn in (((1624, -1939), 137.1), ((-1500, -2130), 24)):
         t = radians(turn)

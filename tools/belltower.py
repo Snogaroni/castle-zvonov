@@ -173,7 +173,7 @@ def _outside():
         ring("BEAM", EDGE - 9, EDGE, FLOOR - 21, FLOOR - 1)
         if turn not in DOORS:
             a.box("PLINTH", OUT - 1, OUT + 10, -7, 7, 98, 112)
-            a.rod("BEAM", (OUT + 4, 0, 110), (EDGE - 26, 0, FLOOR - ROOF - 20), 4.5)
+            a.rod("BEAM", (OUT + 4, 0, 110), (EDGE - 20, 0, FLOOR - ROOF - 14), 4)  # its end is inside the beam over it
         # The railing: posts, two rails and crossed braces between them
         m, half = EDGE - 6, side(EDGE - 6)
         a.box("BEAM", m - 4, m + 4, -half, half, FLOOR - ROOF + C.LEDGE - 6, FLOOR - ROOF + C.LEDGE)
@@ -197,7 +197,8 @@ def _outside():
         a.box("STONE", 204, 232, -13, 13, 0, 104, "d")
         a.loft("PLINTH", (203, 234, -15, 15), (203, 214, -15, 15), 104, 134)
         a.block("foot", 200, 232, -13, 13, 134)
-        a.rod("BEAM", (216, 0, 122), (322, 0, FLOOR - ROOF - 20), 5)
+        a.box("BEAM", OUT + 4, 345, -5.5, 5.5, FLOOR - ROOF - 21.5, FLOOR - ROOF - 8, "d")  # the beam it holds up, out to the corner
+        a.rod("BEAM", (216, 0, 122), (326, 0, FLOOR - ROOF - 15), 5)
         a.rod("BEAM", (OUT + 8, 0, TOP - ROOF - 44), (272, 0, EAVE[0][1] - ROOF + 4), 4)  # and one for the edge of the roof
 
 

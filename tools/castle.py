@@ -388,11 +388,38 @@ def windows(side, taken=()):
     return out
 
 
+# The two towers at the top of the stairs to the rooftop. Their way in is a stone archway, where the other four have posts and a beam
+STAIR_TOWERS = ("NW Octagon Tower", "NE Octagon Tower")
+
+
+def stair_arches():
+    """(walls, arch stones) for the way into each of those. The tower's two stone ends stop on one slanting line, so a flat wall
+    across it joins them up. Each wall is (name, outline, bottom, top)."""
+    walls, stones, r = [], [], 2 ** .5 / 2
+    ends, crown = WALL / r, 600   # how much of the line each stone end takes up, and the top of the arch
+    for name in STAIR_TOWERS:
+        room, top = ROOMS[name], TOWERS[name][0]
+        s = 1 if room[0][0] > 0 else -1
+        near, low = min(abs(x) for x, _ in room), min(y for _, y in room)   # the corner nearest the middle of the castle
+        a, b = (-CORE[2], low), (-near, CORE[3])
+        ux, uy = (r, r) if s < 0 else (r, -r)
+        if s > 0:
+            a, b = (near, CORE[3]), (CORE[2], low)
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        at = lambda d, back: (round(a[0] + ux * d - uy * back, 2), round(a[1] + uy * d + ux * back, 2))
+        walls.append((f"{name} arch", [at(ends, 0), at(long - ends, 0), at(long - ends, WALL), at(ends, WALL)], crown, top))
+        walls.append((f"{name} arch side 0", [at(ends, 0), at(ends, WALL), at(ends - WALL, WALL)], 448, top))   # fills the corner behind it
+        walls.append((f"{name} arch side 1", [at(long - ends, 0), at(long - ends + WALL, WALL), at(long - ends, WALL)], 448, top))
+        stones += arch((round(a[0], 3), round(a[1], 3), round(ux, 6), round(uy, 6)), ends, long - ends, crown, WALL, 12, True, 13)
+    return walls, stones
+
+
 def tower_posts():
-    """Posts holding up the inner half of each southern tower roof, at rooftop level: (name, x, y)."""
-    out = []
+    """Posts holding up the inner half of each southern tower roof, at rooftop level: (name, x, y). They stand at the sides of the
+    way in, so that there's room to walk between them."""
+    out = [("SW Round Tower", -722, -373), ("SW Round Tower", -629, -466), ("SE Round Tower", 629, -466), ("SE Round Tower", 722, -373)]
     x1, y1, x2, y2 = CORE
-    for name in ("SW Round Tower", "SE Round Tower", "Gatehouse Tower W", "Gatehouse Tower E"):
+    for name in ("Gatehouse Tower W", "Gatehouse Tower E"):
         inner = offset(ROOMS[name], -20)
         spots = [(round(x), round(y)) for x, y in inner if x1 + 48 < x < x2 - 48 and y > y1 + 48]
         spots.sort()
@@ -403,7 +430,9 @@ def tower_posts():
 def details():
     """Everything only for show, that you can walk through: (kind, outline, bottom, top)."""
     out = []
-    for name, (top, _) in TOWERS.items():  # beams under the inner half of each tower roof
+    for name, (top, _) in TOWERS.items():  # beams under the inner half of each tower roof, where posts hold them up
+        if name in STAIR_TOWERS:
+            continue
         ring, back = ROOMS[name], offset(ROOMS[name], -20)
         for k in range(len(ring)):
             j = (k + 1) % len(ring)
