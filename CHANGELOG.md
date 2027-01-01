@@ -8,7 +8,7 @@ Every version of Castle Zvonov, newest first.
 
 ## 0.23: New roofs, greener yards, and the East Stables
 
-*Being made*
+*1 January 2027, 3:03 PM*
 
 **Roofs**
 
@@ -38,7 +38,7 @@ Every version of Castle Zvonov, newest first.
 - **Around the edge:** The stable boys' beds, a water trough, a heap that's free to take, and the geese who got out of their crate in the South Gate Yard.
 - **Two things to run around:** You can run around Turnip's pen, around the wagon, or around both. The loop is 240 wide at its narrowest.
 - **Light:** Three new torches, a fire, and a lantern in the dark corners.
-- **BO3 map:** 24,725 brushes, 0 problems. Not built for the game yet.
+- **BO3 map:** 24,725 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
 
 ## 0.22.2: Lower ledges, and an arch by Juggernog
 

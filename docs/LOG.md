@@ -2,14 +2,15 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
-## 1 January 2027: v0.23 new roofs, greener yards, and the East Stables (not built for the game yet)
+## 1 January 2027, 3:03 PM: v0.23 new roofs, greener yards, and the East Stables
 
 - **Asked for:** Redo the other roofs to match the Bell Tower and the Charnel Tower. Flowers, weeds, flower beds, debris, and yard clutter "like clotheslines, outhouses, etc." in the bare yards. Speed Cola "is in the middle of the street". Before that: "Start the East Stables".
 - **Changed:** `tools/roofs.py` makes every roof on the towers and wall houses now, and the old slate roofs are gone from `scene.py`, `greybox.py`, and `castle.py`. `tools/yards.py` adds 28 grass patches, 1,467 stock plants, and 25 things you can't walk through. Speed Cola went from the street to the wall beside the Herbalist's House. `tools/stables.py` is the East Stables Yard, made earlier on its own branch.
 - **Grass in the game:** The patches are sheets with the Mod Tools' soft-edged grass (`t7_grass_crab_low_sparse_green_blend`). They fade out into the dirt and stop at the cobbles and the ditch. Before this, only the browser castle had green patches.
 - **Checked:** Layout checks (no loop got narrower than in the stables version), 24,725 brushes with 0 problems, 180 torches, 204 probes, the script check, 124 robot walks (16 new ones around the clutter), the jump test from 393 spots, and pictures of every new thing.
 - **Seen, not changed:** In the browser castle, the low wall along the Wall Walk is speckled behind the Millhouse and across from it. It did that before 0.23 too. It's how the browser draws sunlight at a shallow angle.
-- **Left over:** Build it for the game, then run `tools/paths.py`.
+- **Built:** List 5 s, Compile 72 s, Light 446 s, Link 163 s. No errors. Two harmless warnings about the far-away versions of `p7_log_wood_pile_02` and `p7_foliage_grass_dry_03`. Zombies reach 97 of 97 places. Copied into the game, and every file matches the build.
+- **Left over:** The playtest, above all the frame rate with the plants.
 
 ## 1 January 2027, 2:26 PM: v0.22.2 lower ledges, and an arch by Juggernog
 
