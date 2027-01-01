@@ -31,6 +31,7 @@ import tombs as TB
 import forge as FO
 import rooftop as RT
 import gateyard as SG
+import stables as ST
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -89,6 +90,7 @@ TB.make()
 FO.make()
 RT.make()
 SG.make()
+ST.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -1014,7 +1016,7 @@ SPAWNS = {
     ],
     "east_bailey": [
         Spot("EB1",  "east_bailey",  1152,  -896,   64),
-        Spot("EB2",  "east_bailey",  1472,  -256,   64),
+        Spot("EB2",  "east_bailey",  1472,  -312,   64),
         Spot("EB3",  "east_bailey",  1472,   448,   64),
         Spot("EB4",  "east_bailey",  1152,   960,   64),
     ],
@@ -1094,7 +1096,7 @@ ROUTES = [
         (-230, -1290), (350, -1290), (350, -950), (-230, -950), (-230, -1290),
     ]),
     Route("L5",  "East Stables Yard loop",               "east_bailey",  True,   64, [
-        (1232, -448), (1536, -448), (1536, 448), (1232, 448), (1232, -448),
+        (1256, -330), (1612, -330), (1612, 440), (1256, 440), (1256, -330),  # around Turnip's pen and the hay wagon
     ]),
     Route("L6",  "West Herbary Yard loop",                "west_bailey",  True,   64, [
         (-1536, -288), (-1232, -288), (-1232, 384), (-1536, 384), (-1536, -288),

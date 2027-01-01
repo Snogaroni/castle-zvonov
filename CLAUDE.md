@@ -59,6 +59,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/forge.py` | The Forge: the bell furnace, the casting pit (a real hole in the yard), the open smithy, the waterwheel, the clay shed, and the bell founder's notes |
 | `tools/rooftop.py` | The top of the castle: the feast, flags, great crossbow, crane, beacon, what's in the six tower tops, and everything around the bell |
 | `tools/gateyard.py` | The South Gate Yard: the statue, the toll booth and its prices, the carts, the market stalls, the pillory, and the guards' training corner |
+| `tools/stables.py` | The East Stables Yard: Turnip's pen, the hay wagon, the golden carriage, what's in front of the five houses, the mule sign, and the hole in the wall |
 | `tools/ground.py` | The curved cobblestone paths |
 | `tools/paths.py` | After a build, checks that zombies can reach every area, house, and spawn point (`py tools/paths.py "<Mod Tools folder>"`) |
 | `tools/light.py`, `tools/art.py` | Light: sun, sky, torch spots, and light probes. Art: makes the torch model, its flame, and our sun settings in the Mod Tools (run by `sync.ps1 to-game`) |
