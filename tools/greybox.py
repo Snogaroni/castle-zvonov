@@ -45,7 +45,6 @@ TEXTURES = {
     "COBBLE": ("t7_stone_cobblestone_01", 96),
     "FLAGSTONE": ("t7_stone_flagstone_floor_02", 128),
     "HALL_FLOOR": ("t7_stone_gneiss_tile_irregular", 128),
-    "ROOF": ("t7_stone_slate_roof_tile_01", 96),
     "SHINGLE": ("p7_vld_wood_shingles_01", 192),
     "WOOD": ("t7_wood_planks_rustic", 128),
     "WOOD_GREY": ("t7_wood_planks_weathered_teak", 128),
@@ -102,7 +101,6 @@ FLAGSTONE = TEXTURES["FLAGSTONE"]
 HALL_FLOOR = TEXTURES["HALL_FLOOR"]
 HOUSE_STONE = TEXTURES["HOUSE_STONE"]
 PLINTH = TEXTURES["PLINTH"]
-ROOF = rows(TEXTURES["ROOF"])
 SHINGLE = rows(TEXTURES["SHINGLE"])
 WOOD = TEXTURES["WOOD"]
 DARK_WOOD = TEXTURES["DARK_WOOD"]
@@ -206,12 +204,11 @@ def _poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN, gho
     return M.prism(name, poly, "z", z1, z2, paints, ghost=ghost)
 
 
-def _bastion_tower(world, name, cx, cy, z1, z2, r=92, roof_h=156, body_mat=CURTAIN_STONE):
+def _bastion_tower(world, name, cx, cy, z1, z2, r=92, body_mat=CURTAIN_STONE):
     ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, k, 16)]
     world.append(_poly_prism(f"{name} body", ring(r), z1, z2, body_mat, body_mat, ghost=True))
     world.append(_loft(f"{name} foot", ring(r + 18), ring(r + 3), z1, z1 + 150, body_mat))
     world.append(_poly_prism(f"{name} crown", ring(r + 10), z2, z2 + 20, AGED_STONE, AGED_STONE, ghost=True))
-    world.append(_cone(f"{name} roof", ring(r + 18), z2 + 20, (cx, cy, z2 + 20 + roof_h), ROOF))
 
 
 def _upright(name, piece, paint, ghost=True):
@@ -381,14 +378,13 @@ def _swinging_doors(world, thing):
 
 
 def _wall_building_brushes(world, solid_polys, idx, b):
-    """One house against the wall: a stone foot, plank or stone walls, oak framing, a door, shutters and a roof with eaves.
+    """One house against the wall: a stone foot, plank or stone walls, oak framing, a door and shutters. Its roof is in tools/roofs.py.
     Inner houses are solid up to the roof. Players walk through the trim, so nobody snags on it."""
     g = L.building_geom(b)
     bl, br, poly = g["bl"], g["br"], g["poly"]
     (nx, ny), (tx, ty) = g["n"], g["t"]
     wood = b.wall_mat == "wood"
     wall_mat = HOUSE_WOODS[idx % len(HOUSE_WOODS)] if wood else DARK_STONE if b.wall_mat == "dark_stone" else HOUSE_STONE
-    roof_mat = SHINGLE if b.roof_mat == "shingle" else ROOF
     inner = b.side == "in"
     back, front, hw = (2 if inner else -4), b.depth, b.width / 2
     zb = b.base_z
@@ -402,13 +398,6 @@ def _wall_building_brushes(world, solid_polys, idx, b):
 
     def box(what, d1, d2, w1, w2, z1, z2, paint):
         world.append(_poly_prism(f"{tag} {what}", [at(d1, w1), at(d2, w1), at(d2, w2), at(d1, w2)], z1, z2, paint, paint, paint, ghost=True))
-
-    def hull(what, outline, w1, w2, paints):
-        """An outline of (out from the wall, up) points, stretched along the wall. One paint for each edge, then the ends."""
-        lo, hi = ([(*at(d, w), z) for d, z in outline] for w in (w1, w2))
-        n = len(outline)
-        faces = [(lo[k], lo[(k + 1) % n], hi[k]) for k in range(n)] + [tuple(lo[:3]), tuple(hi[:3])]
-        world.append(_convex_brush(f"{tag} {what}", faces, tuple(sum(p[k] for p in lo + hi) / (2 * n) for k in range(3)), paints))
 
     world.append(_poly_prism(f"{tag} plinth", poly, zb if inner else zb - 32, zb + 52, PLINTH, PLINTH, HIDDEN, ghost=not inner))
     world.append(_poly_prism(f"{tag} wall", poly, zb + 52, h, wall_mat, wall_mat, HIDDEN, ghost=not inner))
@@ -437,29 +426,6 @@ def _wall_building_brushes(world, solid_polys, idx, b):
         box(f"window {side}", front - 1, front + 5, mid - 16, mid + 16, wz - 19, wz + 19, BEAM)
         for leaf, (w1, w2) in enumerate(((-12, -.75), (.75, 12))):
             box(f"shutter {side} {leaf}", front - 1, front + 6.5, mid + w1, mid + w2, wz - 15, wz + 15, DOOR_WOOD)
-
-    # The roof: boards with eaves, over a filled-in end wall
-    up = h + b.roof_h
-    board = [DARK_WOOD, BEAM_FLAT, roof_mat, BEAM_FLAT, BEAM_FLAT, BEAM_FLAT]  # underneath, edge, top, edge, ends
-    if b.roof_style == "lean":
-        drop = 14 * b.roof_h / (front - back)
-        hull("gable", [(back, h), (front, h), (back, up)], -hw, hw, [HIDDEN] * 3 + [wall_mat] * 2)
-        hull("roof", [(back, up), (front + 14, h - drop), (front + 14, h - drop + 6), (back, up + 6)], -hw - 10, hw + 10, board)
-    elif b.roof_style == "gable":
-        ridge = (back + front) / 2
-        drop = 12 * b.roof_h / (front - ridge)
-        hull("gable", [(back, h), (front, h), (ridge, up)], -hw, hw, [HIDDEN] * 3 + [wall_mat] * 2)
-        hull("roof front", [(ridge, up), (front + 12, h - drop), (front + 12, h - drop + 8), (ridge, up + 8)], -hw - 10, hw + 10, board)
-        hull("roof back", [(ridge, up), (back, h), (back, h + 8), (ridge, up + 8)], -hw - 10, hw + 10, board)
-    else:
-        ring = [(*at(d, w), h) for d, w in ((back, -hw - 10), (front + 12, -hw - 10), (front + 12, hw + 10), (back, hw + 10))]
-        tip = (*at((back + front) / 2, 0), up)
-        faces = [tuple(ring[:3])] + [(ring[k], ring[(k + 1) % 4], tip) for k in range(4)]
-        world.append(_convex_brush(f"{tag} roof", faces, (tip[0], tip[1], h + b.roof_h * .28), [DARK_WOOD] + [roof_mat] * 4))
-
-    if b.chimney:
-        ax, ay = at(back + front * .35, b.width * .22)
-        world.append(M.block(f"{tag} chimney", (ax - 14, ay - 14, h - 4, ax + 14, ay + 14, up + 46), PLINTH, ghost=True))
 
 
 def build():
@@ -596,11 +562,9 @@ def build():
             if across:
                 add_ghost(f"gate {d.n} pier W", (d.x1 - 36, d.y1, L.WALK_TOP, d.x1, d.y2, z_top), BLOCK_STONE)
                 add_ghost(f"gate {d.n} pier E", (d.x2, d.y1, L.WALK_TOP, d.x2 + 36, d.y2, z_top), BLOCK_STONE)
-                world.append(M.prism(f"gate {d.n} roof", [(d.y1 - 24, z_top), (d.y2 + 24, z_top), ((d.y1 + d.y2) / 2, z_top + 68)], "x", d.x1 - 40, d.x2 + 40, ROOF, ghost=True))
             else:
                 add_ghost(f"gate {d.n} pier S", (d.x1, d.y1 - 36, L.WALK_TOP, d.x2, d.y1, z_top), BLOCK_STONE)
                 add_ghost(f"gate {d.n} pier N", (d.x1, d.y2, L.WALK_TOP, d.x2, d.y2 + 36, z_top), BLOCK_STONE)
-                world.append(M.prism(f"gate {d.n} roof", [(d.x1 - 24, z_top), (d.x2 + 24, z_top), ((d.x1 + d.x2) / 2, z_top + 68)], "y", d.y1 - 40, d.y2 + 40, ROOF, ghost=True))
 
     for idx, stone in enumerate(L.ARCHES):
         what = stone[0]
@@ -613,13 +577,13 @@ def build():
     # --- 4. 8 Outer Bastions, Castle Tower Tops, Roofs & Trim, and 28 Inner/Outer Wall Buildings -----
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
-        z_top = 420 if ty >= 192 else 360
-        _bastion_tower(world, f"oval tower {k}", tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96, roof_h=168)
+        z_top = L.RF.bastion_top(ty)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96)
 
     for name, poly, z1, z2 in C.tower_tops():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
-        world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
+        world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE))
     trim = {"pinnacle": BLOCK_STONE}
     for idx, (x, y, ground) in enumerate(L.ARCADE[2]):  # a round pier between the balcony's arches, up past the railing
         world.append(_poly_prism(f"balcony pier {idx}", [(round(a, 2), round(b, 2)) for a, b in C.ngon(x, y, 17, 8)], ground, C.PIER_TOP, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))

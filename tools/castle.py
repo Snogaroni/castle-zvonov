@@ -415,12 +415,8 @@ def details():
 
 
 def roofs():
-    """Pointed roofs, one brush each: (name, outline, bottom, tip)."""
+    """The pointed stone caps on the prows: (name, outline, bottom, tip). The shingle roofs are in tools/roofs.py."""
     out = []
-    for name, (top, high) in TOWERS.items():
-        x, y = (sum(p[k] for p in ROOMS[name]) / len(ROOMS[name]) for k in (0, 1))
-        out.append((name, tidy([grow(ROOMS[name], 20)])[0], top + 16, (round(x), round(y), top + 16 + high)))
-    out += [("Pinnacle", tidy([ngon(x, y, 27, 8)])[0], 560, (x, y, 640)) for x, y in PINNACLES]
     for name, p in prow_solids():
         x = max((v[0] for v in p), key=abs)
         out.append((name, p, 448, (round(x * .9), -176, 540)))

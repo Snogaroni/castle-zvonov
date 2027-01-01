@@ -32,6 +32,7 @@ import forge as FO
 import rooftop as RT
 import gateyard as SG
 import stables as ST
+import roofs as RF
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -259,10 +260,10 @@ class WallBuilding(NamedTuple):
     width: int
     depth: int
     h_wall: int
-    roof_style: str
+    roof_style: str    # hip, lean or spire: see tools/roofs.py
     roof_h: int
     wall_mat: str
-    roof_mat: str
+    top: str           # gallery, turret or nothing
     chimney: bool
     glow: bool
     side: str
@@ -402,38 +403,38 @@ for _st in STAIRS:  # low walls that slope along with the steps, on every stone 
 # --- Solid Medieval Buildings along the outside and inside of the wall -----------------------
 
 OUTER_BUILDINGS = [
-    WallBuilding("Cooper's Barrel Shed",    0,  0.04, 192, 132, 160, "lean",  58, "wood",       "shingle",    False, True,  "out"),
-    WallBuilding("Lord's Granary",          2,  0.00, 232, 172, 224, "gable", 86, "wood",    "slate",      False, True,  "out"),
-    WallBuilding("North Barbican Watch",    5,  0.00, 260, 188, 240, "gable", 92, "stone",      "slate",      False, True,  "out"),
-    WallBuilding("Pilgrim's Shrine",        6,  0.06, 152, 140, 184, "hip",   84, "stone",      "slate",      False, True,  "out"),
-    WallBuilding("Gravedigger's Cottage",   8, -0.05, 196, 152, 176, "gable", 76, "wood",    "shingle",    True,  True,  "out"),
-    WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "wood", "dark_slate", False, False, "out"),
-    WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "wood",      "slate",      True,  True,  "out"),
-    WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "gable", 88, "wood",    "slate",      True,  True,  "out"),
-    WallBuilding("Tanner's Smokehouse",     3,  0.05, 180, 132, 168, "lean",  56, "wood",       "shingle",    True,  False, "out"),
-    WallBuilding("Wheelwright's Workshop",  9,  0.00, 216, 156, 192, "gable", 78, "wood",    "shingle",    True,  True,  "out"),
-    WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "hip",   96, "wood",    "slate",      False, True,  "out"),
+    WallBuilding("Cooper's Barrel Shed",    0,  0.04, 192, 132, 160, "lean",  58, "wood",       "",           False, True,  "out"),
+    WallBuilding("Lord's Granary",          2,  0.00, 232, 172, 224, "hip",   86, "wood",    "gallery",    False, True,  "out"),
+    WallBuilding("North Barbican Watch",    5,  0.00, 260, 188, 240, "hip",   92, "stone",      "gallery",    False, True,  "out"),
+    WallBuilding("Pilgrim's Shrine",        6,  0.06, 152, 140, 184, "spire", 84, "stone",      "",           False, True,  "out"),
+    WallBuilding("Gravedigger's Cottage",   8, -0.05, 196, 152, 176, "hip",   76, "wood",    "",           True,  True,  "out"),
+    WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "wood", "",           False, False, "out"),
+    WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "wood",      "",           True,  True,  "out"),
+    WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "hip",   88, "wood",    "gallery",    True,  True,  "out"),
+    WallBuilding("Tanner's Smokehouse",     3,  0.05, 180, 132, 168, "lean",  56, "wood",       "",           True,  False, "out"),
+    WallBuilding("Wheelwright's Workshop",  9,  0.00, 216, 156, 192, "hip",   78, "wood",    "",           True,  True,  "out"),
+    WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "spire", 96, "wood",    "",           False, True,  "out"),
 ]
 
 INNER_BUILDINGS = [
     # East Stables Yard (Z=64) — 5 solid buildings. The Brewhouse is one you can walk into (tools/village.py)
-    WallBuilding("Master's Stables Barn",   0,  0.00, 224, 152, 192, "gable", 80, "wood",       "shingle",    False, True,  "in", "east_bailey",  64),
-    WallBuilding("Hayloft & Tack Shed",     1,  0.00, 212, 144, 176, "lean",  56, "wood",       "shingle",    False, False, "in", "east_bailey",  64),
-    WallBuilding("East Armory & Fletcher",  2,  0.00, 228, 148, 208, "gable", 84, "wood",      "slate",      True,  True,  "in", "east_bailey",  64),
-    WallBuilding("Farrier's Shoeing Shed", 20,  0.00, 204, 136, 168, "lean",  54, "wood",       "shingle",    True,  True,  "in", "east_bailey",  64),
-    WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "wood",    "shingle",    False, True,  "in", "east_bailey",  64),
+    WallBuilding("Master's Stables Barn",   0,  0.00, 224, 152, 192, "hip",   80, "wood",       "",           False, True,  "in", "east_bailey",  64),
+    WallBuilding("Hayloft & Tack Shed",     1,  0.00, 212, 144, 176, "lean",  56, "wood",       "",           False, False, "in", "east_bailey",  64),
+    WallBuilding("East Armory & Fletcher",  2,  0.00, 228, 148, 208, "hip",   84, "wood",      "gallery",    True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Farrier's Shoeing Shed", 20,  0.00, 204, 136, 168, "lean",  54, "wood",       "",           True,  True,  "in", "east_bailey",  64),
+    WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "wood",    "",           False, True,  "in", "east_bailey",  64),
 
     # North Abbey & Graveyard Yard (Z=64) — 4 inner-wall abbey & mortuary buildings
-    WallBuilding("Abbey Cloister Chapel",   4,  0.20, 212, 148, 224, "gable", 88, "stone",      "slate",      False, True,  "in", "north_bailey", 64),
-    WallBuilding("Monks' Scriptorium",      4, -0.24, 196, 144, 200, "gable", 78, "wood",    "slate",      True,  True,  "in", "north_bailey", 64),
-    WallBuilding("Abbey Reliquary Chapel",  8,  0.00, 220, 148, 204, "gable", 80, "dark_stone", "dark_slate", False, False, "in", "north_bailey", 64),
-    WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "wood",      "slate",      True,  True,  "in", "north_bailey", 64),
+    WallBuilding("Abbey Cloister Chapel",   4,  0.20, 212, 148, 224, "hip",   88, "stone",      "turret",     False, True,  "in", "north_bailey", 64),
+    WallBuilding("Monks' Scriptorium",      4, -0.24, 196, 144, 200, "hip",   78, "wood",    "gallery",    True,  True,  "in", "north_bailey", 64),
+    WallBuilding("Abbey Reliquary Chapel",  8,  0.00, 220, 148, 204, "hip",   80, "dark_stone", "turret",     False, False, "in", "north_bailey", 64),
+    WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "wood",      "",           True,  True,  "in", "north_bailey", 64),
 
     # SW Forge & Waterwheel (Z=32, POWER ZONE) — the mill. The open smithy, the bell furnace and the clay shed are in tools/forge.py
-    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 96, 196, "lean",  64, "wood", "slate",      False, True,  "in", "forge_zone",   32),
+    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 96, 196, "lean",  64, "wood", "",           False, True,  "in", "forge_zone",   32),
 
     # South Gate Yard (Z=64) — Garrison Guardhouse east of South Gate
-    WallBuilding("Garrison Guardhouse",     18, -0.02, 212, 144, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "south_bailey", 64),
+    WallBuilding("Garrison Guardhouse",     18, -0.02, 212, 144, 208, "hip",   84, "stone",      "gallery",    True,  True,  "in", "south_bailey", 64),
 ]
 
 ALL_WALL_BUILDINGS = OUTER_BUILDINGS + INNER_BUILDINGS
@@ -1159,6 +1160,9 @@ def door_arch(d):
     return (404, 432) if d.z == 256 else (212, 240)
 
 
+RF.make(OVAL_OUT, INNER_BUILDINGS + OUTER_BUILDINGS, building_geom, [(d, door_arch(d)[1]) for d in DOORS if d.z == 208])
+
+
 def _arches():
     out = C.wall_arches()
     for d in DOORS:
@@ -1619,7 +1623,7 @@ def picture():
     ]
     for ob in OUTER_BUILDINGS:
         g = building_geom(ob)
-        col = "#6d5b49" if ob.roof_mat == "shingle" else "#48525e"
+        col = "#6d5b49"
         parts.append(f'<polygon points="{pts_str(g["poly"])}" fill="{col}" stroke="#222" stroke-width="1"/>')
     for z in ZONES:
         if z.key in ("keep_f2_zone", "keep_f3_zone", "crypt_zone"):
@@ -1628,7 +1632,7 @@ def picture():
             parts.append(f'<polygon points="{pts_str(poly)}" fill="{z.colour}" stroke="#333" stroke-width="1"/>')
     for ib in INNER_BUILDINGS:
         g = building_geom(ib)
-        col = "#6d5b49" if ib.roof_mat == "shingle" else "#48525e"
+        col = "#6d5b49"
         parts.append(f'<polygon points="{pts_str(g["poly"])}" fill="{col}" stroke="#222" stroke-width="1"/>')
     for path in G.PATHS:
         line = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y, *_ in G.centre(path))
@@ -1713,11 +1717,11 @@ def write_doc(narrow):
         for r in ROUTES
     )
     in_rows = "\n".join(
-        f"| {b.name} | Seg {b.seg} | {ZONE_BY_KEY[b.zone].name} | {b.roof_style} ({b.roof_mat}) |"
+        f"| {b.name} | Seg {b.seg} | {ZONE_BY_KEY[b.zone].name} | {' + '.join(filter(None, (b.roof_style, b.top)))} |"
         for b in INNER_BUILDINGS
     )
     out_rows = "\n".join(
-        f"| {b.name} | Seg {b.seg} | {b.width} × {b.depth} | {b.roof_style} ({b.roof_mat}) |"
+        f"| {b.name} | Seg {b.seg} | {b.width} × {b.depth} | {' + '.join(filter(None, (b.roof_style, b.top)))} |"
         for b in OUTER_BUILDINGS
     )
     doc = f"""# Castle Zvonov Layout (`zm_zvonov`)

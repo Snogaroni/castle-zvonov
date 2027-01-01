@@ -30,8 +30,6 @@ OAK = "#563b26"
 DARK_OAK = "#362518"
 TIMBER = "#5f4732"
 SHINGLE = "#42342a"
-SLATE = "#363d46"
-DARK_SLATE = "#2b3038"
 IRON = "#2a2d32"
 GATE_IRON = "#4a4e55"
 RUST_IRON = "#5b4a40"
@@ -296,7 +294,7 @@ def _village_part(world, part):
 
 
 def _make_wall_building_model(tag, b):
-    """Build a detailed local-space medieval wall-hugging building (X = depth away from wall)."""
+    """One house against the wall, without its roof: that's in tools/roofs.py (X = depth away from wall)."""
     m = model(tag)
     hw = b.width * 0.5
     d = b.depth
@@ -309,7 +307,6 @@ def _make_wall_building_model(tag, b):
         "wood": OAK,
     }[b.wall_mat]
     wall_pat = PLANKS if b.wall_mat == "wood" else STONE
-    roof_col = {"slate": SLATE, "dark_slate": DARK_SLATE, "shingle": SHINGLE}[b.roof_mat]
     plinth_col = CRYPT_GRANITE if b.wall_mat == "dark_stone" else MOSS_STONE
 
     m.box(-4, -hw, -32, d, hw, 52, plinth_col, STONE)
@@ -324,19 +321,6 @@ def _make_wall_building_model(tag, b):
         for sy in (-hw - 3, hw - 5):
             m.box(-4, sy, h - 10, d + 3, sy + 8, h, beam)
 
-    if b.roof_style == "lean":
-        m.slab(1, -hw - 10, hw + 10, [(-6, h), (d + 14, h), (-6, h + b.roof_h)], roof_col, ROOFING)
-    elif b.roof_style == "gable":
-        m.slab(1, -hw - 12, hw + 12, [(-6, h), (d + 14, h), (d * 0.5, h + b.roof_h)], roof_col, ROOFING)
-    else:
-        r_base = max(hw, d * 0.55) * 1.28
-        m.tube(d * 0.5, 0, h, h + b.roof_h, r_base, 4, roof_col, ROOFING, 4)
-        m.tube(d * 0.5, 0, h + b.roof_h, h + b.roof_h + 24, 3, 2, IRON, METAL, 6)
-
-    if b.chimney:
-        m.box(d * 0.22, hw * 0.35, h - 8, d * 0.48, hw * 0.65, h + b.roof_h + 44, ASHLAR, STONE)
-        m.box(d * 0.20, hw * 0.32, h + b.roof_h + 40, d * 0.50, hw * 0.68, h + b.roof_h + 50, STONE_DARK, STONE)
-
     if b.glow:
         win_z = min(h - 36, max(84, h * 0.56))
         win_ys = (-hw * 0.42, hw * 0.42) if b.width >= 210 else (0,)
@@ -349,41 +333,27 @@ def _make_wall_building_model(tag, b):
         m.box(d - 2, -26, 84, d + 6, 26, 94, STONE_DARK, STONE)
 
 
-def _round_tower(world, cx, cy, z1, z2, r=92, roof_h=160, col=LIMESTONE, roof_col=SLATE):
+def _round_tower(world, cx, cy, z1, z2, r=92, col=LIMESTONE):
     world.tube(cx, cy, z1, z2, r * 1.06, r, col, STONE, 20)
     world.tube(cx, cy, z1, z1 + 150, r * 1.2, r * 1.05, MOSS_STONE, STONE, 20)
     world.tube(cx, cy, z2, z2 + 22, r * 1.10, r * 1.14, STONE_DARK, STONE, 20)
-    world.tube(cx, cy, z2 + 22, z2 + 22 + roof_h, r * 1.18, 4, roof_col, ROOFING, 20)
-    world.tube(cx, cy, z2 + 22 + roof_h, z2 + 54 + roof_h, 3, 2, IRON, METAL, 6)
     for k in range(4):
         a = k * pi / 2 + pi / 4
         sx, sy = cx + cos(a) * (r + 1), cy + sin(a) * (r + 1)
         world.box(sx - 5, sy - 5, z2 - 96, sx + 5, sy + 5, z2 - 36, "#181715")
 
 
-def _gable_roof_y(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
-    mx = (x1 + x2) / 2
-    world.slab(1, y1, y2, [(x1 - 12, z_base), (x2 + 12, z_base), (mx, z_base + peak_h)], col, ROOFING)
-
-
-def _gable_roof_x(world, x1, x2, y1, y2, z_base, peak_h, col=SLATE):
-    my = (y1 + y2) / 2
-    world.slab(0, x1, x2, [(y1 - 12, z_base), (y2 + 12, z_base), (my, z_base + peak_h)], col, ROOFING)
-
-
 def _archway(world, d, col=ASHLAR):
-    """The wall above a doorway, and a little roof over the Wall Walk gatehouses. L.ARCHES makes the opening round."""
+    """The wall above a doorway. L.ARCHES makes the opening round."""
     crown, z_top = L.door_arch(d)
     world.box(d.x1, d.y1, crown, d.x2, d.y2, z_top, col, STONE)
     if d.z == 208:
         if d.x2 - d.x1 > d.y2 - d.y1:
             world.box(d.x1 - 36, d.y1, L.WALK_TOP, d.x1, d.y2, z_top, col, STONE)
             world.box(d.x2, d.y1, L.WALK_TOP, d.x2 + 36, d.y2, z_top, col, STONE)
-            _gable_roof_x(world, d.x1 - 40, d.x2 + 40, d.y1 - 24, d.y2 + 24, z_top, 68, SLATE)
         else:
             world.box(d.x1, d.y1 - 36, L.WALK_TOP, d.x2, d.y1, z_top, col, STONE)
             world.box(d.x1, d.y2, L.WALK_TOP, d.x2, d.y2 + 36, z_top, col, STONE)
-            _gable_roof_y(world, d.x1 - 24, d.x2 + 24, d.y1 - 40, d.y2 + 40, z_top, 68, SLATE)
 
 
 def _perk_barrel(world, boards, labels, name, x, y, z, yaw):
@@ -503,19 +473,16 @@ def scene():
     # ---- 3. 8 Outer Bastion Towers + the Castle's Tower Tops, Roofs & Trim ----------------------
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
-        z_top = 420 if ty >= 192 else 360
+        z_top = L.RF.bastion_top(ty)
         col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
-        _round_tower(world, tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
+        _round_tower(world, tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96, col=col)
 
     for _, poly, z1, z2 in C.tower_tops():
         world.slab(2, z1, z2, poly, STONE_DARK, STONE)
         x1, y1, x2, y2 = L.poly_bbox(poly)
         poly_walls.append([x1, y1, z1, x2, y2, z2, poly])
     for name, poly, z, tip in C.roofs():
-        world.spire(poly, z, tip, LIMESTONE if "Prow" in name else DARK_SLATE, STONE if "Prow" in name else ROOFING)
-        if "Prow" not in name:
-            world.tube(tip[0], tip[1], tip[2] - 6, tip[2] + 30, 2.5, 1.5, GOLD, METAL, 6)
-            world.ball(tip[0], tip[1], tip[2] + 4, 5, 5, 5, GOLD, METAL)
+        world.spire(poly, z, tip, LIMESTONE, STONE)
     trim = {"beam": DARK_OAK, "pinnacle": ASHLAR}
     for kind, poly, z1, z2 in C.details():
         world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
@@ -774,9 +741,9 @@ def scene():
         zone_rects.append([st.x1, st.y1, st.x2, st.y2, st.zone, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
         areas.append([zone_names[st.zone], st.x1, st.y1, st.x2, st.y2, min(st.z_from, st.z_to) - 8, max(st.z_from, st.z_to) + 128])
 
-    plan_polys = [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.OUTER_BUILDINGS]
+    plan_polys = [[L.building_geom(b)["poly"], "#6d5b49"] for b in L.OUTER_BUILDINGS]
     plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone", "crypt_zone") for poly in L.ZONE_POLYS[z.key]]
-    plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
+    plan_polys += [[L.building_geom(b)["poly"], "#6d5b49"] for b in L.INNER_BUILDINGS]
     plan_polys += [[C.offset(room, 16), "#7a5c38"] for name, room, *_ in V.ROOMS[2:6]] + [list(p) for p in V.PLAN + W.PLAN]
     plan_polys += [[L.rect_poly(-96, V.BANK, 96, V.OUT), "#8a6a3c"]]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
