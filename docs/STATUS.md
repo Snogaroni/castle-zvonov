@@ -56,5 +56,4 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 - The main folder on the PC is `C:\maps\Talmberg`, moved there 31 December 2026. It's the only one. The practice project is in `C:\maps\Talmberg-practice`.
 - An unfinished, different 0.4 (props and dusk lighting) is saved on the branch `local-0.4-busier-castle`. That branch is only on the PC, not on GitHub.
-- `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` (prepend to `PATH` in PowerShell if missing).
-- Items in `docs/IDEAS.md` wait until you say so. Build backups stay in `D:\Castle Zvonov builds` (outside OneDrive). Never delete one unless asked.
+- `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` (prepend to `PATH` in PowerShell if missing). Items in `docs/IDEAS.md` wait until you say so. Build backups stay in `D:\Castle Zvonov builds` (outside OneDrive). Never delete one unless asked.
