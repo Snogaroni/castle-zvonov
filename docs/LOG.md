@@ -2,6 +2,18 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 2:57 AM: v0.16 bell tower, Charnel Tower, covered walks & a bigger village
+
+- **Asked for:** "Start on 0.16" (round stair tower for the Crypt, covered upper walkway, more choke points). Added along the way: ground that looks different from the walls, with curved cobblestone paths; low walls that slope along with the stairs; a bigger, uneven Village; a better bell tower to go into, with the bell where it was; and a ditch and drawbridge that make sense. The bell tower pictures were for inspiration only.
+- **Changed:** New `tools/belltower.py`, `tools/walks.py`, and `tools/ground.py`. The land by the gate is shaped now, so the ditch has banks and ends. New limewash and straw looks in `art.py`. The script links the 4 new doors' areas.
+- **Moved:** M8A7 (to the outside of the bell tower). The old bell pavilion and the plain stairs from the North Abbey Yard to the Crypt are gone.
+- **Found:** Compile turned down the first build because two pillars had too many corners, and the second because walk-through round pieces count too. A test walk found three Village lanes running into a barn, a tree, and a trough, which the layout check had missed. Light boxes stuck out of the two round towers, and fixing that put two light probes in the same spot, which left the third build waiting at an error window. All fixed, and the checks look for the corners, lanes, and doubled probes now. `sync.ps1 build` also stops by itself if Light gets stuck. The fourth build finished, but `tools/paths.py` showed that an upside-down invisible wall kept everyone out of the bell tower, so it was fixed and built again. That build is saved too, as the earlier of the two 0.16 folders: don't use it.
+- **Also:** One stock skull caused an error in Link, so the shelves use the other one. `tools/paths.py` can read a path file that starts at any byte.
+- **Checked:** Layout checks, 12,135 brushes with 0 problems, a robot walk of 28 paths in the browser castle, including every Village lane, and pictures from about 20 spots. `tools/paths.py` read the built map: zombies can reach all 97 places it looks at.
+- **Built:** List 10 s, Compile 42 s, Light 462 s, Link 116 s, with no errors. Copied into the game.
+- **Version:** `0.16` (1 January 2027, 2:57 AM).
+- **Left over:** Playtest. Next is furnishing the castle, one area at a time.
+
 ## 1 January 2027, just after midnight: v0.15 main gate, village & walk-in houses
 
 - **Asked for:** With 9 screenshots of another game as inspiration only: a drawbridge, buildings to go into (with doors to buy and a perk in a couple), a wooden wall around anything outside, stairs up to the battlements, choke points, full-length ceiling beams, nicer roofs, and furniture.

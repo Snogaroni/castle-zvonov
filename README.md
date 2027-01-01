@@ -17,21 +17,25 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 | Area | What's there |
 |---|---|
 | **Great Chapel Hall** (floor 1) | Start, high altar, twin staircases, Quick Revive |
-| **Triforium Gallery** (floor 2) | Open view down into the hall, a balcony around the whole castle, Juggernog |
-| **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, the bell tower, Deadshot |
+| **Triforium Gallery** (floor 2) | Open view down into the hall, a balcony around the whole castle, two covered walks out to the wall, Juggernog |
+| **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, a bell tower you can climb, Deadshot |
 | **Crypt** (basement) | Pack-a-Punch, behind two power-locked gates |
 | **South Gate Yard** | The main gate with its drawbridge, and a tight stair up to the wall |
-| **Village** (outside the wall) | Bell Tavern with Stamin-Up, Weaver's Cottage, and a timber stair back over the wall |
+| **Village** (outside the wall) | Bell Tavern with Stamin-Up, Weaver's Cottage, zombies climbing out of two boarded-up houses, and a timber stair back over the wall |
 | **East Stables Yard** | Brewhouse with Mule Kick |
 | **West Herbary Yard** | Herbalist's House, Speed Cola |
-| **Forge & Mill** | Power switch, Double Tap |
-| **North Abbey Yard** | Stairs down to the Crypt |
+| **Forge & Mill** | Power switch, Double Tap, and a tight stair up to the wall |
+| **North Abbey Yard** | The round Charnel Tower, with one stair winding down to the Crypt and another up around the outside |
 | **Wall Walk** | A full lap on top of the outer walls, through the room over the main gate |
 
-There are 21 gates (19 to buy, 2 opened by the power), 4 houses with doors to buy, 6 mystery box spots, 6 wall guns, and 15 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop, and there's a [map from above](docs/castle-map.svg).
+There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to buy, 6 mystery box spots, 6 wall guns, and 18 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop, and there's a [map from above](docs/castle-map.svg).
 
-| Main gate and drawbridge | Bell Tavern |
+| Bell tower | Village |
 |---|---|
+| ![The eight-sided bell tower, with its bell, wooden gallery and steep shingled roof](docs/images/bell-tower.jpg) | ![The village, with its well, houses and curved cobblestone paths](docs/images/village.jpg) |
+| **Charnel Tower** | **Covered walk** |
+| ![The round Charnel Tower with a stair curving up around it](docs/images/charnel-tower.jpg) | ![A roofed wooden walkway with lanterns, leading to the wall](docs/images/covered-walk.jpg) |
+| **Main gate and drawbridge** | **Bell Tavern** |
 | ![The drawbridge down over the ditch, seen from the village](docs/images/main-gate.jpg) | ![Inside the Bell Tavern, with its bar, barrels and candles](docs/images/bell-tavern.jpg) |
 | **South Gate Yard** | **Great Chapel Hall** |
 | ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall with its altar and the open gallery above](docs/images/great-chapel-hall.jpg) |

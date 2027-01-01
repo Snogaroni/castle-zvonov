@@ -15,6 +15,7 @@ The guides are in the Mod Tools' docs_modtools: Lighting_Parameters, Lighting_Pr
 """
 from math import atan2, cos, degrees, hypot, radians, sin
 
+import belltower as B
 import castle as C
 import layout as L
 import mapfile as M
@@ -92,9 +93,10 @@ def _torches():
     add("crypt side", (726, -200), (726, 300), floor=-128)
     add("crypt north", (640, 598), floor=-128)
     add("crypt north", (30, 598), floor=-128, both=False)
-    add("crypt stair", (310, 330), (554, 330), (-262, 440), (-506, 440), floor=-128, both=False)
+    add("crypt stair", (310, 330), (554, 330), floor=-128, both=False)
+    add("crypt by the Bone Tunnel", (-336, 598), floor=-128, both=False)
     add("crypt pier", (250, -224), (326, -224), floor=-128)
-    add("down to the crypt", (346, 262), (-470, 540), floor=24, both=False)
+    add("down to the crypt", (346, 262), floor=24, both=False)
 
     # Great Chapel Hall
     add("hall south", (566, -470), floor=64)
@@ -106,9 +108,8 @@ def _torches():
     add("hall stair back", (640, 26))
     add("wing", (816, 42), (816, 358))
     add("apse", (214, 690))
-    add("hall north", (434, 598), both=False)
-    add("hall north", (-580, 598), both=False)
-    add("crypt wall", (310, 224), (310, 420), (-262, 400), both=False)
+    add("hall north", (434, 598))
+    add("crypt wall", (310, 224), (310, 420), both=False)
     add("nave column", (310, -192))
     add("nave column north", (-310, 224), both=False)
 
@@ -134,13 +135,9 @@ def _torches():
     add("wing door", (962, 40), (962, 360))
     add("under north side", (778, 440))
     add("octagon", (650, 758), (886, 758))
-    add("under north", (540, 650), both=False)
-    add("north crypt door", (-530, 650), both=False)
+    add("under north", (540, 650))
     add("north door", (190, 880))
     add("power switch", (-952, -586), floor=32, both=False)
-
-    # Belfry
-    add("belfry", (296, -234), (296, 362), floor=448)
 
     # The gates between the yards, both sides of each
     for d in L.DOORS:
@@ -149,7 +146,8 @@ def _torches():
                 low = 32 if d.n == 10 and side == "W" else 64
                 beside = 100 if d.n == 14 and side == "E" else 40  # a house stands close to that side
                 for k, y in enumerate((d.y1 - beside, d.y2 + beside)):
-                    add(f"door {d.n} {side}{k}", (x, y), floor=low, both=False)
+                    if d.n != 14 or (side == "E") != bool(k):  # a covered walk starts beside it
+                        add(f"door {d.n} {side}{k}", (x, y), floor=low, both=False)
         elif d.n in (11, 15):
             for side, y in (("S", d.y1 - 10), ("N", d.y2 + 10)):
                 low = 32 if d.n == 11 and side == "S" else 64
@@ -198,14 +196,16 @@ def _places():
     castle = _cells(C.INHABITED, 20)
     outside = _cells(C.GROWN, -32) - _cells(C.INHABITED, -6)
     walk = _cells(C.GROWN, 8) - _cells(C.SOLID, -6)
-    wells = [L.rect_poly(s.x1, s.y1, s.x2, s.y2) for s in L.STAIRS if s.name.startswith(("North Crypt", "Chapel Crypt"))]
+    wells = [L.rect_poly(s.x1, s.y1, s.x2, s.y2) for s in L.STAIRS if s.name.startswith("Chapel Crypt")]
     core = _cells([L.rect_poly(L.KEEP_IX1, L.KEEP_IY1, L.KEEP_IX2, L.KEEP_IY2)])
     near_wells = _cells(wells, -16)
     yards = {y[1] for y in L.YARDS} | {"wall_zone"}  # the wall walk is in the same daylight
     ground = _cells([f.poly for f in L.FLOOR_SLABS if f.zone in yards], 0, 32)
     beyond = _cells(C.GROWN, 64) - castle - walk
-    rooms = [(name, _cells([room]), set(), low - 6, high + 4, low, 900, indoors, 16) for name, room, low, high in V.ROOMS]
-    under_roofs = _cells([C.offset(room, 16) for _, room, *_ in V.ROOMS], 0, 32)
+    tower = _cells([B.octagon(B.OUT)])
+    lit = [(f"{name} {k}" if name in V.LIT else name, *part) for name, *room in V.ROOMS for k, part in enumerate(V.LIT.get(name, [room]))]
+    rooms = [(name, _cells([room]), set(), low - 6, high + 4, low, 900, {} if name.startswith("bell room") else indoors, 16) for name, room, low, high in lit]
+    under_roofs = _cells([room if name[:-2] in V.LIT else C.offset(room, 16) for name, room, low, high in lit if high > 64 and low < 300], 0, 32)
     return [
         ("crypt", core - near_wells, near_wells, -140, 54, -128, 800, indoors, 16),
         ("crypt stairs", _cells(wells), set(), -140, 244, 64, 800, indoors, 16),
@@ -213,7 +213,7 @@ def _places():
         ("gallery", castle, outside, 248, 440, 256, 760, indoors, 16),
         ("under the balcony", walk, castle | beyond, 20, 248, 64, 560, dict(brightnessAdjust=1.2), 16),
         ("balcony", walk, castle, 248, 450, 256, 640, {}, 16),
-        ("belfry", castle, set(), 440, 800, 448, 1000, {}, 16),
+        ("belfry", castle - tower, tower, 440, 800, 448, 1000, {}, 16),
         ("yard", ground - _cells(C.GROWN, -8, 32) - under_roofs, _cells(C.GROWN, 24, 32) | under_roofs, -24, 460, 64, 1100, dict(grid_dimensions="32 32 16"), 32),
         *rooms,
     ]
@@ -221,7 +221,7 @@ def _places():
 
 def _blocked(z, square):
     """The squares where something stands in the way at that height."""
-    return _cells([w.poly for w in L.WALLS if w.z1 < z < w.z2] + [L.rect_poly(b.x1, b.y1, b.x2, b.y2) for b in L.STRUCTURES if b.z1 < z < b.z2] +
+    return _cells([w.poly for w in L.WALLS if w.z1 < z < w.z2] + [poly for st in L.WINDERS for poly, top in st.treads() if st.z_bot < z < top + 24] + [L.rect_poly(b.x1, b.y1, b.x2, b.y2) for b in L.STRUCTURES if b.z1 < z < b.z2] +
                   [L.building_geom(b)["poly"] for b in L.INNER_BUILDINGS if b.base_z < z < b.base_z + b.h_wall + b.roof_h], -2, square)
 
 
@@ -287,6 +287,7 @@ def _clear(cells):
 
 def _probes():
     out = []
+    exact = {f"{name} {k}": room for name, parts in V.LIT.items() for k, (room, low, _) in enumerate(parts) if low > 0}  # these have to stay inside their round wall
     for name, squares, keep_out, low, high, floor, widest, more, square in _places():
         eye_up = 84 if high - low > 200 else 72
         stone = _blocked(floor + eye_up, square)
@@ -295,7 +296,9 @@ def _probes():
         far = _clear(mine)
         for k, (part, (i1, i2, j1, j2)) in enumerate(_split(sorted(mine), others, widest, square)):
             middle = (i1 + i2) / 2, (j1 + j2) / 2
-            i, j = max(part, key=lambda c: (min(far[c], 5) - .25 * hypot(c[0] - middle[0], c[1] - middle[1]), c))
+            taken = {(x, y) for _, (x, y, z), *_ in out if abs(z - floor - eye_up) < 16}  # Light stops if two probes sit in the same spot
+            free = [c for c in part if ((c[0] + .5) * square, (c[1] + .5) * square) not in taken]
+            i, j = max(free, key=lambda c: (min(far[c], 5) - .25 * hypot(c[0] - middle[0], c[1] - middle[1]), c))
             eye = (i + .5) * square, (j + .5) * square
             ground = L.floor_at(*eye, floor) if name in ("yard", "under the balcony") else None  # the Forge lies lower
             z = (floor if ground is None else ground) + eye_up
@@ -306,6 +309,9 @@ def _probes():
                 goes_on = sum(c in mine for c in line) > .3 * len(line)
                 box[n] += step * (40 if goes_on else 12)
                 fade.append(64 if goes_on else 4)
+            if name in exact:
+                (x1, y1), _, (x2, y2), _ = exact[name]
+                box, fade = [x1, x2, y1, y2], [4] * 4
             out.append((f"{name} {k}", (*eye, z), (box[0], box[2], low), (box[1], box[3], high), fade, more))
     return out
 
@@ -369,6 +375,10 @@ def check(blocks, busy):
         for b in spots[n + 1:]:
             if sum((p - q) ** 2 for p, q in zip(a[1:], b[1:])) < 60 ** 2:
                 problems.append(f"Torches '{a[0]}' and '{b[0]}' hang too close together")
+    for n, a in enumerate(probes()):
+        for b in probes()[n + 1:]:
+            if sum((p - q) ** 2 for p, q in zip(a[1], b[1])) < 8 ** 2:
+                problems.append(f"Light probes '{a[0]}' and '{b[0]}' are in the same spot, and Light stops at that")
     return problems
 
 

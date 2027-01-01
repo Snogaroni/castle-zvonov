@@ -366,7 +366,19 @@ switch ($Action) {
             $clock = [Diagnostics.Stopwatch]::StartNew()
             $p = Start-Process -FilePath $exe -ArgumentList $with -WorkingDirectory (Split-Path $exe) -NoNewWindow -PassThru -RedirectStandardOutput "$log.part" -RedirectStandardError "$log.err"
             $null = $p.Handle
-            $p.WaitForExit()
+            # When something is wrong, Light shows an error window and waits for a click. Three minutes without doing anything means that.
+            $idle = 0; $was = 0
+            while (-not $p.WaitForExit(5000)) {
+                if ($s[0] -ne 'Light ') { continue }
+                $p.Refresh()
+                $now = $p.TotalProcessorTime.TotalSeconds
+                $idle = if ($now - $was -lt 0.05) { $idle + 1 } else { 0 }
+                $was = $now
+                if ($idle -ge 36) {
+                    Write-Host '    Light is waiting at an error window. Open the map in Radiant and run Light there to read it.'
+                    $p.Kill(); $p.WaitForExit()
+                }
+            }
             $said = @(Get-Content -LiteralPath "$log.part", "$log.err" -ErrorAction SilentlyContinue)
             Add-Content -LiteralPath $log -Encoding utf8 -Value (@('', "=== $($s[0].Trim())") + $said)
             Remove-Item -LiteralPath "$log.part", "$log.err" -ErrorAction SilentlyContinue

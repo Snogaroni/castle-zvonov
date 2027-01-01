@@ -78,6 +78,13 @@ def _cut(poly, a, b, keep_left):
     return out if len(out) >= 3 and area(out) > 1 else []
 
 
+def _cut_to(poly, hole):
+    """The part of one convex shape inside another, or nothing."""
+    for a, b in zip(hole, hole[1:] + hole[:1]):
+        poly = _cut(poly, a, b, True) if poly else poly
+    return poly
+
+
 def minus(polys, *holes):
     """Convex shapes with convex holes cut out of them, as convex pieces that never overlap."""
     for hole in holes:
@@ -263,7 +270,8 @@ CORE_POLY = rect(*CORE)
 INHABITED = [CORE_POLY, *ROOMS.values()]
 SOLID = [*INHABITED, *PROWS.values()]
 # The balcony's outline would come to a dent right in front of these doors, so a porch fills each one with a flat front
-PORCHES = [rect(-170, -850, 170, -520), rect(-700, 600, -300, 965), rect(300, 600, 700, 965)]
+# and the last one is a square corner where the East Covered Walk joins on (tools/walks.py)
+PORCHES = [rect(-170, -850, 170, -520), rect(-700, 600, -300, 965), rect(300, 600, 700, 965), rect(645, 600, 1016, 985)]
 GROWN = [grow(p, BALCONY) for p in SOLID] + PORCHES
 
 OUTER = outline(INHABITED)          # outside face of the castle wall
@@ -288,7 +296,7 @@ def balcony_floors():
     out = []
     decks = [offset(p, -RAIL) for p in GROWN]
     for k, deck in enumerate(decks):
-        out += minus([deck], *SOLID, *decks[:k])
+        out += minus([deck], *SOLID, *decks[:k], rect(645, 941, 669, 985))  # the last one is where the stone turns a corner by the East Covered Walk
     return tidy(join(out))
 
 
@@ -609,6 +617,9 @@ def arcade(doors, across, ground):
                 holes += [(cur + free * (i + .5) / bays - wide / 2, cur + free * (i + .5) / bays + wide / 2) for i in range(bays)]
                 piers += [(*at(cur + free * i / bays, RAIL / 2), ground(*at(cur + free * i / bays, 40))) for i in range(1, bays)]
             cur = max(cur, t1)
+        # At a square corner the inside of the wall starts later than the outside, so leave stone for it to turn on
+        first, last = ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] for p in (ia, ib))
+        holes = [(max(s0, first + 4), min(s1, last - 4)) for s0, s1 in holes]
 
         frame = (round(a[0], 3), round(a[1], 3), round(u[0], 6), round(u[1], 6))
         cur = 0

@@ -34,6 +34,11 @@ CLOTHS = {
     "zvonov_cloth_green": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.16 0.27 0.15 1")),
     "zvonov_cloth_herb": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.30 0.38 0.16 1")),
 }
+# Cobbles for the paths in tools/ground.py, which fade out into the dirt at their edges. Changed the same way Treyarch's own ground that fades is
+GROUND = {
+    "zvonov_cobble_path": ("t7_rock_cobblestone_round", dict(materialType="lit_decal_reveal_plus", materialCategory="Decal", layerSortDecal="Gravel", alphaRevealMap="i_t7_rock_cobblestone_round_r",
+                                                             alphaRevealRamp="0.5", alphaRevealSoftEdge="0.2", filterReveal="aniso2x (mip linear)")),
+}
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
 
@@ -352,7 +357,7 @@ def listing(tools, wears):
     def entry_for(name, kind, base, changes):
         rows = {**entry(base), **changes}
         out.append(f'\t"{name}" ( "{kind}.gdf" )\n\t{{\n' + "".join(f'\t\t"{k}" "{v}"\n' for k, v in rows.items()) + "\t}\n")
-    for kind, group in (("ssi", light.SUN), ("material", {**light.SKY, **PAINTS, **CLOTHS}), ("xmodel", light.SKYBOX)):
+    for kind, group in (("ssi", light.SUN), ("material", {**light.SKY, **PAINTS, **CLOTHS, **GROUND}), ("xmodel", light.SKYBOX)):
         for name, (base, changes) in group.items():
             entry_for(name, kind, base, changes)
     entry_for(light.TORCH, "xmodel", "nt_2020_cardboardbox", dict(
@@ -372,7 +377,7 @@ def main():
     convert(tools, light.TORCH, text, shapes)
     (lists / f"{NAME}.gdt").write_text(listing(tools, wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    print(f"Our own art: the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(CLOTHS) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    print(f"Our own art: the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

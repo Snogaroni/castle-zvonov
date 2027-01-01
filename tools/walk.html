@@ -190,7 +190,7 @@ function circleHitsPoly(x, y, r, poly) {
 }
 
 // Test whether (x, y) is safely inside the castle's walls, or out in the village.
-const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin) || pointInPoly(x, y, D.outside, margin);
+const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin) || D.outside.some(p => pointInPoly(x, y, p, -.5));  // out there, the fence keeps you in
 
 // Highest walkable floor slab top at (x, y), or NO_FLOOR if outside walkable floors.
 const NO_FLOOR = -9999;
@@ -419,14 +419,14 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const LEAVES = 9;
 
 class Mesh {
-  constructor(room = 1 << 16) { this.a = new Float32Array(room * 10); this.n = 0; this.m = null; this.hue = [1, 1, 1]; this.pat = 0; }
+  constructor(room = 1 << 16) { this.data = new Float32Array(room * 10); this.n = 0; this.m = null; this.hue = [1, 1, 1]; this.pat = 0; }
   place(x, y, z, yaw = 0, tilt = 0, size = 1) {
     const c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), u = Math.cos(tilt * Math.PI / 180), t = Math.sin(tilt * Math.PI / 180);
     this.m = [c * u, -s, c * t, s * u, c, s * t, -t, 0, u, x, y, z, size];
   }
   point(p, n) {
-    if (this.n * 10 + 10 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
-    const m = this.m, o = this.n++ * 10, a = this.a;
+    if (this.n * 10 + 10 > this.data.length) { const b = new Float32Array(this.data.length * 2); b.set(this.data); this.data = b; }
+    const m = this.m, o = this.n++ * 10, a = this.data;
     if (m) {
       const k = m[12], x = p[0] * k, y = p[1] * k, z = p[2] * k;
       a[o] = m[0] * x + m[1] * y + m[2] * z + m[9]; a[o + 1] = m[3] * x + m[4] * y + m[5] * z + m[10]; a[o + 2] = m[6] * x + m[7] * y + m[8] * z + m[11];
@@ -546,6 +546,19 @@ class Mesh {
       this.quad(a, b, c, d, n);
     });
     for (const [r, s] of [[all[0], -1], [all[all.length - 1], 1]]) for (let j = 1; j + 1 < r.length; j++) this.tri(r[0], r[j], r[j + 1], [0, 0, s]);
+  }
+  t([a, b, c], colour, pat) {
+    this.paint(colour, pat);
+    const n = norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
+    this.tri(a, b, c, n[2] < 0 ? n.map(v => -v) : n);
+  }
+  a(x, y, z1, z2, r, from, to, colour, pat) {
+    this.paint(colour, pat);
+    const n = Math.ceil((to - from) / 5), at = k => { const t = (from + (to - from) * k / n) * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; };
+    for (let k = 0; k < n; k++) {
+      const [c, s] = at(k), [u, v] = at(k + 1);
+      this.quad([x + c * r, y + s * r, z1], [x + u * r, y + v * r, z1], [x + u * r, y + v * r, z2], [x + c * r, y + s * r, z2], [c, s, 0], [u, v, 0], [u, v, 0], [c, s, 0]);
+    }
   }
   w(x1, y1, z1, x2, y2, z2, sag, thick, colour) {
     this.paint(colour, 0);
@@ -676,7 +689,7 @@ function buffer(data, layout, stride) {
   layout.forEach(([n, off], at) => { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride * 4, off * 4); });
   return { vao, n: data.length / stride };
 }
-const upload = m => buffer(m.a.subarray(0, m.n * 10), [[3, 0], [3, 3], [3, 6], [1, 9]], 10);
+const upload = m => buffer(m.data.subarray(0, m.n * 10), [[3, 0], [3, 3], [3, 6], [1, 9]], 10);
 function times(a, b) {
   const m = new Float32Array(16);
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) m[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
@@ -697,15 +710,15 @@ const paper = (w, h) => { const c = document.createElement('canvas'); c.width = 
 // Ground splat picture driven by D.landBox
 const LAND = D.landBox;
 function groundPicture() {
-  const c = paper(1024, Math.round(1024 * LAND[3] / LAND[2])), g = c.getContext('2d', { willReadFrequently: true });
+  const c = paper(2048, Math.round(2048 * LAND[3] / LAND[2])), g = c.getContext('2d', { willReadFrequently: true });
   const k = c.width / LAND[2], X = x => (x - LAND[0]) * k, Y = y => c.height - (y - LAND[1]) * k;
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
   g.globalCompositeOperation = 'lighter';
   g.lineCap = g.lineJoin = 'round';
-  g.filter = 'blur(5px)';
+  g.filter = 'blur(3px)';
   g.strokeStyle = '#f00';
   for (const [, wide, pts] of D.gravel) {
-    g.lineWidth = wide * k; g.globalAlpha = 0.85;
+    g.lineWidth = wide * k; g.globalAlpha = 1;
     g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
   }
   g.globalAlpha = 1;
@@ -765,7 +778,7 @@ function setUpDrawing() {
     float line(float v, float wide) { float d = min(v, 1. - v), w = fwidth(v); return 1. - smoothstep(wide, wide + w * 1.5, d); }
     void main() {
       vec3 n = normalize(vNor), c = vCol, to = uEye - vPos; float d = length(to), close = 1. - smoothstep(350., 1400., d); vec3 e = to / d;
-      bool up = abs(n.z) > .6; float along = abs(n.x) > abs(n.y) ? vPos.y : vPos.x, shine = 0., wrap = 0., low = 1.;
+      bool up = abs(n.z) > (vPat == 5 ? .2 : .6); float along = abs(n.x) > abs(n.y) ? vPos.y : vPos.x, shine = 0., wrap = 0., low = 1.;
       bool indoors = false;
       for (int i = 0; i < ROOMS; i++) {
         vec2 q = vPos.xy - uIn[i].xy, t = uInZ[i].zw;
@@ -779,16 +792,31 @@ function setUpDrawing() {
         colour = vec4(hazy(c, d), 1.); return;
       }
       if (vPat == 12) { colour = vec4(hazy(c * (1.2 + 0.14 * sin(uTime * 7. + vPos.x * .1)), d), 1.); return; }
-      if (vPat == 5) {
+      if (vPat == 5 && !up) c = vec3(.50, .48, .43);  // the sides of ground that stands higher are built of stone
+      if (vPat == 5 && up) {
         vec3 m = texture(uLand, vec2((vPos.x - uLandBox.x) / uLandBox.z, 1. - (vPos.y - uLandBox.y) / uLandBox.w)).rgb;
         float a = fbm(vPos.xy / 52.), b = noise(vPos.xy / 6.), k = noise(vPos.xy / 1.8);
-        c = mix(c * (.80 + .28 * a), c * vec3(.86, .80, .70), smoothstep(.35, .65, m.r + (a - .5) * .3) * .55);
-        c = mix(c, vec3(.22, .30, .14) * (.75 + .35 * b), smoothstep(.15, .8, m.b) * .45);
+        float path = vCol.g > vCol.r ? 0. : smoothstep(.36, .60, m.r + (a - .5) * .42 + (b - .5) * .16);
+        // Dirt: trodden flat in places, with small stones in it
+        c *= (.80 + .34 * a) * (.90 + .16 * b + .08 * k);
+        c = mix(c, c * vec3(1.22, 1.14, 1.02), smoothstep(.5, .75, fbm(vPos.xy / 90. + 31.)) * .6);
+        c = mix(c, vec3(.47, .44, .39) * (.7 + .5 * k), step(.86, noise(vPos.xy / 3.1 + 9.)) * .55 * close);
+        c = mix(c, vec3(.25, .30, .13) * (.70 + .45 * b), smoothstep(.15, .7, m.b + (a - .5) * .5) * .8);
+        // Round river stones, each its own size and colour, laid in the dirt
+        vec2 q = vPos.xy / 7.2, g = floor(q), f = fract(q), best = vec2(0.), lean = vec2(0.); float d1 = 9., d2 = 9.;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 o = vec2(float(i), float(j)), r = o + .18 + .64 * vec2(hash(g + o), hash(g + o + 17.3)) - f; float s = length(r);
+          if (s < d1) { d2 = d1; d1 = s; best = g + o; lean = -r; } else if (s < d2) d2 = s;
+        }
+        float stone = smoothstep(.04, .22, d2 - d1), id = hash(best + 3.7), far = smoothstep(500., 2200., d);
+        vec3 rock = mix(vec3(.44, .42, .39), vec3(.55, .50, .43), hash(best + 8.1)) * (.74 + .46 * id) * (.90 + .18 * k);
+        rock = mix(c * .55, rock, mix(stone, .78, far));
+        c = mix(c, rock, path);
+        n = normalize(n + vec3(lean * 1.1 * stone * path * close, 0.));
         float wet = smoothstep(.46, .66, m.g + (a - .5) * .28);
-        c *= (.90 + .16 * b + .08 * k);
         vec3 r = reflect(-e, vec3(0., 0., 1.));
         c = mix(c, mix(vec3(.20, .18, .15), sky(r), .45), wet * .65);
-      } else if (vPat == 14) { // Castle ashlar masonry stone
+      } else if (vPat == 14 || vPat == 5) { // Castle ashlar masonry stone
         // Every face gets its own flat direction along it, so stones keep their size around curves
         vec3 g = cross(dFdx(vPos), dFdy(vPos)); float turn = floor(atan(g.y, g.x) / 6.28318 * 128. + .5) * 6.28318 / 128.;
         vec2 along2 = vec2(-sin(turn), cos(turn));
@@ -832,12 +860,17 @@ function setUpDrawing() {
         c *= .55 + .50 * noise(vPos.xy / 14. + vPos.z / 10.) + .36 * noise(vec2(vPos.x + vPos.y * .7, vPos.z) / 5.); wrap = .5;
       } else if (vPat == 10) {
         c *= .90 + .12 * noise(vec2(along / 9., vPos.z / 21.)); shine = .35;
+      } else if (vPat == 21) {  // limewash, worn and streaked by rain
+        float v = up ? vPos.y : vPos.z, u = up ? vPos.x : vPos.x * .83 + vPos.y * .57;
+        c *= (.84 + .26 * fbm(vec2(u, v) / 44.)) * (.95 + .08 * noise(vec2(u, v) / 2.6));
+        if (!indoors && !up) c = mix(c, c * vec3(.66, .63, .57), smoothstep(.5, .82, noise(vec2(u / 9., v / 120.))) * .6);
+        c = mix(c, c * vec3(.70, .66, .60), smoothstep(.66, .8, fbm(vec2(u, v) / 20. + 50.)) * .5);
       } else if (vPat == 16) {
         c *= .48 + .95 * fbm(vec2(along, vPos.z) / 13.);
       } else if (vPat == 19) {
         c *= uCloth * (.86 + .2 * noise(vPos.xz / 3.));
       }
-      if (!indoors && !up && (vPat == 14 || vPat == 3)) {
+      if (!indoors && !up && (vPat == 14 || vPat == 3 || vPat == 5 || vPat == 21)) {
         c *= .90 + .18 * fbm(vec2(along / 42., vPos.z / 20.));
         c = mix(c * vec3(.72, .68, .60), c, smoothstep(0., 70., vPos.z));
       }
@@ -870,14 +903,12 @@ function setUpDrawing() {
   // Build static Bohemian hillside ground outside castle (with Crypt B1 pit carved out!) + all castle geometry
   const all = new Mesh(1 << 19);
   const bx0 = LAND[0] - 4500, by0 = LAND[1] - 4500, bx1 = LAND[0] + LAND[2] + 4500, by1 = LAND[1] + LAND[3] + 4500;
-  const [hx0, hy0, hx1, hy1] = D.hole;  // the village and the ditch
-  all.b(bx0, by0, -40, bx1, hy0, -8, '#4e5b34', 5);
-  all.b(bx0, hy0, -40, hx0, hy1, -8, '#4e5b34', 5);
-  all.b(hx1, hy0, -40, bx1, hy1, -8, '#4e5b34', 5);
-  all.b(bx0, hy1, -40, bx1, -512, -8, '#4e5b34', 5);
-  all.b(bx0, 640, -40, bx1, by1, -8, '#4e5b34', 5);
-  all.b(bx0, -512, -40, -768, 640, -8, '#4e5b34', 5);
-  all.b(768, -512, -40, bx1, 640, -8, '#4e5b34', 5);
+  const [wx0, wy0, wx1, wy1] = D.world_;
+  all.b(bx0, by0, -40, bx1, wy0, -8, '#4e5b34', 5);
+  all.b(bx0, wy1, -40, bx1, by1, -8, '#4e5b34', 5);
+  all.b(bx0, wy0, -40, wx0, wy1, -8, '#4e5b34', 5);
+  all.b(wx1, wy0, -40, bx1, wy1, -8, '#4e5b34', 5);
+  for (const p of D.fields) all.e(2, -40, -8, p, '#4e5b34', 5);
   all.add(D.world);
   for (const [name, x, y, z, yaw, tilt, size] of D.place) { all.place(x, y, z, yaw, tilt, size); all.add(D.models[name]); }
   all.m = null;

@@ -33,6 +33,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 - **Lamps need `stops`:** One more is twice as bright. A lamp without it, or far below the sun's number, does nothing.
 - **Limit the automatic brightness:** `evmin` to `evmax` is how far the picture may brighten or darken by itself. Treyarch's default day allows 15 stops, which made spots side by side look like night and day. Keep it at 2 to 2.5.
+- **Two probes in the same spot stop Light:** It shows an "Error Report" window ("Co-positional") and waits for a click, so the build looks like it's still going. `greybox.py` checks for it, and `sync.ps1 build` gives up after 3 minutes of nothing.
 - **Every room needs a probe box:** A `reflection_probe` lights only the box set by `size_min` and `size_max`. Anywhere outside one is lit by the big probe in the open sky, so indoors turns blue. `tools/light.py` fills every room with boxes by itself.
 - **Flames can't cast shadows:** Light that comes with an effect either has live shadows, which are slow, or none. Each torch has a steady lamp for the shadows and a small one in the flame for the flicker.
 
@@ -42,9 +43,21 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **The game does the rest:** A `zombie_door` trigger turns every part that has `script_angles`, in `script_transition_time` seconds. A part with `script_noteworthy` `clip` just stops blocking.
 - **Ground under a bridge:** Zombies' paths are worked out when the map is compiled, so the drawbridge lands on a fixed timber bed that's always there.
 
+## Round and curved shapes
+
+- **32 corners at most on a block:** Compile stops with "convex hull has too many vertices" when a block has more, top and bottom together. That's a 16-sided pillar. It counts for walk-through blocks too. `greybox.py` makes rounder things in two halves and checks for this.
+- **Smooth towers:** A curved sheet (`M.sheet`) with `smooth=True` looks round without more blocks. Plain blocks behind it stop the players.
+- **Light boxes are square:** A probe box around a round room sticks out through its wall and lights the outside. `LIT` in `village.py` splits such a room into boxes that stay inside.
+
+## Zombie windows
+
+- **Use the stock boards:** `barricade_reciever_wood` (the Mod Tools spell it that way), with a `script_string` that matches the spawn behind it. Each of those spawns needs ground of its own, closed off from the rest.
+
 ## Checking & layout
 
-- **Check the zombies' paths after a build:** `tools/paths.py` reads them from the built map in 3 seconds and lists anywhere they can't go.
+- **Check every height:** The layout's path check skipped the Village (Z 0), so three lanes ran into a barn, a tree, and a trough until a test walk in the browser castle found them. It checks the Village now.
+- **Check the zombies' paths right after Compile:** `tools/paths.py` reads them in 4 seconds and lists anywhere they can't go. Compile writes them in the build's first minute, so don't wait for Light and Link.
+- **The browser castle doesn't catch everything:** An invisible wall whose top was lower than its bottom did nothing there, but in the game it hung down and shut the whole bell tower. The map builder refuses upside-down blocks now.
 - **`layout.py` loads twice for the browser castle:** Once as the program, once when `scene.py` asks for it. Anything that adds to a list in another file has to stop itself the second time.
 - **"It finished" isn't "it worked":** Always read tool output and exit codes.
 - **Props need a game version too:** A prop that looks detailed in the browser castle is only a plain box in the game unless `greybox.py` draws it. Don't add one to `STRUCTURES` without that.

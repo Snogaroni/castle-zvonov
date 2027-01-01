@@ -3,12 +3,14 @@
 tools/layout.py calls make() once, then uses the lists below. tools/greybox.py draws them in the game, and tools/scene.py in
 the browser castle, so nothing here knows about textures: a part only names what it's made of.
 
-  WALLS    (name, outline, bottom, top, kind). kind: parapet, gate, house, deck, or unseen (only stops you, such as a fence)
+  WALLS    (name, outline, bottom, top, kind). kind: parapet, gate, rail, crypt, house or tower (see SKINS), deck, or unseen
+           (only stops you, such as a fence)
   CLIPS    the same without a kind: see-through, and nothing gets past
   PARTS    what you see but walk through: ("prism", stuff, outline, bottom, top, which way the boards run),
            ("loft", stuff, low outline, high outline, bottom, top), ("up", stuff, frame, shape, near, far),
            ("rod", stuff, one end, other end, half its thickness), ("log", stuff, x, y, half its width, bottom, top),
-           ("picture", name, corners)
+           ("picture", name, corners), ("skin", stuff, middle, how far out, [(from, to) in degrees], bottom, top): a smooth curved
+           surface over a wall made of flat pieces
   DECKS    solid timber you walk on or under that isn't a floor of its own
   MODELS   stock props: (model, x, y, z, turn, size)
 """
@@ -17,15 +19,20 @@ from math import atan2, cos, degrees, hypot, pi, radians, sin
 from typing import NamedTuple
 
 import castle as C
+import mapfile as M
 
 WALLS, CLIPS, PARTS, DECKS, MODELS, TREES = [], [], [], [], [], []
-SKINS = {}      # house wall: (what its outside is made of, the outline of the room inside it)
+SKINS = {}      # house wall: (what its outside is made of, the outline of the room inside it, and what it's made of in there if not plaster)
 ROOMS = []      # (name, outline, floor, ceiling) of every new room, for the light
 LAMPS = []      # (name, x, y, z): candle light
 FIRES = []      # (name, x, y, z, which way it faces): a fire with its own light
 TORCHES = []    # (name, x, y, floor, how high up)
 HOUSES = {}     # key: House
 HOUSE_DOORS = []
+PLAN = []       # the closed houses for the map drawings: (outline, colour)
+WINDOWS = []    # boarded windows that zombies climb out of: {"id", "at", "yaw", "z", "poly", "room", "spots"}
+LIT = {}         # rooms that aren't square: {name: [(box, bottom, top)]}. Indoor light comes in boxes, and a box around a round tower would stick out through its wall
+BACKYARD = []   # outlines inside the village that nobody can get to: the closed rooms behind those windows
 
 # The south wall, from the courtyard out: inner face, wall walk, outer face, then the far bank of the ditch
 IN, WALK_IN, WALK_OUT, OUT, BANK = -1648, -1712, -1872, -1936, -2128
@@ -35,8 +42,11 @@ MOUTH = -1376                   # where the gatehouse starts, in the courtyard
 STEPS = -1504                   # and where the steps down through it end
 BRIDGE, GATE_STAIR, TIMBER_STAIR = 20, 18, 21  # door numbers
 BED = -120                      # the bottom of the ditch
-YARD = (-864, -3008, 864, BANK)
-FENCE = 880
+DITCH_WALLS = range(13, 22)     # the stretches of the outer wall that stand in the ditch
+FAR = -3240                     # the far gate
+# The inside of the village's palisade, from the castle's wall on the west side all the way round to the wall on the east side
+PALISADE = [(-1853, -1088), (-2037, -1209), (-2140, -1420), (-2070, -1740), (-1850, -2040), (-1880, -2360), (-1720, -2760), (-1330, -2960), (-900, -3030), (-520, -3200), (-112, FAR),
+            (112, FAR), (470, -3130), (860, -3190), (1290, -3150), (1610, -2890), (1700, -2480), (1580, -2150), (1960, -1890), (2210, -1620), (2170, -1350), (2037, -1209), (1853, -1088)]
 ROOM_TOP = 384                  # the room over the gate, which the wall walk goes through
 LEAF = 190                      # how long the bridge is
 SKY = 512
@@ -309,6 +319,34 @@ DOOR_WIDE, DOOR_HIGH = 112, 116
 SILL, HEAD = 58, 104            # a window's bottom and top
 
 
+def door_leaves(a, D, wide, high, angle=86):
+    """Two plank leaves for a doorway whose front is D out, and how they open: (parts, hinge, how far each one turns)."""
+    leaves, half = [], wide / 2
+    for s in (-1, 1):
+        edge = s * half
+        span = lambda p, q: sorted((edge - s * p, edge - s * q))
+        bits = [("DOOR_WOOD", a.quad(D - 10, D - 6, *span(.5, half - .5)), 1.8, high - 1)]
+        bits += [("PLANK", a.quad(D - 12, D - 10, *span(4, half - 4)), z, z + 7) for z in (16, 58, high - 16)]
+        bits += [("IRON", a.quad(D - 6, D - 5, *span(1, half - 14)), z, z + 4) for z in (17, high - 15)]
+        bits += [("IRON", a.quad(D - 6, D - 4, *span(half - 8, half - 4)), 56, 64)]
+        leaves.append(([(stuff, p, a.z + z1, a.z + z2) for stuff, p, z1, z2 in bits], a.spot(D - 8, edge), s * angle))
+    return leaves
+
+
+def _face(a, W, D, side):
+    """Draws on the outside of a wall: along it, then out from it (below -16 is inside the room), then up."""
+    def draw(stuff, s1, s2, e1, e2, z1, z2):
+        if side == "front":
+            a.box(stuff, D + e1, D + e2, s1, s2, z1, z2)
+        elif side == "back":
+            a.box(stuff, -e2, -e1, s1, s2, z1, z2)
+        elif side == "left":
+            a.box(stuff, s1, s2, -W - e2, -W - e1, z1, z2, "d")
+        else:
+            a.box(stuff, s1, s2, W + e1, W + e2, z1, z2, "d")
+    return draw
+
+
 def house(h):
     a = At(h.x, h.y, h.out, h.z, h.name)
     W, D = h.wide / 2, h.deep
@@ -324,18 +362,7 @@ def house(h):
         SKINS[name] = stuff, room
         WALLS.append((name, poly, h.z + z1, h.z + z2, "house"))
 
-    def face_of(side):
-        """Draws on the outside of a wall: along it, then out from it (below -16 is inside the room), then up."""
-        def draw(stuff, s1, s2, e1, e2, z1, z2):
-            if side == "front":
-                a.box(stuff, D + e1, D + e2, s1, s2, z1, z2)
-            elif side == "back":
-                a.box(stuff, -e2, -e1, s1, s2, z1, z2)
-            elif side == "left":
-                a.box(stuff, s1, s2, -W - e2, -W - e1, z1, z2, "d")
-            else:
-                a.box(stuff, s1, s2, W + e1, W + e2, z1, z2, "d")
-        return draw
+    face_of = lambda side: _face(a, W, D, side)
 
     for side in ("front", "back", "left", "right"):
         s0, s1 = (-W, W) if side in ("front", "back") else (T, D - T)
@@ -423,15 +450,7 @@ def house(h):
     ROOMS.append((h.name, room, h.z, h.z + 148))
 
     # Two door leaves that swing in
-    leaves = []
-    for s in (-1, 1):
-        edge = s * DOOR_WIDE / 2
-        span = lambda p, q: sorted((edge - s * p, edge - s * q))
-        bits = [("DOOR_WOOD", a.quad(D - 10, D - 6, *span(.5, 55.5)), 1.8, 115)]
-        bits += [("PLANK", a.quad(D - 12, D - 10, *span(4, 52)), z, z + 7) for z in (16, 58, 100)]
-        bits += [("IRON", a.quad(D - 6, D - 5, *span(1, 42)), z, z + 4) for z in (17, 101)]
-        bits += [("IRON", a.quad(D - 6, D - 4, *span(48, 52)), 56, 64)]
-        leaves.append(([(stuff, p, h.z + z1, h.z + z2) for stuff, p, z1, z2 in bits], a.spot(D - 8, edge), -86 if s < 0 else 86))
+    leaves = door_leaves(a, D, DOOR_WIDE, DOOR_HIGH)
     HOUSE_DOORS.append({"n": h.door, "cost": h.cost, "zone": h.zone, "name": h.name, "z": h.z, "poly": a.quad(D - T, D, -DOOR_WIDE / 2, DOOR_WIDE / 2),
                         "leaves": leaves, "use": a.quad(D, D + 56, -DOOR_WIDE / 2, DOOR_WIDE / 2), "middle": a.spot(D + 28, 0),
                         "outside": a.spot(D + 60, 0), "inside": a.spot(D - T - 34, 0), "high": DOOR_HIGH})
@@ -626,13 +645,188 @@ def on_ring(ring, k, along, back=0):
     return (a[0] + b[0]) / 2 + tx * along + nx * back, (a[1] + b[1]) / 2 + ty * along + ny * back, (nx, ny)
 
 
+# --- Houses you can't go into --------------------------------------------------------------------
+
+class Shell(NamedTuple):
+    """A house with a shut door and shut shutters. Zombies live in the ones with a boarded window."""
+    name: str
+    x: float           # the middle of its back wall
+    y: float
+    turn: float        # which way its front faces, in degrees: 0 is east, 90 is north
+    wide: int
+    deep: int
+    look: str          # frame, plank or stone
+    high: int
+    rise: int
+    door: int          # how far along the front its door is
+    wide_door: int
+    windows: dict      # {side: [(middle, width)]}
+    boarded: int = None  # how far along the front the boarded window is
+    chimney: int = 0   # -1 on the left, 1 on the right, 0 for none
+
+
+GAP = (-48, 48, 40, 118)  # a boarded window: the stock boards reach from side to side, and zombies climb over 40 high
+
+
+def shell(h):
+    a = At(h.x, h.y, (round(cos(radians(h.turn)), 5), round(sin(radians(h.turn)), 5)), 0, h.name)
+    W, D, top = h.wide / 2, h.deep, h.high
+    high = {"frame": "PLASTER", "plank": "LOGS", "stone": "STONE"}[h.look]
+    wood = h.look != "stone"
+    room = a.quad(T, D - T, -W + T, W - T) if h.boarded is not None else None
+
+    def piece(poly, z1, z2, stuff):
+        name = f"{h.name} {len(WALLS)}"
+        SKINS[name] = stuff, room
+        WALLS.append((name, poly, z1, z2, "house"))
+    for z1, z2, stuff in ((0, LINE, "PLINTH"), (LINE, top, high)):
+        if room is None:  # solid all through
+            piece(a.quad(0, D, -W, W), z1, z2, stuff)
+            continue
+        for d1, d2, w1, w2 in ((0, T, -W, W), (T, D - T, -W, -W + T), (T, D - T, W - T, W), (D - T, D, -W, h.boarded + GAP[0]), (D - T, D, h.boarded + GAP[1], W)):
+            piece(a.quad(d1, d2, w1, w2), z1, z2, stuff)
+        lo, hi = h.boarded + GAP[0], h.boarded + GAP[1]
+        if z1 < GAP[2]:
+            piece(a.quad(D - T, D, lo, hi), z1, GAP[2], stuff)
+        else:
+            piece(a.quad(D - T, D, lo, hi), GAP[3], z2, stuff)
+
+    for side in ("front", "back", "left", "right"):
+        draw = _face(a, W, D, side)
+        o0, o1 = (-W - 3, W + 3) if side in ("front", "back") else (-3, D + 3)
+        draw("BEAM", o0, o1, -2, 3, top - 10, top)
+        holes = [(c - w / 2, c + w / 2, 58, 100) for c, w in h.windows.get(side, [])]
+        taken = holes + ([(h.door - h.wide_door / 2 - 6, h.door + h.wide_door / 2 + 6, 0, 0)] if side == "front" else []) + ([(h.boarded - 56, h.boarded + 56, 0, 0)] if side == "front" and room else [])
+        if wood:
+            cuts = sorted((lo, hi) for lo, hi, bottom, _ in taken if not bottom)
+            at = o0
+            for lo, hi in cuts + [(o1, o1)]:
+                if lo - at > 4:
+                    draw("BEAM", at, lo, -2, 3, LINE - 3, LINE + 6)
+                at = hi
+            n = max(2, round((o1 - o0) / 70))
+            posts = [o0 + 5, o1 - 5] + [o0 + (o1 - o0) * k / n for k in range(1, n) if h.look == "frame" and all(not lo - 9 < o0 + (o1 - o0) * k / n < hi + 9 for lo, hi, *_ in taken)]
+            for q in posts:
+                draw("BEAM", q - 4, q + 4, -2, 2.6, LINE + 6, top - 10)
+            if h.look == "frame" and side != "back":
+                for end, way in ((o0 + 10, 1), (o1 - 10, -1)):
+                    if all(max(end, end + way * 36) < lo - 4 or min(end, end + way * 36) > hi + 4 for lo, hi, *_ in taken):
+                        e = {"front": lambda q, z: (D + 1, q, z), "left": lambda q, z: (q, -W - 1, z), "right": lambda q, z: (q, W + 1, z)}[side]
+                        a.rod("BEAM", e(end, LINE + 8), e(end + way * 36, top - 13), 3)
+        for lo, hi, bottom, above in holes:  # shutters, shut
+            frame = "BEAM" if wood else "PLINTH"
+            draw(frame, lo - 6, hi + 6, -2, 3.4, above, above + 7)
+            draw(frame, lo - 6, hi + 6, -2, 5, bottom - 5, bottom)
+            for q1, q2 in ((lo - 5, lo), (hi, hi + 5)):
+                draw(frame, q1, q2, -2, 3, bottom, above)
+            mid = (lo + hi) / 2
+            for q1, q2 in ((lo, mid - .6), (mid + .6, hi)):
+                draw("DOOR_WOOD", q1, q2, -1, 1.8, bottom, above)
+                for z in (bottom + 6, above - 9):
+                    draw("IRON", q1 + 1, q2 - 1, 1.8, 2.6, z, z + 3)
+
+    # The door: planks, straps and a ring
+    draw, half = _face(a, W, D, "front"), h.wide_door / 2
+    tall = min(112, top - 30) if h.wide_door < 100 else min(126, top - 26)
+    draw("DOOR_WOOD", h.door - half, h.door - .6, -1, 2, 1, tall)
+    draw("DOOR_WOOD", h.door + .6, h.door + half, -1, 2, 1, tall)
+    for z in (18, tall - 22):
+        draw("IRON", h.door - half + 2, h.door - 4, 2, 3, z, z + 4)
+        draw("IRON", h.door + 4, h.door + half - 2, 2, 3, z, z + 4)
+    draw("IRON", h.door + 4, h.door + 8, 2, 3.6, 50, 58)
+    for q in (-half - 7, half):
+        draw("BEAM", h.door + q, h.door + q + 7, -2, 4, 0, tall)
+    draw("BEAM", h.door - half - 11, h.door + half + 11, -2, 5, tall, tall + 9)
+    draw("PLINTH", h.door - half - 6, h.door + half + 6, 0, 16, -2, 2)
+
+    if room:  # a beam round the boarded window, and what's behind it
+        c = h.boarded
+        for q in (c + GAP[0] - 7, c + GAP[1]):
+            draw("BEAM", q, q + 7, -16.6, 3.4, GAP[2], GAP[3])
+        draw("BEAM", c + GAP[0] - 11, c + GAP[1] + 11, -16.8, 4.4, GAP[3], GAP[3] + 9)
+        draw("BEAM", c + GAP[0] - 9, c + GAP[1] + 9, 0, 4, GAP[2] - 6, GAP[2] - .4)
+        PARTS.append(("prism", "FLOOR", room, top - 12, top - 8, (a.tx, a.ty)))
+        ROOMS.append((h.name, room, 0, top - 12))
+        BACKYARD.append(room)
+        key = "window_" + h.name.split("'")[0].lower().replace(" ", "_")
+        back = (a.yaw + 90) % 360  # the stock window's own front is its south side
+        WINDOWS.append({"id": key, "at": a.spot(D - 2, c), "yaw": round(back, 2), "z": 0, "poly": a.quad(D - T, D, c + GAP[0], c + GAP[1]), "room": room,
+                        "spots": [(*a.spot(T + 46, c + w), a.yaw) for w in (-34, 34)], "front": a.spot(D + 40, c)})
+    a.block("behind", -24, 0, -W, W, SKY)  # too narrow to walk through
+    PLAN.append((a.quad(0, D, -W, W), {"frame": "#7a5c38", "plank": "#5e452b", "stone": "#62666c"}[h.look]))
+    ridge = flared_roof(a, 0, D, -W, W, top, h.rise)
+    if h.chimney:
+        w = h.chimney * (W - 34)
+        a.box("STONE", D * .3 - 17, D * .3 + 17, w - 17, w + 17, top, ridge + 10)
+        a.box("STONE", D * .3 - 20, D * .3 + 20, w - 20, w + 20, ridge + 10, ridge + 17)
+    return a
+
+
+SHELLS = [
+    Shell("Potter's House", -1781, -2553, 21.8, 300, 240, "frame", 160, 128, -88, 72, {"left": [(120, 40)], "right": [(120, 40)]}, 62, -1),
+    Shell("Chandler's House", 1437, -3004, 129.1, 300, 240, "stone", 160, 132, 88, 72, {"left": [(120, 40)], "right": [(120, 40)]}, -60, 1),
+    Shell("Woodcutter's Hut", -1941, -1876, 36.3, 240, 200, "plank", 148, 112, 40, 68, {"front": [(-62, 40)], "left": [(100, 36)]}, None, -1),
+    Shell("Tithe Barn", -680, -3106, 65.9, 330, 140, "plank", 184, 150, 0, 148, {"front": [(-132, 34), (132, 34)]}),
+    Shell("Shepherd's Cottage", 1611, -2318, 202.4, 260, 210, "frame", 152, 120, -50, 68, {"front": [(56, 44)], "right": [(105, 40)]}, None, 1),
+    Shell("Wayside Chapel", 2073, -1359, 223.5, 200, 264, "stone", 176, 190, 0, 84, {"left": [(70, 26), (180, 26)], "right": [(70, 26), (180, 26)]}),
+]
+
+
+def _details(a, h):
+    """What makes each of those houses its own."""
+    W, D = h.wide / 2, h.deep
+    face = _face(a, W, D, "front")
+    if h.name.startswith("Potter"):  # a bench of pots by the door
+        bench(a, D + 4, D + 20, -28, 8, 20)
+        for k, w in enumerate((-22, -9, 3)):
+            a.round("BRASS" if k == 1 else "PLASTER", D + 12, w, 3.4, 20, 26, 5, 8)
+            a.round("BRASS" if k == 1 else "PLASTER", D + 12, w, 5, 26, 31, 3, 8)
+        a.block("bench", D, D + 22, -30, 10, 30)
+    elif h.name.startswith("Tithe"):  # a hatch to the hayloft, with a hoist over it
+        face("BEAM", -32, 32, -2, 3, 138, 142)
+        face("DOOR_WOOD", -28, 28, -1, 1.8, 142, 172)
+        a.rod("BEAM", (D - 10, 0, 180), (D + 44, 0, 180), 4)
+        a.rod("LINEN", (D + 38, 0, 178), (D + 38, 0, 96), .7)
+        a.round("IRON", D + 38, 0, 3, 90, 97, 1.5, 6)
+        a.model("p7_hay_bale", D + 30, 126, 0, 14)
+        a.model("p7_hay_bale", D + 64, 118, 0, 80, .94)
+        a.model("p7_hay_bale", D + 34, 124, 34, 40, .9)
+        a.block("bales", D, D + 82, 96, 156, 60)
+    elif h.name.startswith("Woodcutter"):
+        a.model("p7_log_wood_pile_01", D + 24, -76, 0, 90)
+        a.model("p7_log_wood_pile_01", D + 24, -40, 0, 90)
+        a.model("p7_log_wood_pile_01", D + 24, -58, 21, 90)
+        a.block("logs", D, D + 44, -98, -18, 42)
+        a.model("p7_foliage_tree_ponderosa_pine_stump", D + 70, -130, 0, 50, .8)
+        a.block("stump", D + 54, D + 86, -146, -114, 24)
+    elif h.name.startswith("Shepherd"):
+        for w in (62, 88):
+            a.model("p7_cai_basket_reed_b" if w == 62 else "p7_basket_wood_round_tall_01", D + 16, w, 0, w * 3)
+        a.model("p7_farm_feed_trough_wood", D + 24, 20, 0, 90, .8)
+        a.block("trough", D, D + 40, -10, 100, 28)
+    elif h.name.startswith("Wayside"):  # a cross over the door and one on the roof, and a small bell in its own arch
+        for w1, w2, z1, z2 in ((-3, 3, 132, 168), (-12, 12, 150, 156)):
+            face("IRON", w1, w2, 0, 2, z1, z2)
+        ridge = h.high + 21 + h.rise
+        d = D - 40
+        a.rod("IRON", (d, 0, ridge + 4), (d, 0, ridge + 58), 2)
+        a.rod("IRON", (d, -15, ridge + 40), (d, 15, ridge + 40), 2)
+        for s in (-1, 1):  # stepped buttresses
+            for at in (30, 125, 230):
+                lo, hi = sorted((s * W, s * (W + 20)))
+                a.box("STONE", at - 9, at + 9, lo, hi, -2, 96, "d")
+                a.loft("PLINTH", (at - 10, at + 10, lo, hi + 1), (at - 10, at + 10, *sorted((s * W, s * (W + 3)))), 96, 124)
+            a.block(f"buttresses {s}", 18, 242, *sorted((s * W, s * (W + 21))), 124)
+        a.block("bank side", 0, 250, W, W + 50)  # too narrow to walk through
+
+
 def _houses(inner):
     bx, by, bout = on_ring(inner, 21, 0)
     hx, hy, hout = on_ring(inner, 10, 42)
     return [
-        House("tavern", "Bell Tavern", "village_zone", -846, -2600, (1, 0), 384, 304, 0, "frame", 22, 750,
+        House("tavern", "Bell Tavern", "village_zone", -960, -2640, (.9703, .2419), 384, 304, 0, "frame", 22, 750,
               {"front": [(-124, 44), (124, 44)], "right": [(214, 44)], "left": [(232, 44)]}, 150, True),
-        House("cottage", "Weaver's Cottage", "village_zone", 846, -2560, (-1, 0), 320, 272, 0, "plank", 23, 750,
+        House("cottage", "Weaver's Cottage", "village_zone", 930, -2470, (-.97815, -.20791), 320, 272, 0, "plank", 23, 750,
               {"front": [(-104, 44), (104, 44)], "left": [(190, 44)], "right": [(190, 44)]}, 138, True),
         House("brewhouse", "Brewhouse", "east_bailey", bx, by, bout, 340, 236, 64, "stone", 24, 750,
               {"front": [(-112, 44), (112, 44)]}, 128, False),
@@ -722,8 +916,10 @@ def bridge_leaf():
         out.append(("PLANK", C.rect(round(x1 + .4, 2), OUT - 8, round(x1 + 188 / n - .4, 2), OUT - .5), .5, LEAF))
     for z in (14, 70, 126, 176):
         out.append(("BEAM", C.rect(-94, OUT - 12, 94, OUT - 8), z, z + 9))
-    for x in (-90, 82):
+    for x in (-80, 72):
         out.append(("IRON", C.rect(x, OUT - .5, x + 8, OUT), .5, LEAF))
+    for x in (-94, 85):  # a low kerb along both sides
+        out.append(("BEAM", C.rect(x, OUT - .5, x + 9, OUT + 7), 8, LEAF - 4))
     return out
 
 
@@ -738,48 +934,105 @@ def chains():
     return out
 
 
-def _ditch():
+def _between(a, b, t):
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def _ditch_line(outer):
+    """The ditch as pairs of spots, one at the foot of the wall and one at the top of the bank, from west to east. It follows the
+    wall all along the Village. The middle part is the one inside the fence. Beyond it, the ditch rises and ends."""
+    def off(k, t, wide):
+        a, b = outer[k], outer[k + 1]
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        n = ((b[1] - a[1]) / long, -(b[0] - a[0]) / long)
+        if t == 0:  # on a corner: halfway between both stretches
+            z = outer[k - 1]
+            long = hypot(a[0] - z[0], a[1] - z[1])
+            n = (n[0] + (a[1] - z[1]) / long, n[1] - (a[0] - z[0]) / long)
+            n = tuple(v / hypot(*n) for v in n)
+        w = _between(a, b, t)
+        return r2(w), r2((w[0] + n[0] * wide, w[1] + n[1] * wide))
+    west = [off(13, .86, 175), off(14, 0, 170), off(14, .5, 196), off(15, 0, 182), off(15, .5, 208), off(16, 0, 196)]
+    east = [off(19, 0, 204), off(19, .5, 190), off(20, 0, 202), off(20, .5, 178), off(21, 0, 168), off(21, .14, 175)]
+    middle = [((-540, OUT), (-584, -2150)), ((-170, OUT), (-170, BANK)), ((420, OUT), (420, BANK)), ((540, OUT), (610, -2146))]
+    tails = [off(13, t, w) for t, w in ((.1, 50), (.36, 112), (.62, 158), (.86, 175))], [off(21, t, w) for t, w in ((.14, 175), (.38, 158), (.64, 112), (.9, 50))]
+    return tails[0], west + middle + east, tails[1]
+
+
+def _quads(line):
+    return [[a[0], b[0], b[1], a[1]] if C.area([a[0], b[0], b[1], a[1]]) > 0 else [a[1], b[1], b[0], a[0]] for a, b in zip(line, line[1:])]
+
+
+def _earth(line, level, deep, rng):
+    """The ditch's sides and bottom, as land made of triangles. level is how high the bank is, and deep how deep the ditch is at each spot."""
+    rows, flats = [], []
+    for k, (a, b) in enumerate(zip(line, line[1:])):
+        n = max(1, round(hypot(b[1][0] - a[1][0], b[1][1] - a[1][1]) / 150))
+        for i in range(n + (k == len(line) - 2)):
+            t = i / n
+            w, top = _between(a[0], b[0], t), _between(a[1], b[1], t)
+            bed = level + (BED - level) * (deep[k] + (deep[k + 1] - deep[k]) * t)
+            wide = hypot(top[0] - w[0], top[1] - w[1])
+            at = lambda d: r2(_between(w, top, d / wide))
+            share = min(1, wide / 180)
+            row = [(-8, level + (bed - level) * rng.uniform(.3, .46)), (rng.uniform(38, 58) * share, bed + rng.uniform(-3, 5)), (wide - rng.uniform(84, 102) * share, bed + rng.uniform(-4, 6)),
+                   (wide - rng.uniform(34, 50) * share, level + (bed - level) * rng.uniform(.4, .56)), (wide, level)]
+            rows.append([(*at(d), round(z, 1)) for d, z in row])
+    for a, b in zip(rows, rows[1:]):
+        for c in range(4):
+            four = a[c], b[c], b[c + 1], a[c + 1]
+            for three in ((four[0], four[1], four[2]), (four[0], four[2], four[3])):
+                three = three if C.area([q[:2] for q in three]) > 0 else three[::-1]
+                PARTS.append(("hill", "GRASS" if c == 3 else "DIRT", three, BED - 24))
+    return rows
+
+
+def _ditch(outer):
+    rng = random.Random(1404)
     part = lambda stuff, x1, y1, x2, y2, z1, z2, way=(0, 1): PARTS.append(("prism", stuff, C.rect(x1, y1, x2, y2), z1, z2, way))
-    loft = lambda stuff, low, high, z1, z2: PARTS.append(("loft", stuff, C.rect(*low), C.rect(*high), z1, z2))
-    E = FENCE + 2
-    part("DIRT", -E, BANK - 16, E, -1790, BED - 16, BED)
-    part("DIRT", -E, BANK - 16, E, BANK, BED, -32)
-    loft("DIRT", (-E, BANK, E, BANK + 46), (-E, BANK, E, BANK + 5), BED, -3)
-    for s in (-1, 1):
-        x1, x2 = sorted((s * E, s * (E + 16)))
-        part("DIRT", x1, BANK - 16, x2, -1790, BED, -8)
+    west, line, east = _ditch_line(outer)
+    rows = _earth(line, 0, [1] * len(line), rng)
+    _earth(west, -8, [0, .5, .85, 1], rng)
+    _earth(east, -8, [1, .85, .5, 0], rng)
+    for k, row in enumerate(rows):  # stones that rolled down
+        if k % 2 == 0 and not any(abs(row[2][0] - x) < 130 for x in (0, 288)):
+            x, y = _between(row[1][:2], row[2][:2], rng.uniform(.1, .9))
+            _, low, high, z1, z2 = C.rock(x, y, BED + 2, rng.uniform(9, 19), rng)
+            PARTS.append(("loft", "STONE", low, high, z1 - 5, z2))
 
-    # A fence along the bank, so nobody falls in
-    for x1, x2 in ((YARD[0], -112), (112, 208), (368, YARD[2])):
-        WALLS.append((f"Ditch fence {x1}", C.rect(x1, BANK - 16, x2, BANK), 0, 48, "unseen"))
-        CLIPS.append((f"ditch fence {x1}", C.rect(x1, BANK - 16, x2, BANK), 48, SKY))
-        n = max(1, round((x2 - x1) / 76))
-        for k in range(n + 1):
-            x = x1 + 5 + (x2 - x1 - 10) * k / n
-            PARTS.append(("log", "LOG", x, BANK - 8, 4, -6, 50))
+    # A fence along the bank, so nobody falls in. It's left out at the bridge and the timber stair
+    bank = [b for _, b in line]
+    runs = [(a, b) for a, b in zip(bank, bank[1:]) if (a, b) != (bank[7], bank[8])] + [((-170, BANK), (-112, BANK)), ((112, BANK), (208, BANK)), ((368, BANK), (420, BANK))]
+    for k, (a, b) in enumerate(runs):
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        u = ((b[0] - a[0]) / long, (b[1] - a[1]) / long)
+        at = lambda s, d: r2((a[0] + u[0] * s + u[1] * d, a[1] + u[1] * s - u[0] * d))  # d is back from the edge, on to the grass
+        quad = [at(0, 0), at(long, 0), at(long, 16), at(0, 16)]
+        quad = quad if C.area(quad) > 0 else quad[::-1]
+        WALLS.append((f"Ditch fence {k}", quad, 0, 48, "unseen"))
+        CLIPS.append((f"ditch fence {k}", quad, 48, SKY))
+        n = max(1, round(long / 78))
+        for i in range(n + 1):
+            PARTS.append(("log", "LOG", *at(5 + (long - 10) * i / n, 8), 4, -6, 50))
         for z in (18, 38):
-            PARTS.append(("rod", "LOG", (x1 + 2, BANK - 8, z), (x2 - 2, BANK - 8, z + 1.5), 2.3))
+            PARTS.append(("rod", "LOG", (*at(0, 8), z), (*at(long, 8), z + 1.5), 2.3))
+        low = [at(0, -2), at(long, -2), at(long, 30), at(0, 30)]  # a lip of earth under it, from digging
+        high = [at(0, 2), at(long, 2), at(long, 14), at(0, 14)]
+        PARTS.append(("loft", "GRASS", *((q if C.area(q) > 0 else q[::-1]) for q in (low, high)), -1, 5))
 
-    # What the bridge comes down on: a fixed timber bed, which zombies find their way over
-    DECKS.append(("bridge bed", C.rect(-GATE, BANK, GATE, OUT), -24, -12.5, "LOGS"))
-    for k in range(7):  # heavy sleepers with dark gaps, so it's plain there's no bridge yet
-        y = BANK + 14 + (OUT - BANK - 28) * k / 6
-        PARTS.append(("prism", "BEAM", C.rect(-GATE, round(y - 5, 1), GATE, round(y + 5, 1)), -24, -12.1, (1, 0)))
-    for x in (-72, 62):
-        part("BEAM", x, BANK, x + 10, OUT, -38, -24)
-    for y in (-2068, -2000):
-        part("BEAM", -84, y - 5, 84, y + 5, -50, -38, (1, 0))
-        for x in (-72, 62):
-            part("BEAM", x, y - 5, x + 10, y + 5, BED, -50)
-        PARTS.append(("rod", "BEAM", (-66, y, BED + 6), (66, y, -54), 3))
+    # What the bridge lands on: a stone pier in the bank, with walls that hold the earth back. Under the bridge there's nothing but air
+    part("STONE", -124, BANK, 124, BANK + 15, BED - 16, -13, (1, 0))
+    for s in (-1, 1):
+        x1, x2 = sorted((s * 99, s * 124))
+        part("STONE", x1, BANK, x2, BANK + 15, -13, -1, (1, 0))
+        part("PLINTH", x1 - 2, BANK - 12, x2 + 2, BANK + 18, -1, 7, (1, 0))
+        PARTS.append(("up", "STONE", (min(s * 108, s * 124), BANK + 15, 0, 1), [(0, BED - 16), (92, BED - 16), (92, BED + 26), (0, -2)], -16, 0))
+        part("STONE", *sorted((s * 64, s * 88))[:1], OUT - 14, sorted((s * 64, s * 88))[1], OUT, -44, -13)  # and blocks under its hinge
+    DECKS.append(("bridge bed", C.rect(-GATE, BANK, GATE, OUT), -24, -12.5, "CLIP"))  # can't be seen: zombies need a floor to find their way over
     for s in (-1, 1):
         x1, x2 = sorted((s * GATE, s * 112))
-        WALLS.append((f"Bridge rail {s}", C.rect(x1, BANK, x2, OUT), -12, 48, "unseen"))
-        CLIPS.append((f"bridge rail {s}", C.rect(x1, BANK, x2, OUT), 48, SKY))
-        for y in (BANK + 6, BANK + 66, BANK + 126, OUT - 6):
-            part("BEAM", s * 103 - 4, y - 4, s * 103 + 4, y + 4, -38, 46)
-        for z in (22, 42):
-            part("BEAM", s * 103 - 2.5, BANK, s * 103 + 2.5, OUT, z, z + 6)
+        WALLS.append((f"Bridge side {s}", C.rect(x1, BANK, x2, OUT), -12, 48, "unseen"))
+        CLIPS.append((f"bridge side {s}", C.rect(x1, BANK, x2, OUT), 48, SKY))
 
     # The timber stair from the village up to the wall walk, over the ditch
     x1, x2, y1, y2 = 224, 352, -2208, OUT
@@ -805,30 +1058,44 @@ def _ditch():
 
 # --- The village ----------------------------------------------------------------------------------
 
-def _palisade():
-    rng = random.Random(1402)
-    x1, y1, x2, y2 = YARD
-    for name, box in (("W", (-FENCE, y1 - 16, x1, y2)), ("E", (x2, y1 - 16, FENCE, y2)), ("S", (x1, y1 - 16, x2, y1))):
-        WALLS.append((f"Palisade {name}", C.rect(*box), -32, 150, "unseen"))
-        CLIPS.append((f"palisade {name}", C.rect(*box), 150, SKY))
+def _whole(ring):
+    return [[ring[k] for k in piece] for piece in M.whole_pieces(ring)]
 
-    def stakes(ax, ay, bx, by):
-        long = hypot(bx - ax, by - ay)
-        n = round(long / 19.5)
-        for k in range(n + 1):
-            x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-            if y == y1 - 8 and abs(x) < 92:
-                continue  # the gate
-            foot = BED if y > BANK else -24
-            PARTS.append(("log", "LOG", round(x + rng.uniform(-1, 1), 2), round(y + rng.uniform(-1, 1), 2), round(rng.uniform(9.4, 10.6), 2), foot, round(rng.uniform(128, 158), 1)))
-    stakes(-FENCE + 8, -1822, -FENCE + 8, y1 - 8)
-    stakes(FENCE - 8, -1822, FENCE - 8, y1 - 8)
-    stakes(-FENCE + 28, y1 - 8, FENCE - 28, y1 - 8)
-    for z in (38, 98):  # rails that hold the stakes together, on the inside
-        for x in (x1 + 3, x2 - 3):
-            PARTS.append(("rod", "LOG", (x, y1 + 2, z), (x, BANK - 2, z), 3.4))
-        for lo, hi in ((x1 + 2, -94), (94, x2 - 2)):
-            PARTS.append(("rod", "LOG", (lo, y1 + 3, z), (hi, y1 + 3, z), 3.4))
+
+def ground(outer, ditch=True):
+    """The village as shapes without dents, up to the castle's wall. ditch: leave the ditch out."""
+    holes = [outer] + (_quads(_ditch_line(outer)[1]) if ditch else [])
+    return C.tidy(C.join(C.minus(_whole(PALISADE), *holes)))
+
+
+def near_village(x, y, far=0):
+    return any(C.inside(x, y, p, -far) for p in _whole(PALISADE))
+
+
+def _palisade(outer):
+    rng = random.Random(1402)
+    y1 = FAR
+    ditch = [q for line in _ditch_line(outer) for q in _quads(line)]
+    outside, middle, rails = C.offset(PALISADE, 16), C.offset(PALISADE, 8), C.offset(PALISADE, -3)
+    for k in range(len(PALISADE) - 1):
+        quad = [r2(p) for p in (PALISADE[k], outside[k], outside[k + 1], PALISADE[k + 1])]
+        WALLS.append((f"Palisade {k}", quad, -32, 150, "unseen"))
+        CLIPS.append((f"palisade {k}", quad, 150, SKY))
+        (ax, ay), (bx, by) = middle[k], middle[k + 1]
+        if PALISADE[k][1] == PALISADE[k + 1][1] == FAR:
+            continue  # the gate
+        n = round(hypot(bx - ax, by - ay) / 19.5)
+        for i in range(n + (k == len(PALISADE) - 2)):
+            x, y = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
+            if C.inside(x, y, outer, 6):
+                continue
+            deep = -24 if not any(C.inside(x, y, q) for q in ditch) else BED - 10  # where the fence crosses the ditch, its stakes are longer
+            PARTS.append(("log", "LOG", round(x + rng.uniform(-1, 1), 2), round(y + rng.uniform(-1, 1), 2), round(rng.uniform(9.4, 10.6), 2), deep, round(rng.uniform(128, 158), 1)))
+        for z in (38, 98):  # rails that hold the stakes together, on the inside
+            PARTS.append(("rod", "LOG", (*r2(rails[k]), z), (*r2(rails[k + 1]), z), 3.4))
+    for k, poly in enumerate(([(-900, -3032), (-524, -3200), (-530, -3165), (-874, -3012)], [(1060, -1712), (1100, -1760), (1230, -1660), (1180, -1640)])[:1]):
+        # Dead corners between a house and the fence or the wall
+        WALLS.append((f"Dead corner {k}", poly, 0, SKY, "unseen"))
 
     # The far gate, barred shut
     part = lambda stuff, a, b, c, d, z1, z2, way=(1, 0): PARTS.append(("prism", stuff, C.rect(a, b, c, d), z1, z2, way))
@@ -859,36 +1126,36 @@ def _around_the_well():
     flared_roof(At(wx, wy + 30, (0, -1), 0, "well"), 0, 60, -44, 44, 108, 34, over=12)
     WALLS.append(("Well", [r2(p) for p in C.ngon(wx, wy, 48, 8)], 0, 110, "unseen"))
 
-    # Worn cobbles from the bridge to the well, the houses and the far gate. Each patch is a hair higher, so they don't flicker
-    road = [C.rect(-88, -2330, 88, BANK), C.ngon(wx, wy, 250, 12), C.rect(-546, -2660, -200, -2540), C.rect(200, -2620, 578, -2500),
-            C.rect(-70, -3004, 70, -2780), [(224, -2330), (352, -2330), (352, -2208), (224, -2208)], [(60, -2420), (200, -2420), (352, -2300), (224, -2300)]]
-    for k, p in enumerate(road):
-        PARTS.append(("prism", "COBBLE", [r2(q) for q in p], -1, .6 + k * .12, (1, 0)))
-
     # A shed by the far fence, with the hay and a cart
-    sx1, sy1, sx2, sy2 = -384, -2998, -112, -2884
+    sx1, sy1, sx2, sy2 = 172, -3118, 444, -3004
     for x in (sx1 + 5, (sx1 + sx2) / 2, sx2 - 5):
         part("BEAM", x - 5, sy2 - 10, x + 5, sy2, 0, 92, (0, 0))
         part("BEAM", x - 5, sy1, x + 5, sy1 + 10, 0, 122, (0, 0))
         PARTS.append(("rod", "BEAM", (x, sy1 - 4, 126), (x, sy2 + 12, 90), 3.5))
     part("BEAM", sx1, sy2 - 9, sx2, sy2 - 1, 84, 92)
     PARTS.append(("up", "SHINGLE", (sx1 - 12, sy1 - 8, 0, 1), [(0, 131), (sy2 - sy1 + 26, 89), (sy2 - sy1 + 26, 95), (0, 137)], -(sx2 - sx1 + 24), 0))
-    MODELS.extend([("p7_hay_stack", -310, -2942, 0, 90, .8), ("p7_hay_bale", -196, -2960, 1, 90, 1), ("p7_hay_bale", -196, -2922, 1, 94, 1), ("p7_hay_bale", -192, -2942, 40, 84, .96),
-                   ("p7_farm_hay_sack", -138, -2920, 0, 15, 1)])
+    MODELS.extend([("p7_hay_stack", sx1 + 74, sy1 + 56, 0, 90, .8), ("p7_hay_bale", sx1 + 188, sy1 + 38, 1, 90, 1), ("p7_hay_bale", sx1 + 188, sy1 + 76, 1, 94, 1), ("p7_hay_bale", sx1 + 192, sy1 + 56, 40, 84, .96),
+                   ("p7_farm_hay_sack", sx1 + 246, sy1 + 78, 0, 15, 1)])
     WALLS.append(("Hay shed", C.rect(sx1, sy1, sx2, sy2), 0, 84, "unseen"))
-    MODELS.append(("p7_wooden_cart_heavy", 216, -2936, 0, 90, 1))
-    WALLS.append(("Cart", C.rect(176, -2976, 348, -2896), 0, 64, "unseen"))
+    MODELS.append(("p7_wooden_cart_heavy", 560, -3034, 0, 90, 1))
+    WALLS.append(("Cart", C.rect(520, -3074, 692, -2994), 0, 64, "unseen"))
 
-    # Firewood, barrels and sacks by the houses
-    for x, y, turn in ((620, -2376, 0), (656, -2374, 90), (638, -2376, 45)):
-        MODELS.append(("p7_log_wood_pile_01", x, y, 0 if turn != 45 else 21, turn, 1))
-    MODELS.extend([("p7_foliage_tree_ponderosa_pine_stump", 556, -2372, 0, 30, .8), ("p7_log_wood_small_01", 530, -2386, 0, 70, 1), ("p7_log_wood_small_02", 548, -2398, 0, 10, 1)])
-    WALLS.append(("Firewood", C.rect(600, -2396, 676, -2354), 0, 42, "unseen"))
-    MODELS.extend([("p7_barrel_vintage_wood", -522, -2432, 0, 10, 1), ("p7_barrel_vintage_wood_curvy", -524, -2460, 0, 80, 1), ("p7_barrel_vintage_wood_sml", -522, -2432, 32.8, 0, 1),
-                   ("p7_food_sack_short_burlap", -500, -2446, 0, 130, 1), ("p7_basket_wood_round_tall_01", -520, -2760, 0, 20, 1), ("p7_cai_basket_reed_b", -516, -2738, 0, 120, 1)])
-    WALLS.append(("Tavern barrels", C.rect(-542, -2478, -506, -2416), 0, 40, "unseen"))
-    bench(At(-540, -2712, (1, 0), 0, "tavern wall"), 2, 15, -44, 44)
-    WALLS.append(("Tavern bench", C.rect(-542, -2774, -506, -2668), 0, 24, "unseen"))
+    # Firewood, barrels and sacks by the houses. d and w are on each house's own ruler
+    at = {k: At(h.x, h.y, h.out, h.z, h.name) for k, h in HOUSES.items()}
+    a = at["cottage"]
+    for d, w, z, turn in ((226, 184, 0, 180), (190, 186, 0, 270), (208, 184, 21, 225)):
+        a.model("p7_log_wood_pile_01", d, w, z, turn)
+    a.model("p7_foliage_tree_ponderosa_pine_stump", 290, 188, 0, 30, .8)
+    a.model("p7_log_wood_small_01", 316, 174, 0, 70)
+    a.model("p7_log_wood_small_02", 298, 162, 0, 10)
+    a.block("firewood", 170, 246, 164, 206, 42)
+    a = at["tavern"]
+    for name, d, w, z, turn in (("p7_barrel_vintage_wood", 324, -168, 0, 10), ("p7_barrel_vintage_wood_curvy", 322, -140, 0, 80), ("p7_barrel_vintage_wood_sml", 324, -168, 32.8, 0), ("p7_food_sack_short_burlap", 346, -154, 0, 130),
+                                ("p7_basket_wood_round_tall_01", 326, 160, 0, 20), ("p7_cai_basket_reed_b", 330, 138, 0, 120)):
+        a.model(name, d, w, z, turn)
+    a.block("barrels outside", 304, 340, -184, -122, 40)
+    bench(a, 308, 321, 68, 156)
+    a.block("bench outside", 304, 340, 68, 174, 24)
 
     for s in (-1, 1):  # a fire basket each side of the bridge
         x, y = s * 150, -2192
@@ -901,25 +1168,53 @@ def _around_the_well():
         WALLS.append((f"Fire basket {s}", [r2(p) for p in C.ngon(x, y, 17, 8)], 0, 56, "unseen"))
 
 
+def _gardens():
+    """Two fenced plots with rows of greens, and the trees between the houses."""
+    for name, x, y, turn, wide, deep in (("west", -1500, -2130, 24, 250, 180), ("east", 1624, -1939, 137.1, 220, 140)):
+        a = At(x, y, (round(cos(radians(turn)), 5), round(sin(radians(turn)), 5)), 0, f"{name} garden")
+        d2, w2 = deep / 2, wide / 2
+        n = round(deep / 34)
+        for k in range(n):
+            d = -d2 + deep * (k + .5) / n
+            a.loft("DIRT", (d - 13, d + 13, -w2 + 10, w2 - 10), (d - 7, d + 7, -w2 + 14, w2 - 14), -2, 6)
+            m = round((wide - 40) / 26)
+            for i in range(m):
+                w = -w2 + 22 + (wide - 44) * (i + .5) / m
+                a.round("HERB" if k % 2 else "GREEN", d, w + (k % 2) * 4, 5.5 + (i + k) % 3, 5, 9, 8 + (i + k) % 3, 7)
+                a.round("HERB" if k % 2 else "GREEN", d, w + (k % 2) * 4, 8 + (i + k) % 3, 9, 15, 3, 7)
+        corners = [(-d2, -w2), (-d2, w2), (d2, w2), (d2, -w2)]
+        for (da, wa), (db, wb) in zip(corners, corners[1:] + corners[:1]):
+            n = round(hypot(db - da, wb - wa) / 60)
+            for k in range(n):
+                x1, y1 = a.spot(da + (db - da) * k / n, wa + (wb - wa) * k / n)
+                PARTS.append(("log", "LOG", x1, y1, 2.6, -4, 32))
+            for z in (12, 25):
+                a.rod("LOG", (da, wa, z), (db, wb, z + 1), 1.5)
+        a.block("fence", -d2 - 3, d2 + 3, -w2 - 3, w2 + 3, 36)
+    for kind, x, y, turn, size in (("p7_foliage_tree_elm_english_autumn_medium", -1210, -2300, 40, 1.1), ("p7_foliage_tree_ponderosa_pine_tall", -1120, -2926, 100, .8), ("p7_foliage_tree_birch_sml_green", -1920, -1440, 10, .9),
+                                   ("p7_foliage_tree_birch_sml_green", 1010, -2050, 200, .95), ("p7_foliage_tree_elm_english_autumn_medium", 1400, -2590, 300, 1.05), ("p7_foliage_tree_ponderosa_pine_tall", 980, -3090, 15, .85)):
+        TREES.append((kind, x, y, -4, turn, size))
+        WALLS.append((f"Tree {x}", [r2(p) for p in C.ngon(x, y, 15, 8)], 0, SKY, "unseen"))
+
+
 def _outside(outer):
     """Fields outside the walls, and the forest around them. You only see these from the wall walk."""
     rng = random.Random(1403)
     x1, y1, x2, y2 = WORLD
-    hole = C.rect(-FENCE - 2, YARD[1] - 16, FENCE + 2, -1790)
-    for p in C.tidy(C.minus([C.rect(x1, y1, x2, y2)], outer, hole)):
+    for p in C.tidy(C.join(C.minus([C.rect(x1, y1, x2, y2)], outer, *_whole([r2(p) for p in C.offset(PALISADE, 16)]), *_quads(_ditch_line(outer)[0]), *_quads(_ditch_line(outer)[2])))):
         PARTS.append(("prism", "GRASS", p, -40, -8, (1, 0)))
     kinds = [("p7_foliage_tree_ponderosa_pine_tall", 1), ("p7_foliage_tree_elm_english_autumn_tall", 1), ("p7_foliage_tree_birch_sml_green", .9), ("p7_foliage_tree_elm_english_autumn_medium", 1.2)]
     tries = 0
-    while len(TREES) < 64 and tries < 4000:
+    while len(TREES) < 76 and tries < 5000:
         tries += 1
         x, y = rng.uniform(x1 + 130, x2 - 130), rng.uniform(y1 + 130, y2 - 130)
-        if C.inside(x, y, outer, -330) or C.inside(x, y, hole, -150) or any(hypot(x - t[1], y - t[2]) < 190 for t in TREES):
+        if C.inside(x, y, outer, -330) or near_village(x, y, 150) or any(hypot(x - t[1], y - t[2]) < 190 for t in TREES):
             continue
         kind, size = kinds[rng.choice((0, 0, 1, 2, 3))]
         TREES.append((kind, round(x), round(y), -10, rng.randrange(360), round(size * rng.uniform(.85, 1.15), 2)))
 
 
-WORLD = (-2880, -3584, 2880, 2688)  # the inside of the sky
+WORLD = (-2880, -3840, 2880, 2688)  # the inside of the sky
 
 
 def make(inner, outer):
@@ -927,12 +1222,19 @@ def make(inner, outer):
     if HOUSES:
         return  # tools/scene.py loads tools/layout.py a second time
     _gatehouse()
-    _ditch()
-    _palisade()
-    _around_the_well()
+    _ditch(outer)
+    _palisade(outer)
     for h in _houses(inner):
         HOUSES[h.key] = h
         house(h)
+    for h in SHELLS:
+        a = shell(h)
+        _details(a, h)
+        if h.door is not None:
+            s = -1 if h.door > 0 else 1
+            TORCHES.append((f"{h.name} door", *a.spot(h.deep + 6, h.door + s * (h.wide_door / 2 + (32 if h.look == "frame" else 20))), 0, 84))
+    _around_the_well()
+    _gardens()
     _outside(outer)
 
 

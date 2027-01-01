@@ -47,7 +47,7 @@ Core layout rules: `1 unit = 1 inch`, keep `start_zone` name, no stacked floors 
 |---|---|---:|---|---|
 | Great Chapel Hall (F1) | `start_zone` | 64 | Quick Revive | Spawn inside wide-open Holy Roman nave, twin side stairs & High Altar |
 | Triforium Gallery (F2) | `keep_f2_zone` | 256 | Juggernog | Gallery around the `640×512` atrium, plus the outside balcony that wraps around the whole castle |
-| Belfry Crown (F3) | `keep_f3_zone` | 448 | Deadshot | 3rd-story turret battlements & Bell Tower spire (Z 960) |
+| Belfry Crown (F3) | `keep_f3_zone` | 448 | Deadshot | 3rd-story turret battlements & the Bell Tower (gallery at Z 640, tip at Z 1244) |
 | Crypt Basement (B1) | `crypt_zone` | -128 | Pack-a-Punch | Power-locked vaulted underground Crypt directly beneath the Castle |
 | South Gate Yard | `south_bailey` | 64 | — | Outside South Portcullis, Guardhouse & S Wall Walk gate |
 | East Stables Yard | `east_bailey` | 64 | Mule Kick | 6 inner-wall Stables, Brewery & Armory buildings |
@@ -65,11 +65,16 @@ Every note you send gets added here right away and ticked when done and verified
 | [x] | **Main gate with a drawbridge** in the outer wall | Done in 0.15. It swings down on its chains when bought |
 | [x] | **Buildings inside and outside the walls you can go into**, each with a door to buy, and a perk machine in a couple of them | Done in 0.15: 4 houses. Stamin-Up is in the Bell Tavern, Mule Kick in the Brewhouse |
 | [x] | If we build outside the walls, put a **smaller wooden wall** around it that joins the stone wall | Done in 0.15: a fence of pointed logs around the Village |
-| [ ] | **Stairs by the gate up to the battlements**, kept tight. Stairs and changes in height make good choke points | Gate stair and timber stair done in 0.15. More in 0.16 |
+| [x] | **Stairs by the gate up to the battlements**, kept tight. Stairs and changes in height make good choke points | Gate stair and timber stair in 0.15. Charnel Tower stair and Forge corner stair in 0.16 |
 | [x] | **Ceiling beams** should run the whole way from wall to wall, and across the floorboards. Some of ours don't | Done in 0.15 |
 | [ ] | **Steep roofs with flared edges**, in wooden shingles with pale ridge caps | On the gatehouse, well, and 4 houses in 0.15. The older buildings still have plain roofs |
-| [ ] | **Curved staircase around a smooth round tower**, for the Crypt | Planned for 0.16 |
-| [ ] | **Covered upper walkway** along the inside of the courtyards, joining the towers and the main building | Planned for 0.16 |
+| [x] | **Curved staircase around a smooth round tower**, for the Crypt | Done in 0.16: the Charnel Tower. One stair winds up around the outside, another winds down inside to the Crypt |
+| [x] | **Covered upper walkway** along the inside of the courtyards, joining the towers and the main building | Done in 0.16: two of them, from the balcony to the Wall Walk |
+| [x] | **The ground should look different from the walls.** Outside the castle, use smooth, curved cobblestone paths through dirt (sent with a picture of the Forge yard, where the floor has the same big blocks as the walls) | Done in 0.16. Waiting for the user to see it in the game |
+| [x] | **Stairs up to the Wall Walk:** the wall beside them should slope along with the steps, about 2 ft higher than them, instead of going all the way up | Done in 0.16 |
+| [x] | **Bigger Village, not a rectangle:** a random, uneven outline with a few more buildings. They don't all have to open: a couple can have zombie spawn windows, and some can just be for decoration. Keep the well and the paths (sent as an outline drawn on our own browser castle) | Done in 0.16: 6 more buildings, 2 of them with zombie windows |
+| [x] | **The ditch and drawbridge should make sense.** Change the land around them if needed | Done in 0.16: a curved ditch with sloping banks along the wall, and a stone pier under the bridge |
+| [x] | **Better bell tower in the center:** players should be able to get into it, and the bell stays where it is now. Sent with two pictures for inspiration: a real church tower with a rounded cap, and a tabletop model with an eight-sided shingled roof over an open bell room with a wooden walkway around it | Done in 0.16: two stairs inside, an open bell room, and a gallery around it |
 | [ ] | **Furnish the rooms:** tables, chairs, coat racks, beds, chests, rugs, hides, curtains, and leaded windows, so the map feels lived in | The 4 houses are furnished in 0.15. Next, one area at a time |
 | [ ] | The notes above came with screenshots of another game's castle, **for inspiration only**: general ideas, materials, and mood. Our layout, shapes, and textures stay our own, and the screenshots stay out of this project | Always |
 | [x] | Set up Alex-style self-tracking docs, `GEMINI.md`, `/wrap-up` skill, versioning, GitHub releases (no map files), and external build backups | Done 30 Dec 2026: all files created/updated, `sync.ps1` backups & releases enabled, `0.1` backed up, committed, pushed, and released as `v0.1` |

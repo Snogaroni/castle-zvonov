@@ -9,6 +9,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
   - Stacked non-overlapping info_volumes for all 4 castle levels + 5 exterior bailey yards + 360° Wall Walk
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses
   - Solid buildings along the wall, and everything in tools/village.py: main gate, drawbridge, village, walk-in houses
+  - The Charnel Tower and covered walks (tools/walks.py), the bell tower (tools/belltower.py) and the cobbled paths (tools/ground.py)
 """
 import json
 import sys
@@ -16,10 +17,12 @@ from itertools import combinations
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import castle as C
+import ground as G
 import layout as L
 import light
 import mapfile as M
 import village as V
+import walks as W
 
 NAME = "zm_zvonov"
 BLOCKS = L.ROOT / "map" / "prefabs" / "blocks.map"
@@ -62,6 +65,10 @@ TEXTURES = {
     "GREEN": ("zvonov_cloth_green", 48),
     "HERB": ("zvonov_cloth_herb", 24),
     "BRASS": ("t7_metal_paint_rust_brown", 64),
+    "LIME": ("t7_plaster_rough_worn_01", 192),                        # the round Charnel Tower
+    "STRAW": ("t7_mp_vld_hay_01", 96),
+    "ROUND_COBBLE": ("t7_rock_cobblestone_round", 96),                # inside the main gate. The same stones as the paths
+    "PATH": ("zvonov_cobble_path", 96),                               # ours: the paths, which fade out into the dirt
 }
 PICTURES = {"rug": "t7_cloth_cai_rug"}
 SWAPS = L.ROOT / "tools" / "textures.json"
@@ -103,12 +110,13 @@ BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
-STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "BRASS", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM")}
-STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128))
+STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "BRASS", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
+STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128), CRYPT=DARK_STONE)
 
 CORE = "_prefabs/zm/zm_core/{}.map"
 REACH = 48
 CLIP_TOP = 512
+MOST_SIDES = 16  # Compile stops at a block with more than about 32 corners, top and bottom together, even one you walk through
 
 MACHINES = {
     "Quick Revive": ("vending_revive_struct", 90, 0),
@@ -142,7 +150,7 @@ MAGIC_BOX = {
 WALL_GUNS = [
     ("RK5",     "pistol_burst",  "start_zone",    496, -480,  90),
     ("Kuda",    "smg_standard",  "keep_f2_zone", -496, -480,  90),
-    ("M8A7",    "ar_marksman",   "keep_f3_zone",  112,   64,   0),
+    ("M8A7",    "ar_marksman",   "keep_f3_zone",  196,   18,   0),
     ("KRM-262", "shotgun_pump",  "south_bailey", -496, -512, 270),
     ("Vesper",  "smg_fastfire",  "east_bailey",   768, -300,   0),
     ("KN-44",   "ar_standard",   "forge_zone",   -832, -736, 180),
@@ -162,11 +170,11 @@ def zone_floor_mat(zkey):
         "start_zone":   HALL_FLOOR,
         "keep_f2_zone": WOOD,
         "keep_f3_zone": COBBLE,
-        "south_bailey": COBBLE,
+        "south_bailey": DIRT,
         "east_bailey":  DIRT,
-        "west_bailey":  GRASS,
-        "forge_zone":   FLAGSTONE,
-        "north_bailey": GRASS,
+        "west_bailey":  DIRT,
+        "forge_zone":   DIRT,
+        "north_bailey": DIRT,
         "crypt_zone":   HALL_FLOOR,
         "wall_zone":    COBBLE,
         "village_zone": DIRT,
@@ -239,6 +247,27 @@ def boards(paint, way):
     return (*paint[:2], round(degrees(atan2(way[0], -way[1])) % 360, 2)) if hypot(*way) > .1 else paint
 
 
+def _halves(ring):
+    """Something round with many sides is made in two halves."""
+    half = len(ring) // 2
+    return [ring] if len(ring) <= MOST_SIDES else [ring[:half + 1], ring[half:] + ring[:1]]
+
+
+def _parts(name, part):
+    """The blocks one thing from V.PARTS takes."""
+    kind, stuff, *rest = part
+    if kind == "skin":
+        yield from _skin(name, part)
+    elif kind == "prism" and len(rest[0]) > MOST_SIDES:
+        for k, ring in enumerate(_halves(rest[0])):
+            yield _part(f"{name} {k}", (kind, stuff, ring, *rest[1:]))
+    elif kind == "loft" and len(rest[0]) > MOST_SIDES:
+        for k, (low, high) in enumerate(zip(_halves(rest[0]), _halves(rest[1]))):
+            yield _part(f"{name} {k}", (kind, stuff, low, high, *rest[2:]))
+    else:
+        yield _part(name, part)
+
+
 def _part(name, part):
     """One thing from V.PARTS. Players walk through all of them."""
     kind, stuff, *rest = part
@@ -246,6 +275,11 @@ def _part(name, part):
         a, b, c, d = rest[0]
         return M.sheet(name, PICTURES[stuff], M.whole([[(*a, 255, 0, 0), (*d, 255, 0, 1)], [(*b, 255, 1, 0), (*c, 255, 1, 1)]]))
     paint = STUFF[stuff]
+    if kind == "hill":  # a three-cornered piece of sloping ground
+        top, z = [tuple(p) for p in rest[0]], rest[1]
+        low = [(x, y, z) for x, y, _ in top]
+        faces = [tuple(top), tuple(low)] + [(low[k], low[(k + 1) % 3], top[k]) for k in range(3)]
+        return _convex_brush(name, faces, tuple(sum(p[k] for p in top + low) / 6 for k in range(3)), paint)
     if kind == "prism":
         poly, z1, z2, way = rest
         if stuff == "BEAM":
@@ -269,16 +303,40 @@ def _part(name, part):
     return _convex_brush(name, faces, (x, y, (z1 + z2) / 2), paint)
 
 
+def _skin(name, part, turn=7.5, most=9):
+    """A smooth round wall, as curved sheets just in front of the flat blocks."""
+    _, stuff, (x, y), r, spans, z1, z2 = part
+    texture, size = TEXTURES[stuff]
+    for a, b in spans:
+        n = round((b - a) / turn)
+        rows = []
+        for k in range(n + 1):
+            t = radians(a + (b - a) * k / n)
+            along = r * t
+            rows.append([(round(x + r * cos(t), 3), round(y + r * sin(t), 3), z, 255, along * M.COPY / size, -z * M.COPY / size, along, z) for z in (z1, z2)])
+        for k in range(0, n, most):
+            yield M.sheet(f"{name} {a:g} {k}", texture, rows[k:k + most + 1], smooth=True)
+
+
+def _path(path):
+    """A curved path of cobbles. The stones lie still while the edges curve, so the picture is laid flat from above."""
+    texture, size = TEXTURES["PATH"]
+    for k, rows in enumerate(G.sheets(path)):
+        yield M.sheet(f"path {path.name} {k}", texture, [[(x, y, z, solid, x * M.COPY / size, y * M.COPY / size, x, y) for x, y, z, solid in row] for row in rows])
+
+
 def _house_wall(name, w):
-    """A piece of a house's wall: plaster inside, whatever the house is built of outside."""
-    stuff, room = V.SKINS[w.name]
+    """A piece of a house's wall: plaster inside, whatever the house is built of outside. The round tower has stone inside."""
+    stuff, room, *inside = V.SKINS[w.name]
+    inside = STUFF[inside[0]] if inside else TEXTURES["PLASTER_IN"]
+    outside, ends = (HIDDEN if w.z2 <= W.YARD else STUFF[stuff], STUFF[stuff]) if w.kind == "tower" else (STUFF[stuff], BEAM_FLAT)
     poly = w.poly if L.poly_area(w.poly) > 0 else w.poly[::-1]
     paints = []
     for a, b in zip(poly, poly[1:] + poly[:1]):
         long = hypot(b[0] - a[0], b[1] - a[1])
         x, y = (a[0] + b[0]) / 2 + (b[1] - a[1]) / long, (a[1] + b[1]) / 2 - (b[0] - a[0]) / long
-        paints.append(TEXTURES["PLASTER_IN"] if C.inside(x, y, room) else STUFF[stuff])
-    return M.prism(name, poly, "z", w.z1, w.z2, paints + [BEAM_FLAT, BEAM_FLAT], ghost=False)
+        paints.append(inside if room and C.inside(x, y, room) else outside)
+    return M.prism(name, poly, "z", w.z1, w.z2, paints + [ends, ends], ghost=False)
 
 
 PIVOT = ("origin", 64)  # a little block of this inside a moving part is the point it turns on
@@ -299,13 +357,15 @@ def _swinging_doors(world, thing):
             thing("trigger_use", f"{name} {k}", [_poly_prism(f"{name} trigger {k}", *shape, "trigger", "trigger", "trigger")], script_flag=f"{name}_open", target=name, targetname="zombie_door",
                   zombie_cost=cost, cursorhint="HINT_ACTIVATE")
 
-    for h in V.HOUSE_DOORS:
+    planks = [(h["n"], h["cost"], h["z"], h["leaves"], (h["poly"], h["z"], h["z"] + h["high"]), [(h["use"], h["z"], h["z"] + 116)]) for h in V.HOUSE_DOORS]
+    planks += [(n, L.DOOR_BY_NUM[n].cost, h["z"], h["leaves"], h["clip"], h["use"]) for n, h in W.SWINGS.items()]
+    for n, cost, z, both, clip, use in planks:
         leaves = []
-        for k, (bits, hinge, angle) in enumerate(h["leaves"]):
-            what = f"door_{h['n']} leaf {k}"
+        for k, (bits, hinge, angle) in enumerate(both):
+            what = f"door_{n} leaf {k}"
             blocks = [_poly_prism(f"{what} {j}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff], ghost=True) for j, (stuff, poly, z1, z2) in enumerate(bits)]
-            leaves.append((blocks + [_hinge(what, *hinge, h["z"] + 58)], f"0 {angle} 0"))
-        door(h["n"], h["cost"], leaves, (h["poly"], h["z"], h["z"] + h["high"]), [(h["use"], h["z"], h["z"] + 116)], .9)
+            leaves.append((blocks + [_hinge(what, *hinge, z + 58)], f"0 {angle} 0"))
+        door(n, cost, leaves, clip, use, .9)
 
     d = L.DOOR_BY_NUM[V.BRIDGE]
     leaf = [_timber(f"bridge {k}", poly, z1, z2).replace(" contents nonColliding;\n", "") if stuff == "BEAM" else _poly_prism(f"bridge {k}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff])
@@ -412,7 +472,8 @@ def build():
     def add_solid_poly(name, poly, z1, z2, top_paint, side_paint, bot_paint=HIDDEN):
         if L.poly_area(poly) < 0:
             poly = list(reversed(poly))
-        world.append(_poly_prism(name, poly, z1, z2, top_paint, side_paint, bot_paint, ghost=False))
+        for k, part in enumerate(_halves(poly)):
+            world.append(_poly_prism(name if k == 0 else f"{name} half", part, z1, z2, top_paint, side_paint, bot_paint, ghost=False))
         solid_polys.append((name, poly, z1, z2))
 
     def add_ghost(name, box, paint):
@@ -437,6 +498,19 @@ def build():
                 mat = bot_mat = boards(WOOD, (1, 0))
         elif fs.name.startswith("Belfry"):  # the gallery's ceiling
             bot_mat = WOOD
+        elif fs.name.startswith("Bell Gallery"):  # boards along each of its eight sides
+            turn = radians(45 * int(fs.name.split()[-1]))
+            mat = bot_mat = boards(WOOD, (-sin(turn), cos(turn)))
+            side_mat = WOOD
+        elif fs.name == "Bell Room":
+            mat = bot_mat = boards(WOOD, (1, 0))
+            side_mat = WOOD
+        elif fs.name.startswith("Bell Room arch") or fs.name == "Charnel Tower landing":
+            mat = FLAGSTONE
+        elif fs.name in ("Main Gate passage", "Gate Stair landing"):
+            mat = TEXTURES["ROUND_COBBLE"]
+        elif fs.z_bot == W.TUNNEL_TOP:  # the Bone Tunnel's ceiling
+            bot_mat = DARK_STONE
         add_solid_poly(f"floor {fs.zone} {idx}", fs.poly, fs.z_bot, fs.z, mat, side_mat, bot_mat)
 
     for st in L.STAIRS:
@@ -464,12 +538,19 @@ def build():
                 continue
             add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, DARK_STONE if st.zone == "crypt_zone" else AGED_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
 
+    for st in L.WINDERS:  # the curved ones
+        side = DARK_STONE if st.zone == "crypt_zone" else AGED_STONE
+        for k, (poly, z) in enumerate(st.treads()):
+            add_solid_poly(f"stair {st.name} {k}", poly, st.z_bot, z, FLAGSTONE, side, HIDDEN)
+    for path in G.PATHS:
+        world.extend(_path(path))
+
     # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------
     for idx, w in enumerate(L.WALLS):
         if w.kind == "unseen":
             world.append(_poly_prism(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, CLIP, CLIP, CLIP))
             continue
-        if w.kind == "house":
+        if w.kind in ("house", "tower"):
             world.append(_house_wall(f"wall {w.name} {idx}", w))
             solid_polys.append((w.name, w.poly, w.z1, w.z2))
             continue
@@ -504,7 +585,7 @@ def build():
     # --- 3. All 19 Door Archways & 4 Cardinal Wall Walk Gatehouse Roofs --------------------
     for d in L.DOORS:
         clear_top, z_top = L.door_arch(d)
-        arch_mat = DARK_STONE if d.n in (12, 13) else castle_stone(d.z)
+        arch_mat = DARK_STONE if d.n == 13 else BLOCK_STONE if d.n == 12 else castle_stone(d.z)
         if z_top > clear_top:
             add_solid_box(f"arch {d.n}", (d.x1, d.y1, clear_top, d.x2, d.y2, z_top), (arch_mat, arch_mat, arch_mat))
         if d.z == 208:
@@ -530,7 +611,7 @@ def build():
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
-        _bastion_tower(world, f"oval tower {k}", tx, ty, V.BED if k in (16, 19) else -32, z_top, r=96, roof_h=168)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96, roof_h=168)
 
     for name, poly, z1, z2 in C.tower_tops():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
@@ -559,31 +640,19 @@ def build():
         _wall_building_brushes(world, solid_polys, idx, b)
 
     # The main gate, the village and the walk-in houses
-    world += [_part(f"village {idx}", part) for idx, part in enumerate(V.PARTS)]
+    for idx, part in enumerate(V.PARTS):
+        world += _parts(f"village {idx}", part)
     for name, poly, z1, z2, stuff in V.DECKS:
+        if stuff == "CLIP":  # only there for the zombies' path finding, and so nobody falls in the ditch
+            world.append(_poly_prism(name, poly, z1, z2, CLIP, CLIP, CLIP))
+            continue
         add_solid_poly(name, poly, z1, z2, boards(STUFF[stuff], (1, 0)), STUFF[stuff], STUFF[stuff])
-    for k in (16, 17, 18):  # the wall goes on down into the ditch
+    for k in V.DITCH_WALLS:  # the wall goes on down into the ditch
         poly = [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]]
         world.append(_poly_prism(f"ditch wall {k}", poly, V.BED - 16, -32, CURTAIN_STONE, CURTAIN_STONE, ghost=True))
 
-    # --- 5. Central Castle Belfry Pavilion Roof, Bell Tower Spire (Z=960) & Props ----------
-    world.append(M.prism("belfry pavilion roof", [(-244, 624), (372, 624), (64, 740)], "x", -344, 344, ROOF, ghost=True))
-    add_ghost("belfry frieze S", (-320, -224, 596, 320, -176, 624), BLOCK_STONE)
-    add_ghost("belfry frieze N", (-320, 304, 596, 320, 352, 624), BLOCK_STONE)
-    add_ghost("belfry frieze W", (-320, -176, 596, -272, 304, 624), BLOCK_STONE)
-    add_ghost("belfry frieze E", (272, -176, 596, 320, 304, 624), BLOCK_STONE)
-
+    # --- 5. Columns, the altar & props --------------------------------------------------------
     for b in L.STRUCTURES:
-        if b.kind == "bell_tower":
-            add_solid_box("bell tower F3 shaft", (b.x1, b.y1, 448, b.x2, b.y2, 648), (CURTAIN_STONE, CURTAIN_STONE, HIDDEN))
-            for px in (b.x1 + 8, b.x2 - 44):
-                for py in (b.y1 + 8, b.y2 - 44):
-                    add_ghost(f"belfry pier {px} {py}", (px, py, 648, px + 36, py + 36, 784), AGED_STONE)
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            add_ghost("bell body", (cx - 34, cy - 34, 686, cx + 34, cy + 34, 752), ("t7_metal_paint_rust_brown", 64))
-            world.append(_cone("bell spire", L.rect_poly(b.x1 - 28, b.y1 - 28, b.x2 + 28, b.y2 + 28), 784, (cx, cy, 960), ROOF))
-            continue
-
         paint = {
             "altar": BLOCK_STONE,
             "crypt_pillar": DARK_STONE,
@@ -614,8 +683,10 @@ def build():
 
     # --- 6. Every gate between areas (zombie_debris you buy + 2 power electric_door Crypt gates), then the doors that swing ----
     _swinging_doors(world, thing)
+    for w in V.WINDOWS:  # boarded windows that zombies tear open and climb through
+        piece(w["id"], "barricade_reciever_wood", *w["at"], w["z"], w["yaw"], script_string=w["id"])
     for d in L.DOORS:
-        if d.n == V.BRIDGE:
+        if d.n == V.BRIDGE or d.n in W.SWINGS:
             continue
         name = f"door_{d.n}"
         across = (d.x2 - d.x1) > (d.y2 - d.y1)
@@ -668,6 +739,7 @@ def build():
 
     # --- 7. Stacked 4-Level & Exterior info_volumes, 44 Zombie Risers & Co-op Respawns -----
     red = {"_color": "1 0 0"}
+    windows = {w["id"]: w for w in V.WINDOWS}
     for z in L.ZONES:
         vol_blocks = [
             _poly_prism(f"{z.key} vol {idx}", poly, z1, z2, "volume", "volume", "volume", ghost=False)
@@ -686,10 +758,10 @@ def build():
             thing(
                 "script_struct",
                 s.name,
-                angles=f"0 {facing(s.x, s.y, (hx, hy))} 0",
+                angles=f"0 {facing(s.x, s.y, windows[s.note]['at'] if s.kind == 'window' else (hx, hy))} 0",
                 origin=f"{s.x} {s.y} {s.z}",
                 script_noteworthy="riser_location",
-                script_string="find_flesh",
+                script_string=s.note if s.kind == "window" else "find_flesh",
                 targetname=f"{z.key}_spawners",
                 **red,
             )
@@ -798,7 +870,7 @@ def check_buttons(entities, keys):
         across = d.x2 - d.x1 > d.y2 - d.y1
         for side, sname in ((-1, "south" if across else "west"), (1, "north" if across else "east")):
             # Stair-foot & Crypt-cellar-top doors: skip the side that immediately rises/descends steps
-            if (d.n in (5, 6, 7, 8, 13) and side == 1) or (d.n == 12 and side == -1):
+            if d.n in (5, 6, 7, 8, 13) and side == 1:
                 continue
             edge = (d.y1, d.y2)[side > 0] if across else (d.x1, d.x2)[side > 0]
             if d.n == V.BRIDGE and side < 0:  # bought from the far bank
@@ -836,6 +908,8 @@ def check(text, solid_polys):
                 continue
             box = M.bounds(corners)
             blocks.append((box, planes, bool(set(textures) - UNSEEN), k["classname"]))
+            if len(corners) > 2 * MOST_SIDES:
+                problems.append(f"Too many corners on a brush in {k['classname']}: {len(corners)} at {box}")
             if min(box[n + 3] - box[n] for n in range(3)) < 0.5:
                 problems.append(f"Zero-thickness brush in {k['classname']}: {box}")
             if any(M.dist(p, q) < 0.1 for p, q in combinations(corners, 2)):

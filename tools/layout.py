@@ -1,4 +1,4 @@
-"""Castle Zvonov (zm_zvonov) — v0.15 the main gate, the village, and houses to walk into.
+"""Castle Zvonov (zm_zvonov) — v0.16 the Charnel Tower, covered walks and cobblestone paths.
 
 Single source of truth for the whole map. The outline of the central castle itself lives in tools/castle.py.
   - Central castle around (0, 64), four levels: Crypt B1 (Z=-128), Great Chapel Hall F1 (Z=64, spawn),
@@ -6,6 +6,7 @@ Single source of truth for the whole map. The outline of the central castle itse
   - Concentric double oval outer walls (4,576 x 4,000), 360° Wall Walk (Z=208), 8 outer bastion towers
   - Solid buildings along the inside and outside of the wall
   - tools/village.py: the main gate, the drawbridge, the village outside, and the houses you can walk into
+  - tools/walks.py: the round Charnel Tower over the way down to the Crypt, and the covered walks from the balcony to the outer wall
   - Automated 3D multi-layer walkability, door isolation, staircase rise, and loop-width checks
 
 Run:
@@ -22,6 +23,9 @@ import sys
 
 import castle as C
 import village as V
+import walks as W
+import belltower as B
+import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
 SVG_FILE = ROOT / "docs" / "castle-map.svg"
@@ -34,7 +38,7 @@ DOORWAY = 192
 STEP_UP = 18
 PINCH = 112
 STEP = 16
-GX, GY, GW, GH = -2560, -3072, 320, 348
+GX, GY, GW, GH = -2560, -3328, 320, 364
 
 # --- Concentric Double 24-Segment Oval Perimeter (Half-Step Rotated, Snapped Cardinals) -----
 
@@ -71,6 +75,8 @@ OVAL_MID_OUT = _oval_ring(RX_MID_OUT, RY_MID_OUT, 2224, 2000, V.WALK_OUT, V.FLAT
 OVAL_OUT = _oval_ring(RX_OUT, RY_OUT, 2288, 2064, V.OUT, V.FLAT[3])
 OVAL_POLY = OVAL_MID_OUT
 V.make(OVAL_IN, OVAL_OUT)
+W.make(OVAL_IN)
+B.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -285,20 +291,20 @@ class Route(NamedTuple):
 ZONES = [
     Zone("start_zone",   "Great Chapel Hall (F1)",  64,   56, 248, "#e6d8be", "SPAWN INSIDE · Wide-open Holy Roman nave, twin side staircases & High Altar"),
     Zone("keep_f2_zone", "Triforium Gallery (F2)", 256,  248, 440, "#d4c0b0", "Open wrap-around 2nd-story balcony overlooking Great Hall · Juggernog"),
-    Zone("keep_f3_zone", "Belfry Crown (F3)",      448,  440, 768, "#c7ccd6", "3rd-story battlements, 4 corner turrets & Bell Tower spire (Z 960) · Deadshot"),
+    Zone("keep_f3_zone", "Belfry Crown (F3)",      448,  440, 864, "#c7ccd6", "3rd-story battlements, 4 corner turrets & the Bell Tower, with twin winding stairs up to the bell (Z 640) · Deadshot"),
     Zone("crypt_zone",   "Crypt Basement (B1)",   -128, -160,  56, "#8c929e", "Power-locked vaulted underground Crypt directly beneath the Castle · Pack-a-Punch"),
     Zone("south_bailey", "South Gate Yard",         64,  -16, 512, "#dcd4c0", "Main yard outside Castle South Portcullis · Main Gate & the tight Gate Stair"),
     Zone("east_bailey",  "East Stables Yard",       64,  -16, 512, "#cfc0a2", "Stables & Armory buildings · walk-in Brewhouse with Mule Kick & E Wall Walk"),
     Zone("west_bailey",  "West Herbary Yard",       64,  -16, 512, "#b5c79e", "Herb Garden, walk-in Herbalist's House & W Wall Walk gate · Speed Cola"),
     Zone("forge_zone",   "SW Forge & Mill",         32,  -16, 512, "#c7b29e", "OUTSIDE POWER SWITCH + 3 Foundry/Mill buildings · Double Tap"),
-    Zone("north_bailey", "North Abbey Yard",        64,  -16, 512, "#c6c0d4", "Abbey Cloister, Scriptorium, Graveyard & NW Crypt Cellar entrance · N Wall Walk"),
+    Zone("north_bailey", "North Abbey Yard",        64,  -16, 512, "#c6c0d4", "Abbey Cloister, Scriptorium, Graveyard & the round Charnel Tower over the Crypt · N Wall Walk"),
     Zone("wall_zone",    "360° Wall Walk",         208,  192, 512, "#bec4cc", "Full 360° concentric elevated walkway, through the room over the Main Gate"),
     Zone("village_zone", "Village",                   0, -136, 512, "#b9a888", "Outside the wall, behind its own wooden palisade · walk-in Bell Tavern with Stamin-Up & Weaver's Cottage"),
 ]
 ZONE_BY_KEY = {z.key: z for z in ZONES}
 
 
-# --- 21 Doors between areas (19 Buyable + 2 Power-Locked Crypt Gates). House doors are in tools/village.py ----
+# --- 25 Doors between areas (23 Buyable + 2 Power-Locked Crypt Gates). House doors (22 to 25) are in tools/village.py ----
 
 DOORS = [
     # 4 Castle Ground-Floor Exit Doors (buy your way OUTSIDE the Great Chapel Hall!)
@@ -317,7 +323,7 @@ DOORS = [
     Door(9,  "south_bailey", "east_bailey",    768, -1120,   832,  -928,  64, 1000, "SE Bailey Arch"),
     Door(10, "south_bailey", "forge_zone",    -832, -1120,  -768,  -928,  64, 1000, "SW Forge Arch (to Power)"),
     Door(11, "west_bailey",  "forge_zone",   -1376,  -576, -1184,  -512,  64, 1000, "West Mill Arch (to Power)"),
-    Door(12, "north_bailey", "crypt_zone",    -480,   608,  -288,   640,  64,    0, "North Graveyard Crypt Gate (to B1)"),
+    Door(12, "north_bailey", "crypt_zone",   *W.DOOR,  64,    0, "Charnel Tower Crypt Gate (to B1)"),
     Door(13, "start_zone",   "crypt_zone",     336,   128,   528,   192,  64,    0, "Chapel Altar Crypt Gate (to B1)"),
     Door(14, "north_bailey", "east_bailey",    768,  1024,   832,  1216,  64, 1000, "NE Abbey Arch"),
     Door(15, "west_bailey",  "north_bailey", -1376,   640, -1184,   704,  64, 1000, "NW Cloister Arch"),
@@ -331,8 +337,13 @@ DOORS = [
     # The way out to the village, and the way back in over the wall
     Door(20, "south_bailey", "village_zone",   -96, -1936,    96, -1904,   0, 1250, "Main Gate Drawbridge"),
     Door(21, "village_zone", "wall_zone",      224, -1936,   352, -1872, 208, 1000, "Timber Stair (tight)"),
+
+    # The covered walks between the balcony and the outer wall, the stair around the Charnel Tower, and the Forge's corner stair
+    Door(26, "north_bailey", "keep_f2_zone", *W.LANDING_DOOR, 256, 1000, "Charnel Tower Stair (tight)"),
+    *(Door(w.n, "keep_f2_zone", "wall_zone", round((w.west + w.east) / 2) - 64, w.door - 16, round((w.west + w.east) / 2) + 64, w.door, 256, 1000, w.tag) for w in W.WALKS),
+    Door(29, "forge_zone",   "wall_zone",     -960, -1436,  -832, -1412, 208, 1000, "Forge Corner Stair (tight)"),
 ]
-TIGHT = {18, 21}  # narrow on purpose: choke points
+TIGHT = {12, 18, 21, 26, 27, 28, 29}  # narrow on purpose: choke points
 DOOR_BY_NUM = {d.n: d for d in DOORS}
 
 
@@ -345,8 +356,7 @@ STAIRS = [
     Stair("Gallery West Stair (F2→F3)",    "keep_f3_zone", -736,   256,  -544,   544,  256,  448, 11, "N", "floor"),
     Stair("Gallery East Stair (F2→F3)",    "keep_f3_zone",  544,   256,   736,   544,  256,  448, 11, "N", "floor"),
 
-    # 2 Power-Locked Underground Crypt Basement Staircases (descending 192u: Z=64 -> B1 Z=-128!)
-    Stair("North Crypt Cellar Stairs (F1→B1)",  "crypt_zone", -480,  320, -288,  608,   64, -128, 11, "S", "floor"),
+    # The Crypt's cellar stair inside the hall (Z=64 -> B1 Z=-128). The other way down winds around inside the Charnel Tower
     Stair("Chapel Crypt Cellar Stairs (F1→B1)", "crypt_zone",  336,  192,  528,  480,   64, -128, 11, "N", "floor"),
 
     # 2 Forge Elevation Steps (Z 64 -> Z 32)
@@ -362,7 +372,17 @@ STAIRS = [
     Stair("Main Gate steps",        "south_bailey",   -96, -1504,    96, -1376,  64,   0,  3, "S", "floor"),
     Stair("Gate Stair",             "south_bailey",  -352, -1648,   -96, -1512,   0, 208, 12, "W", "floor"),
     Stair("Timber Stair",           "village_zone",   224, -2208,   352, -1936,   0, 208, 12, "N", "open"),
+
+    # Up the Forge's corner to the wall, and down from the covered walks onto it
+    Stair("Forge Corner Stair",     "forge_zone",    -960, -1412,  -832, -1172,  32, 208, 10, "S", "floor"),
+    *(Stair(f"{w.tag} steps",       "wall_zone",   w.west, w.door, w.east, w.down, 256, 208, 3, "N", "floor") for w in W.WALKS),
 ]
+WINDERS = W.WINDERS + B.FLIGHTS  # the curved ones
+for _st in STAIRS:  # low walls that slope along with the steps, on every stone stair up to the Wall Walk
+    if "Wall Walk stairs" in _st.name:
+        W.low_walls(_st)
+    elif _st.name == "Forge Corner Stair":  # the wall between the yards is on its other side
+        W.low_walls(_st, (-1,))
 
 
 # --- Solid Medieval Buildings along the outside and inside of the wall -----------------------
@@ -376,8 +396,8 @@ OUTER_BUILDINGS = [
     WallBuilding("Mortuary Ossuary",       10, -0.04, 210, 144, 188, "lean",  64, "wood", "dark_slate", False, False, "out"),
     WallBuilding("Bell-Founder's Shed",    11,  0.00, 224, 160, 196, "lean",  68, "wood",      "slate",      True,  True,  "out"),
     WallBuilding("Alchemist's Hut",        12,  0.06, 184, 152, 208, "gable", 88, "wood",    "slate",      True,  True,  "out"),
-    WallBuilding("Tanner's Smokehouse",    14, -0.10, 180, 132, 168, "lean",  56, "wood",       "shingle",    True,  False, "out"),
-    WallBuilding("Wheelwright's Workshop", 20,  0.10, 216, 156, 192, "gable", 78, "wood",    "shingle",    True,  True,  "out"),
+    WallBuilding("Tanner's Smokehouse",     3,  0.05, 180, 132, 168, "lean",  56, "wood",       "shingle",    True,  False, "out"),
+    WallBuilding("Wheelwright's Workshop",  9,  0.00, 216, 156, 192, "gable", 78, "wood",    "shingle",    True,  True,  "out"),
     WallBuilding("Guard's Dovecote Annex", 23,  0.00, 176, 160, 228, "hip",   96, "wood",    "slate",      False, True,  "out"),
 ]
 
@@ -390,15 +410,15 @@ INNER_BUILDINGS = [
     WallBuilding("Coach & Carriage House", 22,  0.00, 216, 144, 184, "lean",  62, "wood",    "shingle",    False, True,  "in", "east_bailey",  64),
 
     # North Abbey & Graveyard Yard (Z=64) — 4 inner-wall abbey & mortuary buildings
-    WallBuilding("Abbey Cloister Chapel",   4,  0.14, 216, 148, 224, "gable", 88, "stone",      "slate",      False, True,  "in", "north_bailey", 64),
-    WallBuilding("Monks' Scriptorium",      6, -0.14, 212, 144, 200, "gable", 78, "wood",    "slate",      True,  True,  "in", "north_bailey", 64),
+    WallBuilding("Abbey Cloister Chapel",   4,  0.20, 212, 148, 224, "gable", 88, "stone",      "slate",      False, True,  "in", "north_bailey", 64),
+    WallBuilding("Monks' Scriptorium",      4, -0.24, 196, 144, 200, "gable", 78, "wood",    "slate",      True,  True,  "in", "north_bailey", 64),
     WallBuilding("Abbey Reliquary Chapel",  8,  0.00, 220, 148, 204, "gable", 80, "dark_stone", "dark_slate", False, False, "in", "north_bailey", 64),
     WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "wood",      "slate",      True,  True,  "in", "north_bailey", 64),
 
     # SW Forge & Waterwheel (Z=32, POWER ZONE) — 3 smithy & mill buildings
     WallBuilding("Royal Blacksmith Foundry", 13, 0.00, 232, 156, 212, "gable", 84, "wood",     "slate",      True,  True,  "in", "forge_zone",   32),
     WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 148, 196, "lean",  64, "wood", "slate",      False, True,  "in", "forge_zone",   32),
-    WallBuilding("Smelter & Coal Shed",     15, -0.08, 192, 132, 160, "lean",  52, "wood",       "shingle",    True,  False, "in", "forge_zone",   32),
+    WallBuilding("Smelter & Coal Shed",     15, -0.30, 168, 132, 160, "lean",  52, "wood",       "shingle",    True,  False, "in", "forge_zone",   32),
 
     # South Gate Yard (Z=64) — Garrison Guardhouse east of South Gate
     WallBuilding("Garrison Guardhouse",     18, -0.02, 212, 144, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "south_bailey", 64),
@@ -473,14 +493,11 @@ def _build_floors():
     add_rect("Crypt Basement Floor", "crypt_zone", KEEP_X1, KEEP_Y1, KEEP_X2, KEEP_Y2, -128, -160)
 
     # 2. Floor 1: Great Chapel Hall (start_zone, Z=64, slab 48..64)
-    # Cut out W Crypt stairwell (-480..-288, 320..608) & E Crypt stairwell (336..528, 192..480)
+    # Cut out the Crypt stairwell (336..528, 192..480)
     add_rect("Chapel F1 South Nave",        "start_zone",   KEEP_X1, KEEP_Y1, KEEP_X2,      192, 64, 48)
-    add_rect("Chapel F1 Mid-West Nave",     "start_zone",   KEEP_X1,     192,     336,      320, 64, 48)
+    add_rect("Chapel F1 North-West Nave",   "start_zone",   KEEP_X1,     192,     336,  KEEP_Y2, 64, 48)
     add_rect("Chapel F1 Mid-East Aisle",    "start_zone",       528,     192, KEEP_X2,      480, 64, 48)
-    add_rect("Chapel F1 NW Aisle",          "start_zone",   KEEP_X1,     320,    -480,  KEEP_Y2, 64, 48)
-    add_rect("Chapel F1 North Apse Altar",  "start_zone",      -288,     320,     336,  KEEP_Y2, 64, 48)
     add_rect("Chapel F1 NE Corner",         "start_zone",       336,     480, KEEP_X2,  KEEP_Y2, 64, 48)
-    add_rect("Door 12 Crypt W Threshold",   "north_bailey",    -480,     608,    -288,  KEEP_Y2, 64, 48)
 
     for name, p in C.room_floors():
         add_poly(f"{name} F1", "start_zone", p, 64, -32)
@@ -512,17 +529,19 @@ def _build_floors():
     # 5. 5 Exterior Bailey Yards, with the castle's footprint cut out of them
     for name, zkey, x1, y1, x2, y2, z in YARDS:
         for p in C.outside_castle(clip_rect_to_oval(x1, y1, x2, y2)):
-            for piece in C.tidy(C.minus([p], *GATEHOUSE)) if zkey == "south_bailey" else [p]:
-                add_poly(name, zkey, piece, z, -32)
+            pieces = [(q, -32) for q in C.tidy(C.minus([p], *GATEHOUSE))] if zkey == "south_bailey" else W.cut_yard(p) if zkey == "north_bailey" else [(p, -32)]
+            for piece, z_bot in pieces:
+                add_poly(name, zkey, piece, z, z_bot)
 
     # The passage through the Main Gate, the landing at the top of its stair, the bridge, and the village
     add_rect("Main Gate passage", "south_bailey", -96, V.OUT, 96, V.STEPS, 0, -32)
     add_rect("Gate Stair landing", "south_bailey", -496, V.IN, -352, -1512, 208, -32)
     slabs.append(FloorSlab("Drawbridge", "village_zone", rect_poly(-96, V.BANK, 96, V.OUT), 0, -12))
-    add_rect("Village", "village_zone", *V.YARD, 0, -32)
+    for p in V.ground(OVAL_OUT):
+        add_poly("Village", "village_zone", p, 0, -32)
 
     for d in DOORS:
-        if d.n <= 8 or d.n in (12, 13, V.BRIDGE):
+        if d.n <= 8 or d.n in (12, 13, 29, V.BRIDGE) or d.n in W.SWINGS:
             continue
         slabs.append(FloorSlab(f"Door {d.n} threshold", "wall_zone" if d.n == V.TIMBER_STAIR else d.a, rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, -32))
 
@@ -538,6 +557,16 @@ def _build_floors():
         else:
             slabs.append(FloorSlab(f"Wall Walk {k}", "wall_zone", poly, 208, -32))
         zpolys["wall_zone"].append(poly)
+
+    # The Charnel Tower, the covered walks, and where the wall is opened up for them
+    for name, zkey, poly, z, z_bot in W.floors(OVAL_IN) + B.floors():
+        add_poly(name, zkey, poly, z, z_bot)
+    for k in sorted({g[0] for g in W.GAPS}):
+        add_poly(f"Wall Walk gap {k}", "wall_zone", W.wall_gap(k, OVAL_IN, OVAL_MID_IN)[1], 208, -32)
+    for p in C.tidy([clip_rect_to_oval(-960, -1700, -832, -1412)]):
+        add_poly("Forge Corner landing", "wall_zone", p, 208, 192)
+    for st in WINDERS:
+        slabs.extend(FloorSlab(f"{st.name} s{k}", st.zone, p, z, st.z_bot, is_stair=True) for k, (p, z) in enumerate(st.treads()))
 
     for st in STAIRS:
         for k in range(st.steps):
@@ -570,25 +599,30 @@ def _zone_volumes():
     out = {}
     for z in ZONES:
         whole = lambda polys: [(p, z.z_min, z.z_max) for p in polys]
-        if z.key == "crypt_zone":
-            out[z.key] = whole(core)
+        if z.key == "crypt_zone":  # with the tunnel and the tower over it
+            out[z.key] = whole(core) + [(rect_poly(W.TUNNEL[0] - 8, KEEP_Y2, W.TUNNEL[1] + 8, W.TY - W.INNER), z.z_min, z.z_min + 140), ([V.r2(p) for p in C.ngon(W.TX, W.TY, W.INNER + 12, 12)], z.z_min, 240)]
         elif z.key == "keep_f2_zone":
-            out[z.key] = whole(core + rooms + C.balcony_floors())
+            out[z.key] = whole(core + rooms + C.balcony_floors() + [rect_poly(w.x1, w.start - C.RAIL, w.x2, w.door) for w in W.WALKS])
         elif z.key in ("start_zone", "keep_f3_zone"):
             out[z.key] = whole(core + rooms)
         elif z.key == "wall_zone":
             out[z.key] = whole(ZONE_POLYS[z.key])
         elif z.key == "village_zone":  # with the bridge and the timber stair
-            out[z.key] = whole([rect_poly(V.YARD[0], V.YARD[1], V.YARD[2], V.OUT)])
+            out[z.key] = whole(V.ground(OVAL_OUT, ditch=False))
         else:
             out[z.key] = []
             for _, zkey, x1, y1, x2, y2, _ in YARDS:
                 if zkey == z.key:
                     clear, under = C.split_at_balcony(clip_rect_to_oval(x1, y1, x2, y2))
                     out[z.key] += whole(clear) + [(p, z.z_min, 240) for p in under]
+            for over, high in W.over_yards():  # under the covered walks it stops, the same as under the balcony
+                out[z.key] = [q for p, lo, hi in out[z.key] for q in [(r, lo, hi) for r in C.tidy(C.minus([p], over))] + [(r, lo, min(hi, high)) for r in C.tidy([C._cut_to(p, over)])]]
+            if z.key == "north_bailey":
+                tower = [V.r2(p) for p in C.ngon(W.TX, W.TY, W.INNER + 13, 12)]
+                out[z.key] = [(q, lo, hi) for p, lo, hi in out[z.key] for q in C.tidy(C.minus([p], tower))]
             if z.key == "south_bailey":  # the passage under the wall walk
                 out[z.key].append((rect_poly(-96, V.OUT + 32, 96, V.IN), z.z_min, 192))
-        out[z.key] += whole(rect_poly(d.x1, d.y1, d.x2, d.y2) for d in DOORS if d.a == z.key and d.n >= 9 and d.n not in (12, 13))
+        out[z.key] += whole(rect_poly(d.x1, d.y1, d.x2, d.y2) for d in DOORS if d.a == z.key and d.n >= 9 and d.n not in (12, 13) and d.n not in W.SWINGS)
     return out
 
 
@@ -636,7 +670,11 @@ def _yard_height(x, y):
 
 
 # In front of Doors 1, 2, 3 and 4
-ARCADE = C.arcade([(0, -850), (1160, 200), (-1160, 200), (0, 1080)], [rect_poly(*d) for d in DIVIDERS], _yard_height)
+_walls, _stones, _piers = C.arcade([(0, -850), (1160, 200), (-1160, 200), (0, 1080)], [rect_poly(*d) for d in DIVIDERS], _yard_height)
+ARCADE = [  # lower where a covered walk starts
+    *((p, z1, z2) for q, z1, z2 in _walls for p in C.tidy(C.minus([q], *W.openings()))),
+    *((p, z1, 240) for q, z1, _ in _walls for hole in W.openings() for p in C.tidy([C._cut_to(q, hole)]) if z1 < 240),
+], _stones, _piers
 
 
 def _build_walls():
@@ -681,6 +719,8 @@ def _build_walls():
                 if poly_area(p) < 0:
                     p.reverse()
                 w.append(PolyWall(nm, p, -32, 256, "parapet"))
+        elif k in {g[0] for g in W.GAPS}:
+            w += [PolyWall(f"Inner parapet {k}", p, -32, 256, "parapet") for p in W.wall_gap(k, OVAL_IN, OVAL_MID_IN)[0]]
         else:
             poly = [OVAL_IN[k], OVAL_MID_IN[k], OVAL_MID_IN[k2], OVAL_IN[k2]]
             if poly_area(poly) < 0:
@@ -689,13 +729,14 @@ def _build_walls():
 
     # 2. Underground Crypt Basement Perimeter Walls (Z=-128..48, resting flush on B1 floor -160..-128!)
     w.append(PolyWall("Crypt South Foundation", rect_poly(KEEP_X1, KEEP_Y1, KEEP_X2, KEEP_IY1), -128, 48, "crypt"))
-    w.append(PolyWall("Crypt North Foundation", rect_poly(KEEP_X1, KEEP_IY2, KEEP_X2, KEEP_Y2), -128, 48, "crypt"))
+    for x1, x2, z1 in ((KEEP_X1, W.TUNNEL[0], -128), (W.TUNNEL[1], KEEP_X2, -128), (*W.TUNNEL, W.TUNNEL_TOP)):  # with the way through to the Bone Tunnel
+        w.append(PolyWall("Crypt North Foundation", rect_poly(x1, KEEP_IY2, x2, KEEP_Y2), z1, 48, "crypt"))
     w.append(PolyWall("Crypt West Foundation",  rect_poly(KEEP_X1, KEEP_IY1, KEEP_IX1, KEEP_IY2), -128, 48, "crypt"))
     w.append(PolyWall("Crypt East Foundation",  rect_poly(KEEP_IX2, KEEP_IY1, KEEP_X2, KEEP_IY2), -128, 48, "crypt"))
 
     # 3. Castle walls, one curve or corner at a time (tools/castle.py has the outline)
     clips = []
-    ground_doors = [((d.x1 + d.x2) / 2, d.y1 if d.y1 == KEEP_Y1 else d.y2, d.x2 - d.x1) for d in DOORS if d.n in (1, 4, 12)]
+    ground_doors = [((d.x1 + d.x2) / 2, d.y1 if d.y1 == KEEP_Y1 else d.y2, d.x2 - d.x1) for d in DOORS if d.n in (1, 4)]
     ground_doors += [(976, 200, 192), (-976, 200, 192)]
     for k, side in enumerate(C.SIDES):
         def wall(level, gaps, z1, z2, kind="keep"):
@@ -731,7 +772,7 @@ def _build_walls():
     w += [PolyWall(f"Balcony arcade {k}", p, z1, z2, "keep") for k, (p, z1, z2) in enumerate(ARCADE[0])]
     n = len(C.EDGE)
     for k in range(n):
-        clips += [(f"Balcony {k}", p, C.RAIL_TOP, 432) for p in C.tidy([[C.EDGE[k], C.EDGE[(k + 1) % n], C.EDGE_IN[(k + 1) % n], C.EDGE_IN[k]]])]
+        clips += [(f"Balcony {k}", p, C.RAIL_TOP, 432) for p in C.tidy(C.minus([[C.EDGE[k], C.EDGE[(k + 1) % n], C.EDGE_IN[(k + 1) % n], C.EDGE_IN[k]]], *W.openings()))]
 
     # 4. Open Atrium Stone Balustrades on Floor 2 (Z=256..304 — look straight DOWN into Great Chapel Hall!)
     w.append(PolyWall("Atrium F2 rail S", rect_poly(ATRIUM_X1 - 16, ATRIUM_Y1 - 16, ATRIUM_X2 + 16, ATRIUM_Y1), 256, 304, "rail"))
@@ -764,16 +805,7 @@ def _build_walls():
     w.append(PolyWall("Stair F3 E rail W",   rect_poly(528, 240, 544, 544), 448, 496, "rail"))
     w.append(PolyWall("Stair F3 E rail S",   rect_poly(544, 240, 736, 256), 448, 496, "rail"))
 
-    # 6. Underground Crypt Cellar Stairwell Enclosures (protecting F1 drops & sealing Door 12 & Door 13!)
-    # West Crypt Stair (Door 12 at Y=608..640 from North Abbey Yard, descends SOUTH Y=608->320 to Z=-128)
-    # Full masonry walls on F1 (Z=64..240) around W, E, S sides so F1 cannot drop into North Abbey's Crypt stair!
-    w.append(PolyWall("Crypt Stair W F1 wall W", rect_poly(-496, 304, -480, 608), 64, 240, "crypt"))
-    w.append(PolyWall("Crypt Stair W F1 wall E", rect_poly(-288, 304, -272, 608), 64, 240, "crypt"))
-    w.append(PolyWall("Crypt Stair W F1 wall S", rect_poly(-480, 304, -288, 320), 64, 240, "crypt"))
-    # Crypt B1 side retaining cheeks along stair descent (open on South at Y=320!)
-    w.append(PolyWall("Crypt Stair W B1 wall W", rect_poly(-496, 320, -480, 608), -128, 48, "crypt"))
-    w.append(PolyWall("Crypt Stair W B1 wall E", rect_poly(-288, 320, -272, 608), -128, 48, "crypt"))
-
+    # 6. The Crypt's cellar stairwell inside the hall, which keeps Door 13 sealed
     # East Crypt Stair (Door 13 at Y=128..192 inside the hall, descends NORTH Y=192->480, 128 clear at the bottom)
     # Its west wall stands right under the edge of the gallery, and its east wall right under the stair wall on floor 2
     w.append(PolyWall("Crypt Stair E F1 wall W", rect_poly(320, 128, 336, 496), 64, 240, "crypt"))
@@ -804,15 +836,12 @@ def _build_walls():
         clear, under = C.split_at_balcony(x.poly)
         w += [x._replace(poly=p) for p in clear] + [x._replace(poly=p, z2=240) for p in under]
 
-    # 8. Wall Walk Staircase Side Retaining Rails
-    w += [
-        PolyWall("N Wall Walk rail W", rect_poly(-112, 1520, -96, 1776), 64, 256, "rail"),
-        PolyWall("N Wall Walk rail E", rect_poly(96, 1520, 112, 1776), 64, 256, "rail"),
-        PolyWall("E Wall Walk rail S", rect_poly(1744, -48, 2000, -32), 64, 256, "rail"),
-        PolyWall("E Wall Walk rail N", rect_poly(1744, 160, 2000, 176), 64, 256, "rail"),
-        PolyWall("W Wall Walk rail S", rect_poly(-2000, -48, -1744, -32), 64, 256, "rail"),
-        PolyWall("W Wall Walk rail N", rect_poly(-2000, 160, -1744, 176), 64, 256, "rail"),
-    ]
+    # 8. The Forge's corner stair: the stone under its landing, and a wall beside that, so the gate is the only way through
+    for p in C.tidy([clip_rect_to_oval(-960, -1700, -832, -1412)]):
+        w.append(PolyWall("Forge Corner landing foot", p, 32, 192, "gate"))
+    for p in C.tidy([clip_rect_to_oval(-976, -1700, -960, -1412)]):
+        w.append(PolyWall("Forge Corner landing rail", p, 32, 256, "rail"))
+        clips.append(("Forge Corner landing", p, 256, V.SKY))
     w += [PolyWall(*x) for x in V.WALLS]
     return w, clips + V.CLIPS
 
@@ -837,13 +866,6 @@ STRUCTURES = [
     Box("Gallery Column NW",   "keep_f2_zone", -400,  224, -336,  288,  256, 432, "pillar"),
     Box("Gallery Column NE",   "keep_f2_zone",  336,  224,  400,  288,  256, 432, "pillar"),
     Box("Royal Banquet Table", "keep_f2_zone", -176,  416,  176,  480,  256, 296, "table"),
-
-    # Floor 3: Belfry Crown Pavilion Piers + Soaring Bell Tower Spire (Z=448 -> Z=960!)
-    Box("Bell Tower Spire",    "keep_f3_zone", -112,  -48,  112,  176,  448, 960, "bell_tower"),
-    Box("Belfry Pier SW",      "keep_f3_zone", -320, -224, -272, -176,  448, 624, "pillar"),
-    Box("Belfry Pier SE",      "keep_f3_zone",  272, -224,  320, -176,  448, 624, "pillar"),
-    Box("Belfry Pier NW",      "keep_f3_zone", -320,  304, -272,  352,  448, 624, "pillar"),
-    Box("Belfry Pier NE",      "keep_f3_zone",  272,  304,  320,  352,  448, 624, "pillar"),
 
     # Posts under the open tower tops
     *(Box(f"{name} Post {k}", "keep_f3_zone", x - 12, y - 12, x + 12, y + 12, 448, C.TOWERS[name][0], "post")
@@ -899,7 +921,6 @@ INDOORS = [
     (KEEP_IX1, KEEP_IY1, KEEP_IX2, KEEP_IY2, -128,  48),  # Underground Crypt Basement B1
     (KEEP_IX1, KEEP_IY1, KEEP_IX2, KEEP_IY2,   64, 240),  # Great Chapel Hall F1
     (KEEP_IX1, KEEP_IY1, KEEP_IX2, KEEP_IY2,  256, 432),  # Triforium Gallery F2
-    (-320, -224, 320, 352, 448, 624),                      # Belfry Crown Pavilion F3
 ]
 
 
@@ -925,7 +946,7 @@ ITEMS = [
     Item("chest_east",       "box",   "east_bailey",   872,   880,   64,   0, "East Stables Yard by the NE Abbey Arch"),
     Item("chest_west",       "box",   "west_bailey",  *V.spot("herbalist", 37, 32)[:2], 64, V.spot("herbalist", 0, 0)[2], "Inside the Herbalist's House, West Herbary Yard"),
     Item("chest_north",      "box",   "north_bailey",  448,  1120,   64, 270, "North Abbey Yard lawn"),
-    Item("chest_village",    "box",   "village_zone", *V.spot("cottage", 36, -24)[:2], 0, 180, "Inside the Weaver's Cottage, in the Village"),
+    Item("chest_village",    "box",   "village_zone", *V.spot("cottage", 37, -24)[:2], 0, V.spot("cottage", 0, 0)[2], "Inside the Weaver's Cottage, in the Village"),
 
     # Key Objectives (POWER SWITCH OUTSIDE IN SW FORGE; PACK-A-PUNCH UNDERGROUND IN CRYPT B1!)
     Item("Pack-a-Punch",     "pap",   "crypt_zone",      0,  -400, -128,  90, "Underground Crypt Basement (B1) south shrine"),
@@ -935,7 +956,7 @@ ITEMS = [
     # 3 Waterwheel Quest Parts
     Item("Sluice Crank",     "part",  "west_bailey", -1152,  -352,   64,  90, "West Herbary Yard stone bench"),
     Item("Drive Belt",       "part",  "east_bailey",  1472,   576,   64, 180, "East Stables Yard barn rack"),
-    Item("Pot of Tallow",    "part",  "north_bailey", -448,  1280,   64, 270, "North Abbey Yard scriptorium bench"),
+    Item("Pot of Tallow",    "part",  "north_bailey",  672,  1440,   64, 270, "North Abbey Yard, outside the Scriptorium"),
 ]
 
 _WALL_SPAWNS = [
@@ -1010,6 +1031,12 @@ SPAWNS = {
         Spot("VG2",  "village_zone",  448, -2304,    0),
         Spot("VG3",  "village_zone", -432, -2832,    0),
         Spot("VG4",  "village_zone",  432, -2832,    0),
+        Spot("VG5",  "village_zone", -1950, -1560,   0),
+        Spot("VG6",  "village_zone", -1340, -2330,   0),
+        Spot("VG7",  "village_zone",  1940, -1740,   0),
+        Spot("VG8",  "village_zone",  1380, -2240,   0),
+        *(Spot(f"VGW{k}", "village_zone", round(x), round(y), 0, "window", w["id"])  # behind a boarded window: they climb out of it
+          for k, (w, (x, y, _)) in enumerate([(w, at) for w in V.WINDOWS for at in w["spots"]], 1)),
     ],
 }
 
@@ -1036,10 +1063,10 @@ WALL_LOOP_PTS[17], WALL_LOOP_PTS[18] = (-525, -1792), (525, -1792)
 WALL_LOOP_PTS.append(WALL_LOOP_PTS[0])
 
 BAILEY_RING_PTS = [
-    (-480, 1120), (-320, 1280), (320, 1280), (480, 1120), (1232, 1120),
+    (-480, 1092), (-240, 1136), (480, 1120), (1232, 1120),
     (1232, 64), (1232, -1024), (480, -1024), (320, -1184), (-320, -1184),
     (-480, -1024), (-1072, -1024), (-1072, -832), (-1280, -768),
-    (-1280, 928), (-1024, 960), (-1024, 1120), (-480, 1120),
+    (-1280, 985), (-917, 985), (-880, 1092), (-480, 1092),
 ]
 
 ROUTES = [
@@ -1065,8 +1092,8 @@ ROUTES = [
         (-1360, -928), (-1200, -1088), (-1072, -1088), (-1072, -832), (-1200, -704), (-1360, -704), (-1360, -928),
     ]),
     Route("L8",  "360° Wall Walk battlement loop",        "wall_zone",    True,  208, WALL_LOOP_PTS),
-    Route("L9",  "North Abbey & Graveyard loop",          "north_bailey", True,   64, [
-        (-1024, 1136), (384, 1136), (384, 1344), (-1024, 1344), (-1024, 1136),
+    Route("L9",  "North Abbey lawn loop",                 "north_bailey", True,   64, [
+        (-48, 1184), (592, 1184), (592, 1408), (-48, 1408), (-48, 1184),
     ]),
     Route("L10", "Crypt Basement (B1) underground loop",  "crypt_zone",   True, -128, [
         (-544, -352), (544, -352), (544, 48), (240, 48), (240, 224), (-240, 224), (-240, 160), (-544, 160), (-544, -352),
@@ -1081,6 +1108,13 @@ ROUTES = [
     Route("L12", "Village loop around the well",          "village_zone", True,    0, [
         (-288, -2368), (288, -2368), (288, -2784), (-288, -2784), (-288, -2368),
     ]),
+    Route("L14", "Graveyard loop around the crosses",    "north_bailey", True,   64, [
+        (-1236, 985), (-1236, 1120), (-1150, 1235), (-917, 1235), (-917, 985), (-1236, 985),
+    ]),
+    Route("L15", "Upper loop: balcony, both covered walks, and the north wall", "keep_f2_zone", True, 256, [
+        (-768, 880), (-768, 1800), (-560, 1850), (-270, 1920), (270, 1920), (820, 1795), (918, 1745), (918, 900), (600, 888), (360, 888), (240, 990), (-240, 990), (-360, 888), (-600, 888), (-768, 880),
+    ]),
+    Route("L16", "Bell Tower loop: up one stair, around the gallery, and down the other", "keep_f3_zone", True, 448, B.LOOP),
     Route("L13", "Main Gate loop: bridge, village, timber stair, wall walk, gate stair", "south_bailey", True, 0, [
         (0, -2264), (0, -1580), (-424, -1580), (-424, -1792), (288, -1792), (288, -2264), (0, -2264),
     ]),
@@ -1091,6 +1125,8 @@ def door_arch(d):
     """(top of the round opening, top of the stone above it) for a doorway."""
     if d.n == V.BRIDGE:
         return 192, 192
+    if d.n in W.SWINGS:  # a plank door in a timber frame, with no stone over it
+        return d.z + 112, d.z + 112
     if d.z == 208:
         return 368, 384
     if d.n in (9, 10, 11, 14, 15):
@@ -1101,6 +1137,8 @@ def door_arch(d):
 def _arches():
     out = C.wall_arches()
     for d in DOORS:
+        if d.n in W.SWINGS:
+            continue
         across = d.x2 - d.x1 > d.y2 - d.y1
         frame = (d.x1, d.y1, 1, 0) if across else (d.x2, d.y1, 0, 1)
         wide, thick = (d.x2 - d.x1, d.y2 - d.y1) if across else (d.y2 - d.y1, d.x2 - d.x1)
@@ -1109,7 +1147,7 @@ def _arches():
     return out
 
 
-ARCHES = _arches() + ARCADE[1]
+ARCHES = _arches() + ARCADE[1] + W.ARCHES
 
 
 # Which way each ceiling's beams run on floor 1: across the floorboards, in one piece from a wall to a wall or a big beam.
@@ -1141,7 +1179,7 @@ TIMBERS = _timbers()
 def _worn_stone():
     """Sloping wall feet, battlements, cap stones and rubble. All for show: players and zombies walk through it."""
     rng = random.Random(1388)
-    ground = [((d.x1 + d.x2) / 2, d.y1 if d.y1 == KEEP_Y1 else d.y2, d.x2 - d.x1) for d in DOORS if d.n in (1, 4, 12)]
+    ground = [((d.x1 + d.x2) / 2, d.y1 if d.y1 == KEEP_Y1 else d.y2, d.x2 - d.x1) for d in DOORS if d.n in (1, 4)]
     out = C.footings(ground + [(976, 200, 192), (-976, 200, 192)])
     for w in WALLS:
         if w.name.startswith(("Outer ", "Inner ")):
@@ -1169,7 +1207,7 @@ def _worn_stone():
     # Rubble at the foot of the castle and the curtain wall, kept off doors, stairs, buildings, and anything you use
     busy = [((d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2, 190) for d in DOORS] + [(i.x, i.y, 90) for i in ITEMS]
     busy += [(s.x, s.y, 60) for spots in SPAWNS.values() for s in spots] + [(*d["outside"], 110) for d in V.HOUSE_DOORS]
-    blocked = [building_geom(b)["poly"] for b in INNER_BUILDINGS] + [p for _, p, *_ in V.ROOMS] + GATEHOUSE + [rect_poly(s.x1 - 30, s.y1 - 30, s.x2 + 30, s.y2 + 30) for s in STAIRS]
+    blocked = [building_geom(b)["poly"] for b in INNER_BUILDINGS] + [p for _, p, *_ in V.ROOMS] + GATEHOUSE + [rect_poly(s.x1 - 30, s.y1 - 30, s.x2 + 30, s.y2 + 30) for s in STAIRS] + [C.ngon(W.TX, W.TY, W.RAIL_OUT + 30, 12)]
     for ring, sign, chance in ((C.FACE, 1, .5), (OVAL_IN, -1, .75)):
         for a, b in zip(ring, ring[1:] + ring[:1]):
             long = hypot(b[0] - a[0], b[1] - a[1])
@@ -1301,6 +1339,10 @@ def _walk_grid():
                         d = (st.x2 - st.x1) / st.steps
                         sp = rect_poly(round(st.x2 - (k + 1) * d, 1), st.y1, round(st.x2 - k * d, 1), st.y2)
                     _block_poly_3d(grid, sp, lo, zt - 1)
+    for st in WINDERS:
+        for p, z in st.treads():
+            if z - st.z_bot > STEP_UP:
+                _block_poly_3d(grid, p, st.z_bot, z - 1)
     for w in WALLS:
         _block_poly_3d(grid, w.poly, w.z1, w.z2)
     if True:
@@ -1448,6 +1490,9 @@ def check():
     open_grid = grid
     everywhere = flood3d(open_grid, *home3_of("start_zone"))
     lost = [(round(GX + (i + .5) * STEP), round(GY + (j + .5) * STEP), fz) for j in range(GH) for i in range(GW) for fz in open_grid[j][i] if (i, j, fz) not in everywhere]
+    lost = [q for q in lost if not any(point_in_poly(q[0], q[1], room) for room in V.BACKYARD)]  # where zombies wait behind their windows
+    alone = lambda q: not any(q != o and abs(q[0] - o[0]) <= STEP + 1 and abs(q[1] - o[1]) <= STEP + 1 for o in lost)  # too small to stand in
+    lost = [q for q in lost if not alone(q)]
     if lost:
         problems.append(f"{len(lost)} walkable 3D floor cells cannot be reached from Great Chapel Hall (F1), such as {lost[:12]}")
 
@@ -1457,7 +1502,10 @@ def check():
 
     for zkey, spots in SPAWNS.items():
         for s in spots:
-            if not at3d(reach[zkey], s.x, s.y, s.z):
+            if s.kind == "window":  # they come out of a closed room
+                if not any(C.inside(s.x, s.y, room, 16) for room in V.BACKYARD):
+                    problems.append(f"Zombie spawn {s.name} isn't inside the room behind its window")
+            elif not at3d(reach[zkey], s.x, s.y, s.z):
                 problems.append(f"Zombie spawn {s.name} at ({s.x}, {s.y}, {s.z}) is not reachable in {names[zkey]}")
             else:
                 fz = floor_at(s.x, s.y, s.z)
@@ -1492,10 +1540,30 @@ def check():
         if r.closed and worst[0] < PINCH:
             problems.append(f"Loop {r.key} ({r.name}) narrows to {worst[0]} near {worst[1:]}")
 
+    for path in G.PATHS:
+        # In the Village, anything you bump into counts, such as a tree or a stack of hay
+        stone = [(w.poly if poly_area(w.poly) > 0 else w.poly[::-1]) for w in WALLS if w.z1 < path.z + 6 and w.z2 > path.z + 16 and w.kind not in (("deck", "rail") if path.z == 0 else ("unseen", "deck", "rail"))]
+        # the cobbles lie on the ground, don't fold over themselves, and don't run into a wall
+        if G.folds(path):
+            problems.append(f"The path '{path.name}' turns too sharply near {G.folds(path)[:3]}")
+        spots = G.centre(path, 32)
+        for x, y, (dx, dy), wide in spots[1:-1]:
+            under = floor_at(x, y, path.z)
+            if under is None or abs(under - path.z) > 1:
+                problems.append(f"The path '{path.name}' leaves the ground near ({x:.0f}, {y:.0f}), where the floor is {under}")
+                break
+            hit = [p for p in stone if any(C.inside(x - dy * wide * k, y + dx * wide * k, p) for k in (-.3, 0, .3))]
+            if hit:
+                problems.append(f"The path '{path.name}' runs into a wall near ({x:.0f}, {y:.0f})")
+                break
+
     for st in STAIRS:
         rise = abs(st.z_to - st.z_from) / (st.steps + 1)
         if rise > STEP_UP:
             problems.append(f"{st.name} step rise {rise:.1f} exceeds {STEP_UP}")
+    for st in WINDERS:
+        if st.r2 - st.r1 < PINCH - 2:
+            problems.append(f"{st.name} is only {st.r2 - st.r1:g} wide")
 
     return problems, narrow
 
@@ -1506,7 +1574,7 @@ WORN_STONE = _worn_stone()
 # --- SVG Plan & LAYOUT.md Generator ---------------------------------------------------------
 
 def picture():
-    xmin, ymin, xmax, ymax = -2688, -3136, 2688, 2496
+    xmin, ymin, xmax, ymax = -2688, -3392, 2688, 2496
     scale = 0.185
     pad = 40
     w = int((xmax - xmin) * scale) + pad * 2
@@ -1532,6 +1600,9 @@ def picture():
         g = building_geom(ib)
         col = "#6d5b49" if ib.roof_mat == "shingle" else "#48525e"
         parts.append(f'<polygon points="{pts_str(g["poly"])}" fill="{col}" stroke="#222" stroke-width="1"/>')
+    for path in G.PATHS:
+        line = " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y, *_ in G.centre(path))
+        parts.append(f'<polyline points="{line}" fill="none" stroke="#8d8a82" stroke-width="{path.wide * scale:.1f}" stroke-linejoin="round"/>')
     for h, (_, room, *_) in zip(V.HOUSE_DOORS, V.ROOMS[2:]):  # houses you can walk into
         parts.append(f'<polygon points="{pts_str(C.offset(room, 16))}" fill="#8a6a3c" stroke="#222" stroke-width="1"/>')
         parts.append(f'<polygon points="{pts_str(room)}" fill="#e9c98a"/>')
@@ -1541,10 +1612,12 @@ def picture():
             f'<rect x="{sx(st.x1):.1f}" y="{sy(st.y2):.1f}" width="{(st.x2 - st.x1) * scale:.1f}" '
             f'height="{(st.y2 - st.y1) * scale:.1f}" fill="#8f8370" stroke="#222" stroke-width="1"/>'
         )
+    for poly, col in V.PLAN + W.PLAN:
+        parts.append(f'<polygon points="{pts_str(poly)}" fill="{col}" stroke="#222" stroke-width="0.6"/>')
     for wall in WALLS:
         if wall.z1 >= 240 or wall.z2 <= 48:
             continue
-        if wall.kind in ("house", "unseen") and not wall.name.startswith("Palisade"):
+        if wall.kind in ("house", "tower", "unseen") and not wall.name.startswith("Palisade"):
             continue
         col = "#6b4a2a" if wall.kind == "unseen" else "#737a82" if wall.kind == "parapet" else "#3e4248" if wall.kind == "keep" else "#4a4e54"
         parts.append(f'<polygon points="{pts_str(wall.poly)}" fill="{col}"/>')
@@ -1623,12 +1696,13 @@ Generated by `tools/layout.py`. Do not edit by hand — change `tools/layout.py`
 
 - Scale: 1 unit = 1 inch (Black Ops III Radiant units)
 - **Central castle**, built up from a `1,536 × 1,152` heart at `(0, 64)`. Its outline ({len(C.OUTER)} wall faces) lives in `tools/castle.py`: twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, a curved chapel apse to the north, many-sided east and west wings, and 2 pointed prows
-  - **Basement (`crypt_zone`, `Z=-128`):** power-locked Crypt with Pack-a-Punch, reached by two cellar staircases
+  - **Basement (`crypt_zone`, `Z=-128`):** power-locked Crypt with Pack-a-Punch. One way down is a cellar stair inside the hall, the other winds down inside the round Charnel Tower in the graveyard and through the Bone Tunnel
   - **Floor 1 (`start_zone`, `Z=64`):** Great Chapel Hall. You spawn here
   - **Floor 2 (`keep_f2_zone`, `Z=256`):** gallery around the open `640 × 512` atrium, plus an **outside balcony that wraps all the way around the castle** ({C.BALCONY - C.RAIL} clear), through {len(C.BALCONY_DOORS)} archways
-  - **Floor 3 (`keep_f3_zone`, `Z=448`):** rooftop battlements, 6 open tower tops, and the Bell Tower spire (`Z=960`)
+  - **Floor 3 (`keep_f3_zone`, `Z=448`):** rooftop battlements, 6 open tower tops, and a Bell Tower to climb (gallery at `Z=640`, tip at `Z=1244`)
 - **Spawn INSIDE → Buy Outside to Power:** Buy castle exit gates (`Doors 1–4`) into the outer Bailey yards to reach the **Waterwheel Power Switch** in `SW Forge & Mill`
 - **Main Gate and Village:** a gatehouse in the south wall with a drawbridge that lowers over a ditch, and a village behind its own wooden palisade (`Z=0`). Another way back in goes up a timber stair to the 360° `Wall Walk` (`Z=208`), and down the tight stair in the gatehouse
+- **Charnel Tower and covered walks:** a tight stair winds up around the outside of the round tower to the West Covered Walk. That one and the East Covered Walk, over the stables, join the balcony (`Z=256`) to the `Wall Walk`. Another tight stair goes up to it from the Forge's corner
 
 ## Zones ({len(ZONES)} — 4 Stacked Castle Levels + 5 Exterior Bailey Yards + 360° Wall Walk + Village)
 
@@ -1672,8 +1746,8 @@ Generated by `tools/layout.py`. Do not edit by hand — change `tools/layout.py`
 def main():
     problems, narrow = check()
     print(
-        f"Castle Zvonov (v0.15 main gate and village): {len(ZONES)} zones, {len(DOORS)} doors, {len(V.HOUSE_DOORS)} walk-in houses, "
-        f"{len(STAIRS)} stairs, {len(FLOOR_SLABS)} floor slabs, {len(WALLS)} wall pieces, "
+        f"Castle Zvonov (v0.16 Charnel Tower and covered walks): {len(ZONES)} zones, {len(DOORS)} doors, {len(V.HOUSE_DOORS)} walk-in houses, "
+        f"{len(STAIRS) + len(WINDERS)} stairs, {len(FLOOR_SLABS)} floor slabs, {len(WALLS)} wall pieces, "
         f"{len(INNER_BUILDINGS)} inner buildings, {len(OUTER_BUILDINGS)} outer buildings"
     )
     for r in ROUTES:

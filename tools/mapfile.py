@@ -43,6 +43,8 @@ def block(name, box, paint, ghost=False):
     """One box: (x1, y1, z1, x2, y2, z2). paint is one texture, or three: top, sides, bottom,
     or six: top, south, east, north, west, bottom. Players walk straight through a ghost."""
     x1, y1, z1, x2, y2, z2 = box
+    if x2 <= x1 or y2 <= y1 or z2 <= z1:
+        raise ValueError(f"{name} is inside out: {box}")
     if isinstance(paint, str) or len(paint) == 2 or not isinstance(paint[1], (str, tuple)):
         paint = (paint,) * 6
     elif len(paint) == 3:
@@ -111,6 +113,8 @@ def prism(name, outline, axis, low, high, paint, ghost=True):
     """An outline stretched along an axis, such as a roof. For axis x the outline is (y, z) points, for y it
     is (x, z), and for z it is (x, y). paint is one texture, or a list: one for each edge, then the two ends.
     A paint can also be a function that picks the texture from the way a side faces."""
+    if high <= low:  # it would still be a block, hanging down from where it should start
+        raise ValueError(f"{name} is upside down: it goes from {low:g} to {high:g}")
     turns = [turn_at(a, b, c) for a, b, c in zip(outline, outline[1:] + outline[:1], outline[2:] + outline[:2])]
     if min(turns) < -1e-6 and max(turns) > 1e-6:  # its sides would cut each other away, or run off across the whole map
         raise ValueError(f"{name} has a dent in it, so it can't be one block: {outline}")
@@ -150,14 +154,15 @@ def pole(name, p, q, r, paint, ghost=True):
     return shape(name, out, ghost)
 
 
-def sheet(name, texture, rows, scale=1, contents="nonColliding"):
+def sheet(name, texture, rows, scale=1, contents="nonColliding", smooth=False):
     """A bendy sheet for blended ground, wires, signs and water. rows are lists of points
     (x, y, z, how solid 0 to 255, across, down). Across and down are inches along the picture, which starts again after
     every 64 (COPY). For one whole picture, such as a sign, send the rows through whole() first. It faces the side
     you get by turning from the way the rows are stacked to the way each row runs, so east then north is up.
-    Everything passes through it, bullets too, unless contents says otherwise."""
+    Everything passes through it, bullets too, unless contents says otherwise. smooth is for round things: the light flows
+    over the whole sheet and on to the next one."""
     k = 16 / scale
-    out = f'{{\n guid "{new_id(name)}"\n mesh\n {{\n contents {contents};\n toolFlags;\n  {texture}\n  lightmap_gray\n  {len(rows)} {len(rows[0])} 0 8\n'
+    out = f'{{\n guid "{new_id(name)}"\n mesh\n {{\n contents {contents};\n toolFlags;\n  {texture}\n  lightmap_gray\n{'  smoothing smoothing_smooth_other' + chr(10) if smooth else ''}  {len(rows)} {len(rows[0])} 0 8\n'
     for row in rows:
         out += "  (\n"
         for x, y, z, solid, u, v, *light in row:

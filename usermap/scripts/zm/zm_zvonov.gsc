@@ -121,6 +121,10 @@ function usermap_test_zone_init()
 	zm_zonemgr::add_adjacent_zone( "west_bailey", "wall_zone", "door_19_open" );
 	zm_zonemgr::add_adjacent_zone( "south_bailey", "village_zone", "door_20_open" );
 	zm_zonemgr::add_adjacent_zone( "village_zone", "wall_zone", "door_21_open" );
+	zm_zonemgr::add_adjacent_zone( "north_bailey", "keep_f2_zone", "door_26_open" );
+	zm_zonemgr::add_adjacent_zone( "keep_f2_zone", "wall_zone", "door_27_open" );
+	zm_zonemgr::add_adjacent_zone( "keep_f2_zone", "wall_zone", "door_28_open" );
+	zm_zonemgr::add_adjacent_zone( "forge_zone", "wall_zone", "door_29_open" );
 }	
 
 function custom_add_weapons()

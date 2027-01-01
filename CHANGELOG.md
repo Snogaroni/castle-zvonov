@@ -6,6 +6,21 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.16: A bell tower to climb, a round Crypt tower, covered walks, and a bigger village
+
+*1 January 2027, 2:57 AM*
+
+- **Bell tower:** The bell hangs in the same place, but now in a real eight-sided tower you can go into. Two stone stairs wind up inside it without ever meeting, so zombies can come from both ways. At the top: an open room with arches around the bell, and a wooden gallery all the way around the outside, under a steep shingled roof.
+- **Charnel Tower:** A smooth, round, limewashed tower in the North Abbey Yard is the outside way into the Crypt. Stairs wind down inside it to the Bone Tunnel, which has shelves of skulls and torches, and comes out in the Crypt. Another stair curves up around the outside of the tower.
+- **Two covered walks:** Roofed wooden walkways on posts, from the castle's balcony to the wall walk, on the west and east sides of the North Abbey Yard (Doors 27 and 28, 1,000 points each). Two horse stalls stand under the east one.
+- **More tight stairs, for choke points:** The one around the Charnel Tower (Door 26) and one in the Forge's corner, up to the wall walk (Door 29). 1,000 points each.
+- **New ground:** The yards and the Village are dirt with smooth, curved cobblestone paths, so the ground no longer looks like the walls.
+- **Stairs to the wall walk:** The walls beside them are low now. They slope along with the steps, 2 ft above them.
+- **Bigger Village:** An uneven outline instead of a rectangle, with 6 more buildings and lanes between them. Zombies tear open the boarded windows of two of them, the Potter's House and the Chandler's House, and climb out. A woodcutter's hut, a tithe barn, a shepherd's cottage, and a small chapel are for decoration.
+- **Ditch and drawbridge:** The ditch is a real one now. It curves along the foot of the wall, with sloping earth banks, and rises to end at the village fence. The gap in front of the gate stays open until you buy the bridge, and the bridge comes down on a stone pier.
+- **Moved:** The M8A7 hangs on the outside of the bell tower.
+- **BO3 map:** 12,135 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.15: The main gate, a drawbridge, a village, and houses to walk into
 
 *1 January 2027, 12:44 AM*

@@ -7,14 +7,17 @@ import random
 import sys
 from math import atan2, cos, degrees, hypot, pi, radians, sin
 
+import belltower as B
 import castle as C
+import ground as G
 import layout as L
 import light
 import village as V
+import walks as W
 
 (FLAT, SIDING, RIBBED, PLANKS, PLANKS_Y, GROUND, GRAVEL, ROOFING, GLASS,
  LEAVES, METAL, RUSTY, GLOW, WATER, STONE, PLYWOOD, BURNT, CHECK, BLINK,
- CLOTH, TWEED) = range(21)
+ CLOTH, TWEED, LIMEWASH) = range(22)
 
 # Pure weathered medieval stone palette (no brick)
 LIMESTONE = "#888378"
@@ -41,7 +44,7 @@ PAP_GLOW = "#9c5cff"
 
 # What the parts in tools/village.py are made of
 STUFF = {
-    "PLASTER": ("#b9a686", FLAT), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
+    "PLASTER": ("#b9a686", LIMEWASH), "LIME": ("#cdc3aa", LIMEWASH), "CRYPT": ("#4f5258", STONE), "STRAW": ("#a88c45", LEAVES), "GRASS": ("#4e5b34", GROUND), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
     "GREEN": ("#3d5936", CLOTH), "HERB": ("#66743a", LEAVES), "BRASS": ("#a8843a", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
@@ -85,6 +88,16 @@ class Shapes(list):
 
     def loft(self, low, high, z1, z2, colour, pattern=FLAT):
         self.append(["f", [list(p) for p in low], [list(p) for p in high], z1, z2, colour, pattern])
+        return self
+
+    def land(self, three, colour, pattern=GROUND):
+        """One triangle of sloping ground."""
+        self.append(["t", [list(p) for p in three], colour, pattern])
+        return self
+
+    def curve(self, x, y, z1, z2, r, a, b, colour, pattern=FLAT):
+        """Part of a smooth round wall, seen from outside. a and b are in degrees."""
+        self.append(["a", x, y, z1, z2, r, a, b, colour, pattern])
         return self
 
     def rod(self, a, b, thick, colour, sag=0):
@@ -185,6 +198,14 @@ def make_village_props():
     model("v_book").box(-5, -7, 0, 5, 7, 2.5, "#5d2a22", CLOTH)
     model("v_open").box(-8, -12, 0, 8, 12, 1.5, "#d8cba6", FLAT)
     model("v_sack").ball(0, 0, 11, 11, 11, 13, "#a08a62", CLOTH)
+    bone = "#b8ad92"  # the graveyard, the Bone Tunnel and the stalls
+    model("v_grave").upright((0, 0, 0, 1), [(-14, 0), (14, 0), (14, 34), (8, 44), (-8, 44), (-14, 34)], -4, 4, "#77746b", STONE)
+    model("v_skull").ball(0, 0, 4, 4.4, 3.4, 4, bone, CLOTH).box(1, -2, 0, 4, 2, 2.4, bone)
+    model("v_bone").rod((-8, 0, 0), (8, 0, 0), 2, bone).ball(-8, 0, 0, 1.8, 1.8, 1.8, bone).ball(8, 0, 0, 1.8, 1.8, 1.8, bone)
+    model("v_trough").box(-15, -36, 0, 15, 36, 6, OAK, PLANKS).box(-15, -36, 6, -12, 36, 22, OAK, PLANKS).box(12, -36, 6, 15, 36, 22, OAK, PLANKS).box(-15, -36, 6, 15, -33, 22, OAK, PLANKS).box(-15, 33, 6, 15, 36, 22, OAK, PLANKS)
+    model("v_saddle").ball(0, 0, 4, 12, 8, 5, "#4a2c1a", CLOTH).ball(-10, 0, 8, 4, 7, 5, "#3c2315", CLOTH)
+    model("v_fork").rod((0, 0, 0), (0, 0, 52), 1.8, OAK).rod((0, -4, 0), (0, -4, -14), .9, IRON).rod((0, 4, 0), (0, 4, -14), .9, IRON).rod((0, -4, 0), (0, 4, 0), 1.2, IRON)
+    model("v_rope").wheel(0, 0, 0, -8, 8, 3, "#9c8a62", CLOTH)
     model("v_log").rod((-15, 0, 4), (15, 0, 4), 7, TIMBER)
     m = model("v_pile")
     for row, n in enumerate((4, 3, 2)):
@@ -211,6 +232,9 @@ def _village_prop(name):
     """(which stand-in, how much to scale it)"""
     if "barrel" in name:
         return "barrel", .55 if name.endswith("_sml") else .87
+    for word, what in (("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
+        if word in name:
+            return what, 1
     for word, what in (("stool", "v_stool"), ("bucket", "v_bucket"), ("round_tall", "v_tall"), ("basket", "v_basket"), ("candle", "v_candle"), ("book_vintage_open", "v_open"), ("book", "v_book"),
                        ("sack", "v_sack"), ("wood_pile", "v_pile"), ("log_wood", "v_log"), ("hay_bale", "v_bale"), ("hay_stack", "v_stack"), ("broom", "v_broom"), ("stump", "v_stump"), ("cart", "v_cart")):
         if word in name:
@@ -236,7 +260,13 @@ def _village_part(world, part):
                 world.upright(frame, [(0, pts[0][2]), (long, pts[0][2]), (long, pts[2][2]), (0, pts[2][2])], -lift - .3, .3, colour, CLOTH)
         return
     colour, pattern = STUFF[stuff]
-    if kind == "prism":
+    if kind == "hill":
+        world.land(rest[0], colour, pattern)
+    elif kind == "skin":
+        (x, y), r, turns, z1, z2 = rest
+        for a, b in turns:
+            world.curve(x, y, z1, z2, r, a, b, colour, pattern)
+    elif kind == "prism":
         poly, z1, z2, way = rest
         if pattern == PLANKS and abs(way[1]) > abs(way[0]):
             pattern = PLANKS_Y
@@ -384,20 +414,24 @@ def scene():
         "start_zone":   "#837d72",
         "keep_f2_zone": "#6b5038",
         "keep_f3_zone": "#89847a",
-        "south_bailey": "#7e786d",
+        "south_bailey": "#6f5f4b",
         "east_bailey":  "#6f5f4b",
-        "west_bailey":  "#586a3f",
-        "forge_zone":   "#5f5852",
-        "north_bailey": "#646a56",
+        "west_bailey":  "#675a45",
+        "forge_zone":   "#655848",
+        "north_bailey": "#675b48",
         "crypt_zone":   "#4c4f56",
         "wall_zone":    "#868278",
         "village_zone": "#6a5b46",
     }
     for fs in L.FLOOR_SLABS:
         col = "#736e66" if fs.is_stair else zone_cols[fs.zone]
-        pat = STONE if (fs.is_stair or fs.zone in ("start_zone", "keep_f3_zone", "south_bailey", "wall_zone", "crypt_zone", "forge_zone")) else (
+        pat = STONE if (fs.is_stair or fs.zone in ("start_zone", "keep_f3_zone", "wall_zone", "crypt_zone")) else (
             (PLANKS if L.boards_across(fs) else PLANKS_Y) if fs.zone == "keep_f2_zone" else GROUND
         )
+        if fs.name.startswith("Bell ") and "stair" not in fs.name:  # boards
+            col, pat = "#6b5038", PLANKS if fs.name in ("Bell Room", "Bell Gallery 2", "Bell Gallery 6", "Bell Gallery 1", "Bell Gallery 5") else PLANKS_Y
+        elif fs.name in ("Main Gate passage", "Gate Stair landing", "Charnel Tower landing"):
+            col, pat = "#77736a", STONE
         if fs.name.startswith("Timber Stair"):
             world.slab(2, fs.z - 5, fs.z, fs.poly, "#6b5038", PLANKS)
         elif fs.name != "Drawbridge":  # that's a door
@@ -425,15 +459,16 @@ def scene():
             col = "#7f796d"
         else:
             col = LIMESTONE
-        if w.kind == "house":  # whatever it's built of outside, and plaster inside
-            stuff, room = V.SKINS[w.name]
+        if w.kind in ("house", "tower"):  # whatever it's built of outside, and plaster inside
+            stuff, room, *inside = V.SKINS[w.name]
+            inside = STUFF[inside[0]] if inside else ("#c9bda3", LIMEWASH)
             world.slab(2, w.z1, w.z2, w.poly, *STUFF[stuff])
             ring = w.poly if L.poly_area(w.poly) > 0 else w.poly[::-1]
             for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
                 long = hypot(bx - ax, by - ay)
                 ox, oy = (by - ay) / long, -(bx - ax) / long
-                if C.inside((ax + bx) / 2 + ox, (ay + by) / 2 + oy, room):
-                    world.slab(2, w.z1, w.z2, [(ax, ay), (ax + ox * .4, ay + oy * .4), (bx + ox * .4, by + oy * .4), (bx, by)], "#c9bda3", FLAT)
+                if room and C.inside((ax + bx) / 2 + ox, (ay + by) / 2 + oy, room):
+                    world.slab(2, w.z1, w.z2, [(ax, ay), (ax + ox * .4, ay + oy * .4), (bx + ox * .4, by + oy * .4), (bx, by)], *inside)
         elif w.kind == "deck":
             world.slab(2, w.z1, w.z2, w.poly, "#6b5038", PLANKS)
         elif w.kind != "unseen":
@@ -462,7 +497,7 @@ def scene():
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
-        _round_tower(world, tx, ty, V.BED if k in (16, 19) else -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
+        _round_tower(world, tx, ty, V.BED if k in (13, 16, 19, 22) else -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
 
     for _, poly, z1, z2 in C.tower_tops():
         world.slab(2, z1, z2, poly, STONE_DARK, STONE)
@@ -485,12 +520,16 @@ def scene():
         world.loft(low, high, z1, z2, stone[what], STONE)
 
     # ---- The main gate, the village and the walk-in houses -----------------------------------
+    fields = []
     for part in V.PARTS:
-        if part[1] != "GRASS":  # tools/walk.html has its own hills
+        if part[:2] == ("prism", "GRASS"):  # tools/walk.html draws the fields, and more beyond them
+            fields.append(part[2])
+        else:
             _village_part(world, part)
     for _, poly, z1, z2, stuff in V.DECKS:
-        world.slab(2, z1, z2, poly, *STUFF[stuff])
-    for k in (16, 17, 18):
+        if stuff != "CLIP":
+            world.slab(2, z1, z2, poly, *STUFF[stuff])
+    for k in V.DITCH_WALLS:
         world.slab(2, V.BED - 16, -32, [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]], LIMESTONE, STONE)
     for name, x, y, z, turn, size in V.MODELS:
         what, k = _village_prop(name)
@@ -532,6 +571,8 @@ def scene():
 
     # ---- 5. All 19 Doorway Archways & 4 Cardinal Wall Walk Gatehouses ----------------------
     for d in L.DOORS:
+        if d.n in W.SWINGS:
+            continue  # plank doors in timber frames
         _archway(world, d, col=CRYPT_GRANITE if d.n in (12, 13) else ASHLAR)
     for what, frame, shape, near, far in L.ARCHES:
         world.upright(frame, shape, near, far, LIMESTONE if what == "ring" else ASHLAR, STONE)
@@ -540,38 +581,14 @@ def scene():
     world.box(-108, -518, 416, 108, -512, 488, IRON, METAL)
     boards.append(["castle", 0, -519.5, 452, 270, 200, 64])
 
-    # ---- 6. 4-Level Central Castle Belfry Pavilion Roof, Nave Colonnade, Altar & Crypt -----
-    # Covered pitched slate roof over Floor 3 central Belfry Pavilion (-336..336, -240..368, Z=624)
-    _gable_roof_x(world, -344, 344, -244, 372, 624, 116, SLATE)
-    # Stone frieze beams connecting the 4 Belfry corner piers at Z=596..624
-    world.box(-320, -224, 596, 320, -176, 624, ASHLAR, STONE)
-    world.box(-320, 304, 596, 320, 352, 624, ASHLAR, STONE)
-    world.box(-320, -176, 596, -272, 304, 624, ASHLAR, STONE)
-    world.box(272, -176, 596, 320, 304, 624, ASHLAR, STONE)
-
+    # ---- 6. Nave Colonnade, Altar & Crypt ----------------------------------------------------
     for b in L.STRUCTURES:
         if b.kind in ("pillar", "crypt_pillar"):
             poly_walls.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, L.pillar_poly(b)])
         else:
             solids.append([b.x1, b.y1, b.z1, b.x2, b.y2, b.z2])
 
-        if b.kind == "bell_tower":
-            cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
-            # Lower stone belfry shaft rising through pavilion roof (448..648)
-            world.box(b.x1, b.y1, 448, b.x2, b.y2, 648, LIMESTONE, STONE)
-            world.box(b.x1 - 10, b.y1 - 10, 640, b.x2 + 10, b.y2 + 10, 658, STONE_DARK, STONE)
-            # Open 4-pier belfry lantern (658..784) housing the Great Bronze Bell
-            for px in (b.x1 + 8, b.x2 - 44):
-                for py in (b.y1 + 8, b.y2 - 44):
-                    world.box(px, py, 658, px + 36, py + 36, 784, ASHLAR, STONE)
-            world.tube(cx, cy, 686, 752, 46, 20, BRONZE, METAL, 14)
-            world.ball(cx, cy, 752, 22, 22, 12, BRONZE, METAL)
-            world.ball(cx, cy, 678, 14, 14, 14, TORCH_GLOW, GLOW)
-            # Soaring gothic slate spire up to Z = 960!
-            world.tube(cx, cy, 784, 938, 172, 6, DARK_SLATE, ROOFING, 4)
-            world.tube(cx, cy, 938, 960, 4, 2, GOLD, METAL, 6)
-
-        elif b.kind == "altar":
+        if b.kind == "altar":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             # Stepped Holy Roman limestone dais & crimson altar cloth + golden candlesticks & cross
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 14, ASHLAR, STONE)
@@ -653,8 +670,8 @@ def scene():
     for i in range(60):
         a = i / 60 * 2 * pi
         rx, ry = 2900 + (i * 197) % 1000, 2600 + (i * 163) % 900
-        if abs(cos(a) * rx) < 1100 and sin(a) < 0:
-            continue  # the village is there
+        if V.near_village(cos(a) * rx, 64 + sin(a) * ry, 220):
+            continue
         put("pine" if i % 3 else "oak_tree", cos(a) * rx, 64 + sin(a) * ry, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
 
     for kind, x, y, z, yaw, size in V.TREES:
@@ -669,7 +686,7 @@ def scene():
     doors = []
     zone_names = {z.key: z.name for z in L.ZONES}
     for d in L.DOORS:
-        if d.n == V.BRIDGE:
+        if d.n == V.BRIDGE or d.n in W.SWINGS:
             continue
         m = Shapes()
         long_x = (d.x2 - d.x1) > (d.y2 - d.y1)
@@ -711,13 +728,21 @@ def scene():
         down.rod(a, b, r * 2, IRON)
     doors.append({"n": d.n, "zones": [d.a, d.b], "to": [zone_names[d.a], zone_names[d.b]], "cost": d.cost, "z": d.z, "rect": [d.x1, V.BANK, d.x2, d.y2], "at": [0, V.OUT - 20, 0],
                   "shapes": shut, "open": down, "solid": [d.x1, V.BANK, 0, d.x2, d.y2, V.LEAF]})
-    for h in V.HOUSE_DOORS:
+    def swing(leaves):
         shut, ajar = Shapes(), Shapes()
-        for bits, hinge, angle in h["leaves"]:
+        for bits, hinge, angle in leaves:
             for stuff, poly, z1, z2 in bits:
                 colour, pattern = STUFF[stuff]
                 shut.slab(2, z1, z2, poly, colour, pattern)
                 ajar.slab(2, z1, z2, V.turned(poly, hinge, angle), colour, pattern)
+        return shut, ajar
+    for n, h in W.SWINGS.items():
+        d = L.DOOR_BY_NUM[n]
+        shut, ajar = swing(h["leaves"])
+        doors.append({"n": n, "zones": [d.a, d.b], "to": [zone_names[d.a], zone_names[d.b]], "cost": d.cost, "z": d.z, "rect": [d.x1, d.y1, d.x2, d.y2], "at": [(d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2, 0],
+                      "shapes": shut, "open": ajar, "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 188]})
+    for h in V.HOUSE_DOORS:
+        shut, ajar = swing(h["leaves"])
         x1, y1, x2, y2 = L.poly_bbox(h["poly"])
         doors.append({"n": h["n"], "zones": [h["zone"], h["name"]], "to": [zone_names[h["zone"]], "the " + h["name"]], "cost": h["cost"], "z": h["z"], "rect": [x1, y1, x2, y2],
                       "at": [*h["middle"], 0], "shapes": shut, "open": ajar, "solid": [x1, y1, h["z"], x2, y2, h["z"] + h["high"], h["poly"]]})
@@ -726,13 +751,22 @@ def scene():
         {"n": s.name, "x": s.x, "y": s.y, "z": s.z, "zone": zkey}
         for zkey, spots in L.SPAWNS.items()
         for s in spots
+        if s.kind != "window"  # those only climb out in the game
     ]
 
     # Z-aware zoneRects & areas for 4-level castle + bailey yards!
     zone_rects, areas = [], []
+    called = {h["name"]: h["name"] for h in V.HOUSE_DOORS} | {"gate room": "Gate Room", "charnel stair": "Charnel Tower", "bone tunnel": "Bone Tunnel", "bell tower": "Bell Tower", "bell room": "Bell Room"}
     for name, room, z1, z2 in V.ROOMS:
-        if name in {h["name"] for h in V.HOUSE_DOORS} or name == "gate room":
-            areas.append(["Gate Room" if name == "gate room" else name, *L.poly_bbox(room), z1 - 8, z2, room if L.poly_area(room) > 0 else room[::-1]])
+        if name in called:
+            areas.append([called[name], *L.poly_bbox(room), z1 - 8, z2, room if L.poly_area(room) > 0 else room[::-1]])
+    areas.append(["Bell Tower Gallery", *L.poly_bbox(B.octagon(B.EDGE)), B.FLOOR - 8, B.TOP, B.octagon(B.EDGE)])
+    for w in W.WALKS:
+        areas.append([w.tag, w.x1, w.start, w.x2, w.down, 200, 440, L.rect_poly(w.x1, w.start, w.x2, w.down)])
+    for st in L.WINDERS:
+        for poly, z in st.treads():
+            zone_rects.append([*L.poly_bbox(poly), st.zone, z - 24, z + 120, poly])
+            areas.append([st.name.replace(" stair", "").replace(" south", "").replace(" north", "").replace(" crypt", ""), *L.poly_bbox(poly), z - 24, z + 120, poly])
     for z in L.ZONES:
         if z.key == "wall_zone":
             continue
@@ -747,22 +781,18 @@ def scene():
     plan_polys = [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.OUTER_BUILDINGS]
     plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone", "crypt_zone") for poly in L.ZONE_POLYS[z.key]]
     plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
-    plan_polys += [[C.offset(room, 16), "#7a5c38"] for name, room, *_ in V.ROOMS[2:]]
+    plan_polys += [[C.offset(room, 16), "#7a5c38"] for name, room, *_ in V.ROOMS[2:6]] + [list(p) for p in V.PLAN + W.PLAN]
     plan_polys += [[L.rect_poly(-96, V.BANK, 96, V.OUT), "#8a6a3c"]]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
     plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if 0 <= b.z1 < 240]
     plan_polys += [[C.ROOMS[name], "#585d66"] for name in C.TOWERS]
 
-    gravel = [
-        ["line", 180, [[0, -1600], [0, -500]]],
-        ["line", 180, [[0, 880], [0, 1744]]],
-        ["line", 160, [[-1960, 64], [-1060, 64], [-960, 200]]],
-        ["line", 160, [[960, 200], [1060, 64], [1960, 64]]],
-    ]
-    worn = [[0, -960, 220], [1120, 64, 220], [-1120, 64, 220], [0, 1120, 220]]
-    puddles = [[-1280, -960, 110], [-1280, 1024, 110], [1152, -700, 90]]
-    lush = [[-1280, 200, 180], [-1280, -200, 160], [0, 1280, 180]]
-    grass = [[-1900, -512, -768, 640], [-768, 640, 768, 1700]]
+    gravel = [["line", path.wide, [[x, y] for x, y, *_ in G.centre(path)]] for path in G.PATHS]
+    worn = []
+    puddles = [[-1120, -1180, 60], [1420, -900, 74], [300, -2960, 66], [-620, -2130, 54], [1560, -2060, 58]]
+    lush = [[-1700, -200, 150], [-1500, 520, 130], [-1560, 900, 190], [460, 1560, 170], [-1100, 1560, 150], [1760, 620, 170], [1800, -420, 150], [-1960, -1480, 190], [-1640, -2260, 170], [-1180, -2900, 150],
+            [1250, -3050, 160], [1420, -2440, 150], [2060, -1700, 170], [-720, -2420, 120], [640, -2940, 130], [-420, -3090, 110]]
+    grass = [[x - r, y - r, x + r, y + r] for x, y, r in lush]
 
     start_spot = L.STARTS[0]
     return {
@@ -775,8 +805,9 @@ def scene():
         "polyWalls": poly_walls,
         "ovalPoly": L.OVAL_MID_OUT,
         "ovalIn": L.OVAL_IN,
-        "outside": [[V.YARD[0], V.YARD[1]], [V.YARD[2], V.YARD[1]], [V.YARD[2], -1800], [V.YARD[0], -1800]],
-        "hole": [-V.FENCE - 2, V.YARD[1] - 16, V.FENCE + 2, -1790],
+        "outside": V._whole(V.PALISADE),
+        "fields": fields,
+        "world_": list(V.WORLD),
         "ovalMidIn": L.OVAL_MID_IN,
         "ovalOut": L.OVAL_OUT,
         "boards": boards,
@@ -792,24 +823,26 @@ def scene():
         "worn": worn,
         "puddles": puddles,
         "lush": lush,
-        "inside": [[(x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2, (y2 - y1) / 2, z1, z2, 1, 0] for x1, y1, x2, y2, z1, z2 in L.INDOORS] + [_turned_room(*r) for r in V.ROOMS],
+        "inside": [[(x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2, (y2 - y1) / 2, z1, z2, 1, 0] for x1, y1, x2, y2, z1, z2 in L.INDOORS] + [_turned_room(name, *part, 0 if name in V.LIT else 3.5) for name, *room in V.ROOMS if name != "bell room" for part in V.LIT.get(name, [room])],
         "grass": grass,
         "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240] + [list(L.poly_bbox(C.offset(r[1], 16))) for r in V.ROOMS]
                    + [list(L.poly_bbox(p)) for p in C.SOLID],
         "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES] + [["Wrap-around Balcony", 0, -620, 256]],
-        "landBox": [-2900, -3300, 5800, 6000],
-        "shadowBox": [-2688, 2688, -3136, 2496, -180, 1020],
-        "planBox": [-2688, -3136, 2688, 2496],
+        "landBox": [-2900, -3500, 5800, 6100],
+        "shadowBox": [-2688, 2688, -3392, 2496, -180, 1260],
+        "planBox": [-2688, -3392, 2688, 2496],
         "size": [L.GX, L.GY, L.GW * L.STEP, L.GH * L.STEP],
         "routes": [[r.key, r.name, bool(r.closed), r.points] for r in L.ROUTES],
     }
 
 
-def _turned_room(name, room, z1, z2):
+def _turned_room(name, room, z1, z2, reach=3.5):
     """A room for the indoor light: its middle, half its size, floor, ceiling, and which way it's turned."""
+    if len(room) != 4:
+        room = L.rect_poly(*L.poly_bbox(room))
     (ax, ay), (bx, by), (cx, cy) = room[:3]
     long, deep = hypot(bx - ax, by - ay), hypot(cx - bx, cy - by)
-    return [(ax + cx) / 2, (ay + cy) / 2, long / 2 + 3.5, deep / 2 + 3.5, z1, z2,  # reaching just into the walls, so they're lit too
+    return [(ax + cx) / 2, (ay + cy) / 2, long / 2 + reach, deep / 2 + reach, z1, z2,  # reaching just into the walls, so they're lit too
             f"{(bx - ax) / long:.5f}", f"{(by - ay) / long:.5f}"]
 
 
