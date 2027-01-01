@@ -53,6 +53,7 @@ TEXTURES = {
     "DARK_WOOD": ("t7_wood_planks_worn", 96),
     "BEAM": ("t7_wood_beam_worn_oak_bleached_dark", (32, 128)),       # a tall picture: 32 across, 128 along the grain
     "DIRT": ("t7_dirt_grassy_forest_ground", 128),
+    "GRASS_PATCH": ("t7_grass_crab_low_sparse_green_blend", 160),     # the same with soft edges, in the yards
     "GRASS": ("t7_grass_crab_low_sparse_green", 160),
     "IRON": ("t7_metal_worn_painted_graphite_dirty", 64),
     "PLASTER": ("t7_plaster_rough_worn_01", 128),                     # houses outside: old limewash
@@ -511,6 +512,10 @@ def build():
         side = DARK_STONE if st.zone == "crypt_zone" else AGED_STONE
         for k, (poly, z) in enumerate(st.treads()):
             add_solid_poly(f"stair {st.name} {k}", poly, st.z_bot, z, FLAGSTONE, side, HIDDEN)
+    texture, size = TEXTURES["GRASS_PATCH"]
+    for n, rows in enumerate(L.YD.grass(L.floor_at)):
+        if any(spot[3] for row in rows for spot in row):
+            world.append(M.sheet(f"grass {n}", texture, [[(x, y, z, solid, x * M.COPY / size, y * M.COPY / size, x, y) for x, y, z, solid in row] for row in rows]))
     for path in G.PATHS:
         world.extend(_path(path))
 

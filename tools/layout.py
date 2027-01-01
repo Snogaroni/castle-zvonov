@@ -33,6 +33,7 @@ import rooftop as RT
 import gateyard as SG
 import stables as ST
 import roofs as RF
+import yards as YD
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -92,6 +93,7 @@ FO.make()
 RT.make()
 SG.make()
 ST.make()
+YD.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -962,7 +964,7 @@ ITEMS = [
     Item("Juggernog",        "perk",  "keep_f2_zone",  832,   328,  256, 270, "Floor 2 East Wing, beside the balcony arch"),
     Item("Deadshot",         "perk",  "keep_f3_zone",    0,  -416,  448,  90, "Belfry Crown F3 south battlement"),
     Item("Mule Kick",        "perk",  "east_bailey",  *V.spot("brewhouse", 43, -84)[:2], 64, V.spot("brewhouse", 0, 0)[2], "Inside the Brewhouse, East Stables Yard"),
-    Item("Speed Cola",       "perk",  "west_bailey", -1536,   384,   64,   0, "West Herbary Yard north garden"),
+    Item("Speed Cola",       "perk",  "west_bailey", -1580,   614,   64, 270, "West Herbary Yard, against the wall beside the Herbalist's House"),
     Item("Double Tap",       "perk",  "forge_zone",  *FO.DOUBLE_TAP, 32, FO.MILL.yaw, "SW Forge beside the waterwheel"),
     Item("Stamin-Up",        "perk",  "village_zone", *V.spot("tavern", 36, 122)[:2], 0, 0, "Inside the Bell Tavern, in the Village"),
 
@@ -1603,6 +1605,27 @@ def check():
 
 
 WORN_STONE = _worn_stone()
+
+
+def _open_ground():
+    """A quick way to ask whether a circle on the ground is clear of every wall, house and stair: free(x, y, r, z)."""
+    solid = [(w.poly, w.z1, w.z2) for w in WALLS] + [(building_geom(b)["poly"], b.base_z, 999) for b in INNER_BUILDINGS] + [(p, lo - 1, hi) for _, p, lo, hi in V.ROOMS]
+    solid += [(p, -999, 999) for p in GATEHOUSE + C.SOLID + [rect_poly(s.x1, s.y1, s.x2, s.y2) for s in STAIRS]]
+    solid += [(C.ngon(W.TX, W.TY, W.RAIL_OUT, 16), -999, 999)] + [(C.ngon((d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2, 74, 8), d.z - 1, d.z + 1) for d in DOORS]
+    solid += [(C.ngon(i.x, i.y, 30, 8), i.z - 1, i.z + 1) for i in ITEMS]
+    cells = {}
+    for p, lo, hi in solid:
+        x1, y1, x2, y2 = poly_bbox(p)
+        for i in range(int((x1 - 50) // 128), int((x2 + 50) // 128) + 1):
+            for j in range(int((y1 - 50) // 128), int((y2 + 50) // 128) + 1):
+                cells.setdefault((i, j), []).append((p, lo, hi))
+
+    def free(x, y, r, z):
+        return not any(lo <= z < hi and C.inside(x, y, p, -r) for p, lo, hi in cells.get((int(x // 128), int(y // 128)), ())) and floor_at(x, y, z) == z
+    return free
+
+
+YD.plant_weeds(_open_ground(), [(kind, x, y) for kind, x, y, *_ in V.TREES])
 
 
 # --- SVG Plan & LAYOUT.md Generator ---------------------------------------------------------

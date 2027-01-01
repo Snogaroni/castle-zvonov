@@ -221,6 +221,51 @@ def make_village_props():
     model("v_stack").loft([(-62, -70), (62, -70), (62, 70), (-62, 70)], [(-30, -40), (30, -40), (30, 40), (-30, 40)], 0, 34, STRAW, CLOTH)
     model("v_broom").rod((0, 0, 8), (-6, 0, 60), 2, OAK).tube(0, 0, 0, 14, 6, 2, STRAW, CLOTH, 7)
     model("v_stump").tube(0, 0, 0, 20, 16, 13, "#6b4f36", BURNT, 9)
+    # Weeds and flowers (tools/yards.py)
+    def blades(name, n, r, high, colour, seed):
+        rng, m = random.Random(seed), model(name)
+        for k in range(n):
+            t, far = rng.uniform(0, 2 * pi), rng.uniform(.1, 1) * r
+            x, y, lean = far * cos(t), far * sin(t), rng.uniform(.1, .45) * high
+            m.rod((x, y, 0), (x + lean * cos(t), y + lean * sin(t), high * rng.uniform(.6, 1)), 1.3, colour)
+        return m
+
+    def heads(m, n, r, low, high, colour, size, seed):
+        rng = random.Random(seed)
+        for k in range(n):
+            t, far, z = rng.uniform(0, 2 * pi), rng.uniform(0, 1) * r, rng.uniform(low, high)
+            m.rod((far * cos(t) * .6, far * sin(t) * .6, 0), (far * cos(t), far * sin(t), z), .7, "#4f6a2e")
+            m.ball(far * cos(t), far * sin(t), z, size, size, size * .7, colour)
+    blades("v_tuft", 22, 15, 32, "#5f7a2c", 1)
+    blades("v_dry", 20, 15, 32, "#94814a", 2)
+    blades("v_short", 20, 18, 5, "#5c7433", 3)
+    blades("v_strawgrass", 16, 11, 14, "#9c8550", 4)
+    heads(blades("v_meadow", 14, 12, 12, "#5f7a2c", 5), 7, 13, 11, 18, "#d9d3c0", 1.5, 6)
+    heads(blades("v_daisy", 8, 5, 5, "#56702c", 7), 4, 5, 6, 9, "#e3c23a", 1.5, 8)
+    m = model("v_clover")
+    rng = random.Random(9)
+    for k in range(26):
+        m.ball(rng.uniform(-26, 26), rng.uniform(-24, 24), 2.4, 4.4, 4.4, 1.2, "#3f6b35")
+    m = blades("v_lupine", 7, 6, 8, "#4f6f31", 10).rod((0, 0, 0), (0, 0, 24), .8, "#4f6a2e")
+    for k in range(5):
+        m.ball(0, 0, 11 + 3 * k, 2.2 - .3 * k, 2.2 - .3 * k, 1.7, "#7462b0")
+    m = blades("v_bellflower", 7, 5, 12, "#4f6f31", 11).rod((0, 0, 0), (0, 0, 32), .8, "#4f6a2e")
+    for k in range(7):
+        m.ball(2.4 * cos(2.1 * k), 2.4 * sin(2.1 * k), 14 + 2.6 * k, 1.7, 1.7, 2.1, "#b9a3b6")
+    m = model("v_mushroom")
+    for k in range(9):
+        x, y = rng.uniform(-22, 22), rng.uniform(-20, 20)
+        m.tube(x, y, 0, 3, 1, 1, "#c9bb98", FLAT, 5).ball(x, y, 3.6, 3, 3, 1.4, "#a5793f")
+    m = model("v_leaves")
+    for k in range(20):
+        x, y = rng.uniform(-26, 26), rng.uniform(-15, 15)
+        m.box(x - 2, y - 2, 0, x + 2, y + 2, .6, ("#8a4f22", "#a46a26", "#6d6b2c")[k % 3])
+    m = blades("v_shrub", 20, 26, 46, "#6a7040", 12)
+    for k in range(12):
+        m.ball(rng.uniform(-28, 28), rng.uniform(-28, 28), rng.uniform(16, 44), 9, 9, 7, "#5f6a38", LEAVES)
+    m = model("v_rubble")
+    for k in range(9):
+        m.ball(rng.uniform(-15, 15), rng.uniform(-14, 14), 6 if k > 5 else 3, 8, 7, 6, "#6f6c66", STONE)
     m = model("v_cart")
     m.box(-30, -60, 26, 30, 34, 30, OAK, PLANKS)
     for x in (-32, 29):
@@ -238,7 +283,10 @@ def _village_prop(name):
     """(which stand-in, how much to scale it)"""
     if "barrel" in name:
         return "barrel", .55 if name.endswith("_sml") else .87
-    for word, what in (("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_hand", "v_hand"), ("bones_skeleton", "v_skeleton"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
+    for plant, model_name in L.YD.PLANTS.items():
+        if name == model_name:
+            return {"straw": "v_strawgrass", "tall daisy": "v_daisy"}.get(plant, "v_" + plant), 1.35 if plant == "tall daisy" else 1
+    for word, what in (("rubble_pile", "v_rubble"), ("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_hand", "v_hand"), ("bones_skeleton", "v_skeleton"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
         if word in name:
             return what, 1
     for word, what in (("stool", "v_stool"), ("bucket", "v_bucket"), ("round_tall", "v_tall"), ("basket", "v_basket"), ("candle", "v_candle"), ("book_vintage_open", "v_open"), ("book", "v_book"),
@@ -753,8 +801,7 @@ def scene():
     gravel = [["line", path.wide, [[x, y] for x, y, *_ in G.centre(path)]] for path in G.PATHS]
     worn = []
     puddles = [[-1120, -1180, 60], [1420, -900, 74], [300, -2960, 66], [-620, -2130, 54], [1560, -2060, 58]]
-    lush = [[-1700, -200, 150], [-1500, 520, 130], [-1560, 900, 190], [460, 1560, 170], [-1100, 1560, 150], [1760, 620, 170], [1800, -420, 150], [-1960, -1480, 190], [-1640, -2260, 170], [-1180, -2900, 150],
-            [1250, -3050, 160], [1420, -2440, 150], [2060, -1700, 170], [-720, -2420, 120], [640, -2940, 130], [-420, -3090, 110]]
+    lush = [list(spot[:3]) for spot in L.YD.LUSH]
     grass = [[x - r, y - r, x + r, y + r] for x, y, r in lush]
 
     start_spot = L.STARTS[0]
