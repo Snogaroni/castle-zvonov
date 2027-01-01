@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 0.24 made, not built for the game yet
+**Last changed:** 1 January 2027, holes around the Crypt gates fixed in 0.24 (not built for the game yet)
 
-## What works now (Version 0.23: built and in the game. The user has walked around in 0.22.1)
+## What works now (Version 0.23: built and in the game. The user is playing it)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
@@ -42,7 +42,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Made, not built for the game yet
 
-- **0.24, in the browser castle:** the West Herbary Yard. 25,927 brushes, 0 problems. All layout, script, light, walking, and jumping checks pass. It has two new colors of our own, copper and tonic green (`CLOTHS` in `tools/art.py`). `tools/paths.py` needs the build.
+- **0.24, in the browser castle:** the West Herbary Yard, and no more holes you can see the sky through (0.23 has them at both ends of the Bone Tunnel). `tools/holes.py` looks for them in every map we make. 25,927 brushes, 0 problems. All layout, script, light, walking, and jumping checks pass. It has two new colors of our own, copper and tonic green (`CLOTHS` in `tools/art.py`). `tools/paths.py` needs the build.
 
 ## Next
 

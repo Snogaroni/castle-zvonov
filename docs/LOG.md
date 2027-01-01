@@ -8,6 +8,7 @@ Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md
 - **Changed:** `tools/herbary.py` is new. The still and the testers' table stand in the middle, so the loop (L6) goes around them: 144 at its narrowest, from 430. Zombie spawn WB2 moved from under the still to beside the beehives. The wheelbarrow went behind the herb beds. One new torch in the corner with the beds.
 - **All signs:** `write()` in `tools/forge.py` puts narrow letters (I, full stop, exclamation mark) in the middle of their space. "FREE DR INKS" looked wrong.
 - **Checked:** Layout checks, 25,927 brushes with 0 problems, the script check, 204 probes, every robot walk (14 new ones around the new things), the jump test from 393 spots, a search for gaps somebody could get stuck in, and pictures of everything.
+- **Holes (the user's pictures from 0.23):** "Opening the door causes the door frame to become invisible." The gates were fine. Undersides of walls, and the outside of the Charnel Tower underground, were painted `caulk`, which isn't drawn, even where they were in the open: over the tunnel in the Crypt's north wall, and both sides of the opening at the tower's end. `tools/holes.py` found 204 such faces. Walls that don't stand on the ground now have a drawn underside (`greybox.py`), and so do the tops of the round wall towers. 0 left, same number of brushes.
 - **Left over:** Build it for the game, then run `tools/paths.py`.
 
 ## 1 January 2027, 3:03 PM: v0.23 new roofs, greener yards, and the East Stables

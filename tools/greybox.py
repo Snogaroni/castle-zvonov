@@ -18,6 +18,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 
 import castle as C
 import ground as G
+import holes
 import layout as L
 import light
 import mapfile as M
@@ -211,7 +212,7 @@ def _bastion_tower(world, name, cx, cy, z1, z2, r=92, body_mat=CURTAIN_STONE):
     ring = lambda k: [(round(x, 2), round(y, 2)) for x, y in C.ngon(cx, cy, k, 16)]
     world.append(_poly_prism(f"{name} body", ring(r), z1, z2, body_mat, body_mat, ghost=True))
     world.append(_loft(f"{name} foot", ring(r + 18), ring(r + 3), z1, z1 + 150, body_mat))
-    world.append(_poly_prism(f"{name} crown", ring(r + 10), z2, z2 + 20, AGED_STONE, AGED_STONE, ghost=True))
+    world.append(_poly_prism(f"{name} crown", ring(r + 10), z2, z2 + 20, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
 
 
 def _upright(name, piece, paint, ghost=True):
@@ -332,7 +333,9 @@ def _house_wall(name, w):
     """A piece of a house's wall: plaster inside, whatever the house is built of outside. The round tower has stone inside."""
     stuff, room, *inside = V.SKINS[w.name]
     inside = STUFF[inside[0]] if inside else TEXTURES["PLASTER_IN"]
-    outside, ends = (HIDDEN if w.z2 <= W.YARD else STUFF[stuff], STUFF[stuff]) if w.kind == "tower" else (STUFF[stuff], BEAM_FLAT)
+    outside, ends = (STUFF[stuff],) * 2 if w.kind == "tower" else (STUFF[stuff], BEAM_FLAT)
+    if w.kind == "tower" and w.z2 <= W.YARD:  # underground it's all the inside's stone. The sides of the tunnel's opening show too
+        outside = ends = inside
     poly = w.poly if L.poly_area(w.poly) > 0 else w.poly[::-1]
     paints = []
     for a, b in zip(poly, poly[1:] + poly[:1]):
@@ -543,7 +546,7 @@ def build():
             paint = BLOCK_STONE
         else:
             paint = castle_stone(w.z1)
-        add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint, paint if w.kind == "gate" and w.z1 > 0 else HIDDEN)
+        add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint, HIDDEN if w.z1 <= -32 or w.z1 == W.YARD else paint)  # the underside shows, unless it's on the ground
         if w.kind == "parapet":
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
 
@@ -897,6 +900,7 @@ def check(text, solid_polys):
                     problems.append(f"Overlapping solid brushes: {na} and {nb}")
 
     problems += check_buttons(entities, keys)
+    problems += holes.check(entities[0], HIDDEN, UNSEEN)
     problems += light.check(blocks, [(it.name, it.x, it.y, it.z) for it in L.ITEMS] + [(g[0], g[3], g[4], L.ZONE_BY_KEY[g[2]].z) for g in WALL_GUNS])
 
     script = SCRIPT.read_text(encoding="utf-8") if SCRIPT.exists() else ""

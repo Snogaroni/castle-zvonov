@@ -21,6 +21,8 @@ Every version of Castle Zvonov, newest first.
 - **Under the balcony:** The three dark corners are a waiting room (soon), two beds (one patient is blooming), and the desk where he wrote the labels.
 - **Two things to run around:** You can run around the still, around the testers' table, or around both. The loop is 144 wide at its narrowest. The yard used to be wide open.
 - **Signs:** The letter I now sits in the middle of its space on every sign in the castle.
+- **Holes around the Crypt gates:** Fixed. At both ends of the Bone Tunnel you could see the sky through the stone. It wasn't the gates: that stone was never drawn, and you only saw it once a gate let you down there.
+- **About 200 smaller holes:** Fixed too. Most were thin strips at the tops of arches and windows. The biggest were under the tops of four wall towers.
 - **BO3 map:** 25,927 brushes, 0 problems. Not built for the game yet.
 
 ## 0.23: New roofs, greener yards, and the East Stables
