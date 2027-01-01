@@ -1432,7 +1432,7 @@ def picture():
     pts_str = lambda poly: " ".join(f"{sx(x):.1f},{sy(y):.1f}" for x, y in poly)
 
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Segoe UI, system-ui, sans-serif">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="Segoe UI, system-ui, sans-serif">',
         f'<rect width="{w}" height="{h}" fill="#1b1c1e"/>',
     ]
     for ob in OUTER_BUILDINGS:
