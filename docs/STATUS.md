@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 0.23 made, not built for the game yet
+**Last changed:** 1 January 2027, after 0.23
 
-## What works now (Version 0.22.2: built and in the game. The user has walked around in 0.22.1)
+## What works now (Version 0.23: built and in the game. The user has walked around in 0.22.1)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
@@ -18,13 +18,13 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
-- **BO3 map source:** 20,751 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
-- **Light (`tools/light.py`, `tools/art.py`):** 177 wall torches with flame, flicker, and shadows, 204 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.22.2` (1 Jan 2027, 2:26 PM, backed up in `D:\Castle Zvonov builds\0.22.2 (2027-01-01 2.26 PM)`): ledges 32 high (`LEDGE` in `tools/castle.py`), a stone arch into each wing, and a wall or beam under every beam end. Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
+- **BO3 map source:** 24,725 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
+- **Light (`tools/light.py`, `tools/art.py`):** 180 wall torches with flame, flicker, and shadows, 204 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
+- **Last built on PC:** `Castle Zvonov 0.23` (1 Jan 2027, 3:03 PM, backed up in `D:\Castle Zvonov builds\0.23 (2027-01-01 3.03 PM)`): new roofs (`tools/roofs.py`), green yards with clutter and Speed Cola off the street (`tools/yards.py`), and the East Stables Yard (`tools/stables.py`). Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
 
 ## Not tried yet
 
-- **Everything in 0.23, once it's built:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
+- **Everything in 0.23, in the game:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
 - **The furnished top (0.21) and South Gate Yard (0.22), in the game:** the frame rate (the roof is the busiest view in the castle), the flags against the sky, zombies getting around the feast tables, crane, and crossbow, the new loop around the statue, and how dark the corners by the stalls and the toll booth are.
 - **The furnished Crypt (0.19) and Forge (0.20), in the game:** how dark the Crypt is, our own soot black, Pack-a-Punch under its hood, zombies between the tombs, and the loop around the furnace and pit.
 - **The furnished hall (0.17) and gallery (0.18), in the game:** zombies finding their way around the benches, screens, and bookcases, our own brass and silver, the light from the fires and candle wheels, the leaded windows, dark tower rooms, and the frame rate.
@@ -42,11 +42,11 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Made, not built for the game yet
 
-- **0.23, in the browser castle:** new roofs (`tools/roofs.py`), green yards with clutter and Speed Cola off the street (`tools/yards.py`), and the East Stables Yard (`tools/stables.py`). 24,725 brushes, 0 problems, 180 torches, 1,467 stock plants. All layout, script, light, walking, and jumping checks pass. `tools/paths.py` needs the build.
+- Nothing right now.
 
 ## Next
 
-1. Build 0.23 for the game. Until then the user plays 0.22.2 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. The user plays 0.23 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
 4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). Done: the hall, the gallery, the Crypt, the Forge, the top, and the South Gate and East Stables yards. The West Herbary and North Abbey yards have gardens and clutter, but no story of their own yet. The user picks the next one.
