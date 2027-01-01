@@ -24,6 +24,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Radiant safety:** Never edit `map/zm_zvonov.map` while Radiant is open. Run `sync.ps1 from-game` first.
 - **PowerShell PATH:** `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` and may be missing from default shell `PATH`. `sync.ps1` prepends them automatically; prepend them in manual commands too.
 - **Build backups:** Every BO3 build is saved in `D:\Castle Zvonov builds` (outside OneDrive so ~2 GB builds don't sync). Never delete a saved build unless asked.
+- **`to-game` doesn't send the main map:** The sky, sun volumes, and player starts are in `map/zm_zvonov.map`. After any change to them, run `from-game`, `py tools/greybox.py setup`, then `map-to-game` before `build`.
 
 ## Checking & layout
 
@@ -32,4 +33,5 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Layout constraints:** Stacked multi-story floors (e.g. the 3-story central castle) require distinct non-overlapping Z-range `info_volume`s, floor cutouts over stairwells, and staircase step rise ≤ 18 units.
 - **Gates and triggers:** A gate needs a gap at its very middle, about 72 above the floor, or the game can't see the trigger through the bars. `greybox.py` checks this.
 - **Balcony over a yard:** Zone volumes must not overlap in height. The yards stop at Z 240 under the balcony, or the player would count as being in both places.
+- **Rounded corners:** Move an outline in first, then round it. Moving a rounded outline in by more than its rounding folds the corners over and makes broken brushes.
 - **Bulges on the castle:** Every part in `tools/castle.py` has to be convex and overlap the core rectangle. Keep new walls clear of the four castle stairs, which lean on the old rectangle.

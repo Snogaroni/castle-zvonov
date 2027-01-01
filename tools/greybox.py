@@ -13,6 +13,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
 import json
 import sys
 import zlib
+from itertools import combinations
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import castle as C
@@ -675,6 +676,9 @@ def check(text, solid_polys):
     brush_count = 0
 
     for e, k in zip(entities, keys):
+        for planes, _ in M.sides_of(e):
+            if any(M.dot(out, out) < 1e-9 for out, _ in planes):
+                problems.append(f"Brush in {k['classname']} has a side with no area")
         for corners, textures in M.blocks_of(e):
             brush_count += 1
             if not corners:
@@ -683,6 +687,8 @@ def check(text, solid_polys):
             box = M.bounds(corners)
             if min(box[n + 3] - box[n] for n in range(3)) < 0.5:
                 problems.append(f"Zero-thickness brush in {k['classname']}: {box}")
+            if any(M.dist(p, q) < 0.1 for p, q in combinations(corners, 2)):
+                problems.append(f"Sliver corner on a brush in {k['classname']}: {box}")
 
     for i, (na, pa, az1, az2) in enumerate(solid_polys):
         for nb, pb, bz1, bz2 in solid_polys[i + 1:]:

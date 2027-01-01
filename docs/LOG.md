@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027: v0.11.1 getting ready to build in BO3
+
+- **Asked for:** Get 0.11 ready for Black Ops III.
+- **Found:** The PC steps left out `map/zm_zvonov.map`, which changed after 0.3 (bigger, deeper sky and a new start). Also 188 worn stones with folded corners, 5 of them with a side that had no area.
+- **Changed:** `worn_block` in `tools/castle.py` rounds each level after moving it in. `greybox.py` checks for sides with no area and sliver corners. New build steps in `docs/STATUS.md`.
+- **Checked:** Layout checks, 6,376 brushes with 0 problems, every spawn and start on a floor, clear of walls, and in its own zone. All textures and stock prefabs were already in 0.3, which compiled. Running `greybox.py setup` on the 0.3 main map gives exactly the current one. Browser castle opens with no errors.
+- **Left over:** Everything in the Mod Tools: script check, compile, and playtest.
+
 ## 31 December 2026: v0.11 timber framing
 
 - **Asked for:** Beams under the wooden planks, based on real architecture, because the floors looked unsupported from below.

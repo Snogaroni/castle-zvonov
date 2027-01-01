@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 31 December 2026
+**Last changed:** 1 January 2027
 
-## What works now (Version 0.11: source & browser preview ready)
+## What works now (Version 0.11.1: source & browser preview ready)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13).
@@ -18,7 +18,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Not tried yet
 
-- **Compile & playtest 0.11 in BO3.** Nothing since 0.3 has been compiled, and the map has about 5 times as many brushes as 0.7. Check zombie pathing and frame rate on the balcony first.
+- **Compile & playtest 0.11.1 in BO3.** Nothing since 0.3 has been compiled, and the map has about 5 times as many brushes as 0.7. Check zombie pathing and frame rate on the balcony first.
 
 ## Made, not in a version yet
 
@@ -26,8 +26,8 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Next
 
-1. The user walks 0.11 on PC and decides what comes next.
-2. On PC, close Radiant/BO3, pull, then run `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, and playtest.
+1. The user walks 0.11.1 on PC and decides what comes next.
+2. On PC, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`. The first three send the new sky and player start, which `to-game` doesn't. Then playtest.
 3. On PC, run `py tools/find_textures.py` to list the Der Eisendrache textures in the Mod Tools (`docs/TEXTURES.md`), then choose walls, floors, and ground in `tools/textures.json`.
 4. Replace the temporary Forge power switch with the waterwheel power quest, then dress one area at a time.
 

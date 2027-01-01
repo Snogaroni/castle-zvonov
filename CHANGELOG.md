@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.11.1: Ready to build in Black Ops III
+
+*Being made*
+
+- **Battlements and cap stones fixed:** 188 of the worn stones had corners folded over themselves, and 5 of those had a broken side that could upset Compile. They're clean now, with slightly rounder tops.
+- **Stricter check:** The map builder now refuses to write a map with broken or sliver-thin corners.
+- **Build steps fixed:** The sky and player starts are in the main map file, which `to-game` doesn't copy. The steps in `docs/STATUS.md` now include it. Without it, the Crypt would sit outside the old 0.3 sky.
+- **BO3 map source:** 6,376 brushes, 0 problems. Not compiled yet.
+
 ## 0.11: Timber framing under the planks
 
 *31 December 2026, 4:28 PM*

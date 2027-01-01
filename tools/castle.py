@@ -419,13 +419,15 @@ def tower_tops():
 
 def worn_block(what, poly, z, high, rng):
     """One battlement or cap stone: soft corners, a worn sloping top, and now and then a broken one."""
-    poly = soften(poly, 6)
+    # Each level is rounded off after it's moved in. Moving a rounded outline in by more than its rounding folds the corners over
+    level = lambda d, r: soften(offset(poly, -d), r)
     if rng.random() < .13:
         high *= rng.uniform(.35, .55)
     else:
         high *= rng.uniform(.88, 1.14)
     mid = z + high * rng.uniform(.55, .72)
-    out = [(what, poly, offset(poly, -1.5), z, round(mid, 1)), (what, offset(poly, -1.5), offset(poly, -rng.uniform(5, 8)), round(mid, 1), round(z + high, 1))]
+    foot, waist, top = level(0, 6), level(1.5, 5), level(rng.uniform(5, 8), 3)
+    out = [(what, foot, waist, z, round(mid, 1)), (what, waist, top, round(mid, 1), round(z + high, 1))]
     return [(w, [(round(x, 2), round(y, 2)) for x, y in a], [(round(x, 2), round(y, 2)) for x, y in b], z1, z2) for w, a, b, z1, z2 in out]
 
 
