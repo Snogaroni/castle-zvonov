@@ -20,6 +20,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 - **What to run:** Scripts-only change = Link only. Geometry or collision change = Compile, Light, and Link.
 - **Game locks files:** Close Black Ops III before running `sync.ps1 built-to-game` or `load-build`; the game holds `.ff`/`.xpak` open while running.
+- **Some stock models are broken:** `p7_basket_wicker_01` makes Link print `not a valid physpreset asset`, and still finish. Read the lines under Link, not only `done`.
 - **Spaces-in-path warning:** The warning at the end of Link about spaces in the folder path is harmless. Verify Link printed `done` and updated `zm_zvonov.ff`.
 - **Radiant safety:** Never edit `map/zm_zvonov.map` while Radiant is open. Run `sync.ps1 from-game` first.
 - **PowerShell PATH:** `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` and may be missing from default shell `PATH`. `sync.ps1` prepends them automatically; prepend them in manual commands too.
@@ -65,6 +66,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Look above a gate that slides up:** A 148-tall gate needs 148 of solid wall over it, or it comes out on the floor above. The Crypt gates sink into solid stone instead.
 - **Real metal is black in the dark:** The Mod Tools' brass, gold, and silver have no colour of their own, only what they mirror. By candlelight, use worn paint in that colour instead (`CLOTHS` in `tools/art.py`).
 - **Thin layers need 0.5 or more:** The map builder turns down anything thinner than about 0.4, so stack flat decorations in steps of at least 0.5.
+- **Look before saying something isn't there:** Most parts have no name in the code, so searching for a word proves nothing. The bell's clapper was an unnamed iron ball. Take a picture first.
 - **Look at textures, don't trust names:** `t7_stone_granite_cracked_dark` is a flat near-black. Open the picture in the Mod Tools' `texture_assets` before using a material.
 - **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
 - **Layout constraints:** Stacked multi-story floors (e.g. the 3-story central castle) require distinct non-overlapping Z-range `info_volume`s, floor cutouts over stairwells, and staircase step rise ≤ 18 units.

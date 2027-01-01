@@ -200,7 +200,7 @@ def _outside():
 
 
 def _inside():
-    # The bell on its beam, with iron straps, and a rope that hangs down the middle of the south stair
+    # The bell on its beam, with iron straps, and a rope that somebody has cut. Its clapper hangs in the smithy: see tools/forge.py
     for (r1, z1), (r2_, z2) in zip(((48, 686), (44, 693), (37, 702), (31, 718), (27, 736), (20, 747)), ((44, 693), (37, 702), (31, 718), (27, 736), (20, 747), (9, 752))):
         PARTS.append(("loft", "BRASS", [r2(p) for p in C.ngon(X, Y, r1, 16)], [r2(p) for p in C.ngon(X, Y, r2_, 16)], z1, z2))
     a = At(X, Y, (0, 1), FLOOR, "Bell")
@@ -209,11 +209,11 @@ def _inside():
         a.box("IRON", -10.2, 10.2, w - 3, w + 3, 132.6, 153.4)
         a.rod("IRON", (0, w, 134), (0, w * .5, 110), 2.2)
     a.rod("IRON", (0, 0, 134), (0, 0, 110), 3)
-    a.round("IRON", 0, 0, 3, 38, 50, 2)
-    a.round("IRON", 0, 0, 6.5, 32, 40, 4)
     a.rod("BEAM", (0, 30, 143), (-34, 30, 150), 2.6)
     x, y = polar(52, 320)
-    PARTS.append(("rod", "LINEN", (x, y, FLOOR + 146), (x, y, FLOOR - 76), .9))
+    PARTS.append(("rod", "LINEN", (x, y, FLOOR + 146), (x, y, FLOOR + 74), .9))
+    for k in range(3):
+        PARTS.append(("rod", "LINEN", (x, y, FLOOR + 75), (x + 2.4 * cos(2.1 * k), y + 2.4 * sin(2.1 * k), FLOOR + 66), .5))
     # The ceiling: boards on beams that run the whole way across
     PARTS.append(("prism", "FLOOR", octagon(IN + 2), TOP - 3, TOP, (1, 0)))
     for s in (-112, -56, 0, 56, 112):

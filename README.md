@@ -18,7 +18,7 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 |---|---|
 | **Great Chapel Hall** (floor 1) | Start. Benches and a painted altar, a fireplace and a high table, and six small furnished rooms around it. Twin staircases, Quick Revive |
 | **Triforium Gallery** (floor 2) | Lord Slavomil's own rooms: bedchamber, library, sitting room, and eight small rooms in the towers and wings. Open view down into the hall, a balcony around the whole castle, two covered walks out to the wall, Juggernog |
-| **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, a bell tower you can climb, Deadshot |
+| **Belfry Crown** (floor 3) | An unfinished feast on the roof, six tower tops, a bell tower you can climb, Deadshot |
 | **Crypt** (basement) | Pack-a-Punch, behind two power-locked gates. The tombs of the lords of Zvonov, the furnace where the grave goods were melted down, and walls of bones |
 | **South Gate Yard** | The main gate with its drawbridge, and a tight stair up to the wall |
 | **Village** (outside the wall) | Bell Tavern with Stamin-Up, Weaver's Cottage, zombies climbing out of two boarded-up houses, and a timber stair back over the wall |
@@ -47,6 +47,8 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | ![A wall painting in the Crypt of skeletons dancing with the cook, the monk, the lady and the lord](docs/images/dance-of-the-dead.jpg) | ![A big stone tomb in the Crypt under a red and gold roof, with a portrait behind it](docs/images/slavomils-tomb.jpg) |
 | **Where the bell was cast** | **The bell founder's notes** |
 | ![A clay bell mould hanging over a stone pit in the Forge, beside a tall stone furnace](docs/images/bell-foundry.jpg) | ![A drawing of the bell marked too big, and a bed sheet that says do not ring it](docs/images/founders-notes.jpg) |
+| **The feast on the roof** | **The beacon** |
+| ![A red cloth roof over the lord's chair, with long tables, a red carpet and strings of little flags](docs/images/rooftop-feast.jpg) | ![A fire in an iron basket, beside a bed sheet that says help and a sign that says nobody came](docs/images/beacon.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
 

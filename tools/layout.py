@@ -29,6 +29,7 @@ import gallery as GA
 import hall as H
 import tombs as TB
 import forge as FO
+import rooftop as RT
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +86,7 @@ H.make()
 GA.make()
 TB.make()
 FO.make()
+RT.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide

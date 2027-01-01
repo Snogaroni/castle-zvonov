@@ -6,6 +6,23 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.21: The top of the castle, and the feast nobody finished
+
+*1 January 2027, 1:18 PM*
+
+- **The story on the roof:** Lord Slavomil held a feast for the bell's first ringing. It's still laid out, and around it stands everything people tried afterwards to make the bell stop.
+- **The feast:** His chair stands under a red cloth roof at the north end, with a speech, his picture on an easel, and two long tables of food. A red carpet runs there from the bell tower. One bench went over when everybody ran.
+- **Flags and banners:** Strings of little flags run from the bell tower to the corners of the castle, and banners hang under its gallery.
+- **The bell:** The clapper is really gone now, and there's an empty hook. In 0.20 it hung in the smithy, but I'd left one in the bell too. There are mattresses and pillows under the bell, ropes holding it, a saw stuck in its beam, and its own rope has been cut.
+- **Great crossbow:** In the east wing, as big as a cart and pointed at the bell. Six bolts are stuck in the tower and its roof. None of them hit.
+- **Crane:** The wheel that two men walked in to lift the bell. It broke when they tried to take the bell down.
+- **Beacon:** In the west wing, still burning, beside a bed sheet that says HELP.
+- **Tower tops:** The bell ringer's bed, a pigeon loft, the roofers' workshop, the night watch's camp, a pot of hot pitch over the gate, and the musicians' drums and trumpets.
+- **Around the edge:** Straw targets by Deadshot (somebody hung the lord's picture on one), stones and arrows for the walls, and the washing by the east stairs.
+- **A count on the wall:** On the west side of the bell tower, somebody kept count of the rings.
+- **Room to fight:** The rooftop loop is about 315 wide at its narrowest (it was about 335), and the ways to the stairs, towers, and perk are as wide as before.
+- **BO3 map:** 18,917 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.20: The Forge, where the bell was cast
 
 *1 January 2027, 12:38 PM*

@@ -2,11 +2,22 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 1:18 PM: v0.21 the top of the castle
+
+- **Asked for:** "Furnish the top".
+- **Changed:** New `tools/rooftop.py`. The feast for the bell's first ringing at the north end, strings of flags and banners on the bell tower, a great crossbow in the east wing with six bolts stuck in the tower, a treadwheel crane, a beacon in the west wing, straw targets by Deadshot, stones and arrows, washing by the east stairs, a count of the rings on the tower's west side, and something in each of the six tower tops. In `tools/belltower.py`, the clapper is gone and the bell's rope is cut.
+- **Story:** From `START.md`: Lord Slavomil's big day, and the bell that won't stop. New: what everybody tried afterwards (a crossbow, a crane, a saw, ropes, mattresses, a beacon), and who took the blame.
+- **Found:** In 0.20 I told the user the bell never had a clapper, but it did: I'd only searched the code for the word, and that part has no name there. It's really gone now. The washing line first stood by the north wall, where it left about 30 between it and the corner of the east stairs, so it moved to the stairs' own wall. Red paint on dark wood was hard to read, so signs have white boards now. The first build finished, but Link said the stock basket `p7_basket_wicker_01` asks for something the Mod Tools don't have. I swapped it for `p7_cai_basket_reed_b` and built it again. The first build is still saved, but it was never in the game.
+- **Checked:** Layout checks (the rooftop loop is 317 wide at its narrowest; it was 336), the width of the way to 18 spots on the roof compared with 0.20, 18,917 brushes with 0 problems, a robot walk of 81 paths in the browser castle (12 new ones on the roof), and pictures from about 35 spots. `tools/paths.py` read the built map: zombies can reach 97 of 97 places it looks at.
+- **Built:** List 4 s, Compile 66 s, Light 485 s, Link 95 s, with no errors. Copied into the game.
+- **Version:** `0.21` (1 January 2027, 1:18 PM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 12:38 PM: v0.20 the Forge, where the bell was cast
 
 - **Asked for:** "Furnish the Forge".
 - **Changed:** New `tools/forge.py`. A bell furnace and a real casting pit in the middle of the yard, an open smithy, a waterwheel and trough on the mill, a clay shed, the bell founder's notes and desk, and barrels of pitch. Two of the three closed buildings (the Foundry and the Smelter) are gone: the smithy and the shed stand there now. Double Tap moved beside the waterwheel, and the three cobblestone paths and two loops go around the pit.
-- **Story:** From `START.md`: Zdislava's angry notes in the forge. New: the bell in the tower never had a clapper, so now it hangs in her smithy, and the bell still rings.
+- **Story:** From `START.md`: Zdislava's angry notes in the forge. New: she took the clapper out of the bell, so now it hangs in her smithy, and the bell still rings. (This note first said the bell never had one. That was wrong: it did, until 0.21.)
 - **For later:** The waterwheel stands still with its water shut off, ready for the power quest. The pitch doesn't burn.
 - **Found:** The first layout left only about 70 between the furnace and the mill, but the loop check said 112 because it only measured straight across. It measures at an angle too now. The furnace and pit moved towards the castle, the mill got shallower, and the first build was stopped before it was saved. `tools/paths.py` reads the last compiled map, so running it before Compile was done gave 0.19's answer. Ran it again on the new map.
 - **Checked:** Layout checks (the Forge's loop is 136 wide at its narrowest; it was 432 when the yard was empty), 17,241 brushes with 0 problems, light boxes in every yard compared with 0.19, a robot walk of 69 paths in the browser castle (9 new ones in the Forge), and pictures from about 25 spots. `tools/paths.py` read the built map: zombies can reach all 97 places it looks at.
