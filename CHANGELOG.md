@@ -6,6 +6,23 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.24: The West Herbary Yard, and Brother Havel's testers
+
+*Being made*
+
+- **The story in the yard:** Brother Havel started with cough syrup. Then Lord Slavomil asked for guards who don't get tired. Every perk in the castle was brewed here, and every one had a tester.
+- **The still:** A big copper still in the middle of the yard, under an eight-sided roof like the Bell Tower's. It's on batch 41, and most lived. The fire is still burning, because nobody will go near it.
+- **The testers:** Five of them sat down for a free drink. One felt nothing. One finished eating before the food came. One has two of everything, and one has three hands. The last one is still running, and you can see his footprints around the table.
+- **The goat:** He's the only tester who liked it. He stands on the barrels and eats the labels.
+- **The barrels:** MILD, LOUD, and RUN.
+- **The spill:** A barrel fell over by the garden in spring. Please do not water the cabbage.
+- **Leeches:** New ones on the left, used ones on the right.
+- **The signpost:** PATIENTS go to the house. CURED points to the graveyard.
+- **Under the balcony:** The three dark corners are a waiting room (soon), two beds (one patient is blooming), and the desk where he wrote the labels.
+- **Two things to run around:** You can run around the still, around the testers' table, or around both. The loop is 144 wide at its narrowest. The yard used to be wide open.
+- **Signs:** The letter I now sits in the middle of its space on every sign in the castle.
+- **BO3 map:** 25,927 brushes, 0 problems. Not built for the game yet.
+
 ## 0.23: New roofs, greener yards, and the East Stables
 
 *1 January 2027, 3:03 PM*

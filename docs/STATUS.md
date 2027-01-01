@@ -2,7 +2,7 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, after 0.23
+**Last changed:** 1 January 2027, 0.24 made, not built for the game yet
 
 ## What works now (Version 0.23: built and in the game. The user has walked around in 0.22.1)
 
@@ -14,6 +14,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Outside:** 5 yards of dirt with curved cobblestone paths (`tools/ground.py`), 22 solid wall buildings, 360° Wall Walk. 25 doors between areas, 20 stairs, 56 spawns, 18 loops (`All checks passed.`).
 - **Forge (`tools/forge.py`, `forge_zone`, Z 32):** power switch, Double Tap by the waterwheel. Furnished: the bell furnace and a real casting pit in the middle (the loop goes around them), an open smithy with the bell's clapper, the bell founder's notes, a stopped waterwheel, and a clay shed.
 - **South Gate Yard (`tools/gateyard.py`, `south_bailey`, Z 64):** furnished. Lord Slavomil's statue and a crashed cart in the middle (the loop goes around them), the toll booth with Matous in it, goods taken for toll, two loaded carts, two market stalls, a pillory, and the guards' training corner.
+- **West Herbary Yard (`tools/herbary.py`, `west_bailey`, Z 64):** furnished in 0.24. Brother Havel's copper still and the testers' table in the middle (the loop goes around them), labelled barrels with a goat on top, a giant cabbage, leeches, a signpost, and a waiting room, two beds, and a desk under the balcony.
 - **Ways up (`tools/walks.py`):** the Charnel Tower stair (Door 26), two covered walks from the balcony to the Wall Walk (Doors 27, 28), and the Forge corner stair (Door 29). Walls beside the stairs are low and slope with the steps.
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
@@ -36,20 +37,19 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **The 0.14 light and torches, and everything new in 0.15:** rooms that are too dark or bright, flames that look wrong, the drawbridge swinging down, house doors, zombies following inside, and perks and boxes in their new spots.
 - **Rest of the 0.13 playtest.** The user said it "seems to run fine". Not heard back yet on:
   - the balcony arches, and zombies coming through them (the narrowest are 48 wide)
-  - the power switch working in its new spot
   - zombies following around the balcony and up the stairs
-  - all the gates opening, including the 2 Crypt gates once the power is on
+  - the power switch working in its new spot, and all the gates opening, including the 2 Crypt gates once the power is on
 
 ## Made, not built for the game yet
 
-- Nothing right now.
+- **0.24, in the browser castle:** the West Herbary Yard. 25,927 brushes, 0 problems. All layout, script, light, walking, and jumping checks pass. It has two new colors of our own, copper and tonic green (`CLOTHS` in `tools/art.py`). `tools/paths.py` needs the build.
 
 ## Next
 
-1. The user plays 0.23 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. Build 0.24 for the game. Until then the user plays 0.23 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
-4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). Done: the hall, the gallery, the Crypt, the Forge, the top, and the South Gate and East Stables yards. The West Herbary and North Abbey yards have gardens and clutter, but no story of their own yet. The user picks the next one.
+4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). Done: the hall, the gallery, the Crypt, the Forge, the top, and the South Gate, East Stables, and West Herbary yards. Only the North Abbey and Graveyard yards are left: they have gardens and clutter, but no story yet. The user picks the next one.
 5. Replace the temporary Forge power switch with the waterwheel power quest.
 
 ## Good to know

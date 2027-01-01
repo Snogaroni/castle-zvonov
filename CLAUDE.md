@@ -60,6 +60,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/rooftop.py` | The top of the castle: the feast, flags, great crossbow, crane, beacon, what's in the six tower tops, and everything around the bell |
 | `tools/gateyard.py` | The South Gate Yard: the statue, the toll booth and its prices, the carts, the market stalls, the pillory, and the guards' training corner |
 | `tools/stables.py` | The East Stables Yard: Turnip's pen, the hay wagon, the golden carriage, what's in front of the five houses, the mule sign, and the hole in the wall |
+| `tools/herbary.py` | The West Herbary Yard: Brother Havel's still, the testers' table, the barrels and the goat, the giant cabbage, and what's under the balcony there. His herb beds are in `tools/yards.py` |
 | `tools/yards.py` | Grass, flowers, weeds, and yard clutter: the herb garden, outhouses, washing lines, beehives, henhouse, and the roof over Speed Cola |
 | `tools/roofs.py` | Every roof on the towers and wall houses, in two styles: the Charnel Tower's boarded gallery and the Bell Tower's eight sides |
 | `tools/ground.py` | The curved cobblestone paths |

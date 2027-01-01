@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027: v0.24 the West Herbary Yard (not built for the game yet)
+
+- **Asked for:** "Furnish the West Herbary Yard next"
+- **Changed:** `tools/herbary.py` is new. The still and the testers' table stand in the middle, so the loop (L6) goes around them: 144 at its narrowest, from 430. Zombie spawn WB2 moved from under the still to beside the beehives. The wheelbarrow went behind the herb beds. One new torch in the corner with the beds.
+- **All signs:** `write()` in `tools/forge.py` puts narrow letters (I, full stop, exclamation mark) in the middle of their space. "FREE DR INKS" looked wrong.
+- **Checked:** Layout checks, 25,927 brushes with 0 problems, the script check, 204 probes, every robot walk (14 new ones around the new things), the jump test from 393 spots, a search for gaps somebody could get stuck in, and pictures of everything.
+- **Left over:** Build it for the game, then run `tools/paths.py`.
+
 ## 1 January 2027, 3:03 PM: v0.23 new roofs, greener yards, and the East Stables
 
 - **Asked for:** Redo the other roofs to match the Bell Tower and the Charnel Tower. Flowers, weeds, flower beds, debris, and yard clutter "like clotheslines, outhouses, etc." in the bare yards. Speed Cola "is in the middle of the street". Before that: "Start the East Stables".
