@@ -2,6 +2,18 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 12:38 PM: v0.20 the Forge, where the bell was cast
+
+- **Asked for:** "Furnish the Forge".
+- **Changed:** New `tools/forge.py`. A bell furnace and a real casting pit in the middle of the yard, an open smithy, a waterwheel and trough on the mill, a clay shed, the bell founder's notes and desk, and barrels of pitch. Two of the three closed buildings (the Foundry and the Smelter) are gone: the smithy and the shed stand there now. Double Tap moved beside the waterwheel, and the three cobblestone paths and two loops go around the pit.
+- **Story:** From `START.md`: Zdislava's angry notes in the forge. New: the bell in the tower never had a clapper, so now it hangs in her smithy, and the bell still rings.
+- **For later:** The waterwheel stands still with its water shut off, ready for the power quest. The pitch doesn't burn.
+- **Found:** The first layout left only about 70 between the furnace and the mill, but the loop check said 112 because it only measured straight across. It measures at an angle too now. The furnace and pit moved towards the castle, the mill got shallower, and the first build was stopped before it was saved. `tools/paths.py` reads the last compiled map, so running it before Compile was done gave 0.19's answer. Ran it again on the new map.
+- **Checked:** Layout checks (the Forge's loop is 136 wide at its narrowest; it was 432 when the yard was empty), 17,241 brushes with 0 problems, light boxes in every yard compared with 0.19, a robot walk of 69 paths in the browser castle (9 new ones in the Forge), and pictures from about 25 spots. `tools/paths.py` read the built map: zombies can reach all 97 places it looks at.
+- **Built:** List 6 s, Compile 53 s, Light 411 s, Link 115 s, with no errors. Copied into the game.
+- **Version:** `0.20` (1 January 2027, 12:38 PM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 12:07 PM: v0.19 the Crypt is furnished
 
 - **Asked for:** "just move on": skip the playtest for now and furnish the next area, the Crypt.

@@ -28,6 +28,7 @@ import belltower as B
 import gallery as GA
 import hall as H
 import tombs as TB
+import forge as FO
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,7 @@ B.make()
 H.make()
 GA.make()
 TB.make()
+FO.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -302,7 +304,7 @@ ZONES = [
     Zone("south_bailey", "South Gate Yard",         64,  -16, 512, "#dcd4c0", "Main yard outside Castle South Portcullis · Main Gate & the tight Gate Stair"),
     Zone("east_bailey",  "East Stables Yard",       64,  -16, 512, "#cfc0a2", "Stables & Armory buildings · walk-in Brewhouse with Mule Kick & E Wall Walk"),
     Zone("west_bailey",  "West Herbary Yard",       64,  -16, 512, "#b5c79e", "Herb Garden, walk-in Herbalist's House & W Wall Walk gate · Speed Cola"),
-    Zone("forge_zone",   "SW Forge & Mill",         32,  -16, 512, "#c7b29e", "OUTSIDE POWER SWITCH + 3 Foundry/Mill buildings · Double Tap"),
+    Zone("forge_zone",   "SW Forge & Mill",         32,  -16, 512, "#c7b29e", "OUTSIDE POWER SWITCH + bell furnace, casting pit, smithy & mill · Double Tap"),
     Zone("north_bailey", "North Abbey Yard",        64,  -16, 512, "#c6c0d4", "Abbey Cloister, Scriptorium, Graveyard & the round Charnel Tower over the Crypt · N Wall Walk"),
     Zone("wall_zone",    "360° Wall Walk",         208,  192, 512, "#bec4cc", "Full 360° concentric elevated walkway, through the room over the Main Gate"),
     Zone("village_zone", "Village",                   0, -136, 512, "#b9a888", "Outside the wall, behind its own wooden palisade · walk-in Bell Tavern with Stamin-Up & Weaver's Cottage"),
@@ -421,10 +423,8 @@ INNER_BUILDINGS = [
     WallBuilding("Abbey Reliquary Chapel",  8,  0.00, 220, 148, 204, "gable", 80, "dark_stone", "dark_slate", False, False, "in", "north_bailey", 64),
     WallBuilding("Bell-Keeper's Lodge",     9, -0.04, 208, 140, 188, "lean",  62, "wood",      "slate",      True,  True,  "in", "north_bailey", 64),
 
-    # SW Forge & Waterwheel (Z=32, POWER ZONE) — 3 smithy & mill buildings
-    WallBuilding("Royal Blacksmith Foundry", 13, 0.00, 232, 156, 212, "gable", 84, "wood",     "slate",      True,  True,  "in", "forge_zone",   32),
-    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 148, 196, "lean",  64, "wood", "slate",      False, True,  "in", "forge_zone",   32),
-    WallBuilding("Smelter & Coal Shed",     15, -0.30, 168, 132, 160, "lean",  52, "wood",       "shingle",    True,  False, "in", "forge_zone",   32),
+    # SW Forge & Waterwheel (Z=32, POWER ZONE) — the mill. The open smithy, the bell furnace and the clay shed are in tools/forge.py
+    WallBuilding("Waterwheel Millhouse",    14,  0.00, 224, 96, 196, "lean",  64, "wood", "slate",      False, True,  "in", "forge_zone",   32),
 
     # South Gate Yard (Z=64) — Garrison Guardhouse east of South Gate
     WallBuilding("Garrison Guardhouse",     18, -0.02, 212, 144, 208, "gable", 84, "stone",      "slate",      True,  True,  "in", "south_bailey", 64),
@@ -535,7 +535,7 @@ def _build_floors():
     # 5. 5 Exterior Bailey Yards, with the castle's footprint cut out of them
     for name, zkey, x1, y1, x2, y2, z in YARDS:
         for p in C.outside_castle(clip_rect_to_oval(x1, y1, x2, y2)):
-            pieces = [(q, -32) for q in C.tidy(C.minus([p], *GATEHOUSE))] if zkey == "south_bailey" else W.cut_yard(p) if zkey == "north_bailey" else [(p, -32)]
+            pieces = [(q, -32) for q in C.tidy(C.minus([p], *GATEHOUSE))] if zkey == "south_bailey" else W.cut_yard(p) if zkey == "north_bailey" else FO.cut_yard(p) if zkey == "forge_zone" else [(p, -32)]
             for piece, z_bot in pieces:
                 add_poly(name, zkey, piece, z, z_bot)
 
@@ -944,7 +944,7 @@ ITEMS = [
     Item("Deadshot",         "perk",  "keep_f3_zone",    0,  -416,  448,  90, "Belfry Crown F3 south battlement"),
     Item("Mule Kick",        "perk",  "east_bailey",  *V.spot("brewhouse", 43, -84)[:2], 64, V.spot("brewhouse", 0, 0)[2], "Inside the Brewhouse, East Stables Yard"),
     Item("Speed Cola",       "perk",  "west_bailey", -1536,   384,   64,   0, "West Herbary Yard north garden"),
-    Item("Double Tap",       "perk",  "forge_zone",  -1152, -1152,   32,  90, "SW Forge beside Waterwheel Millhouse"),
+    Item("Double Tap",       "perk",  "forge_zone",  *FO.DOUBLE_TAP, 32, FO.MILL.yaw, "SW Forge beside the waterwheel"),
     Item("Stamin-Up",        "perk",  "village_zone", *V.spot("tavern", 36, 122)[:2], 0, 0, "Inside the Bell Tavern, in the Village"),
 
     # 6 Mystery Box Spots
@@ -1055,7 +1055,7 @@ HOMES = {
     "south_bailey": (0, -784),
     "east_bailey":  (1104, 64),
     "west_bailey":  (-1104, 64),
-    "forge_zone":   (-1056, -1024),
+    "forge_zone":   (-944, -960),
     "north_bailey": (0, 968),
     "wall_zone":    (2144, 64),
     "village_zone": (0, -2272),
@@ -1072,7 +1072,7 @@ WALL_LOOP_PTS.append(WALL_LOOP_PTS[0])
 BAILEY_RING_PTS = [
     (-480, 1092), (-240, 1136), (480, 1120), (1232, 1120),
     (1232, 64), (1232, -1024), (480, -1024), (320, -1184), (-320, -1184),
-    (-480, -1024), (-1072, -1024), (-1072, -832), (-1280, -768),
+    (-480, -1024), (-900, -1018), FO.ISLAND.spot(130, 180), FO.ISLAND.spot(130, -150), (-1280, -690),
     (-1280, 985), (-917, 985), (-880, 1092), (-480, 1092),
 ]
 
@@ -1096,7 +1096,7 @@ ROUTES = [
         (-1536, -288), (-1232, -288), (-1232, 384), (-1536, 384), (-1536, -288),
     ]),
     Route("L7",  "SW Forge & Power loop",         "forge_zone",   True,   32, [
-        (-1360, -928), (-1200, -1088), (-1072, -1088), (-1072, -832), (-1200, -704), (-1360, -704), (-1360, -928),
+        *(FO.ISLAND.spot(d, w) for d, w in ((-130, -175), (-140, 180), (130, 180), (130, -175), (-130, -175))),
     ]),
     Route("L8",  "360° Wall Walk battlement loop",        "wall_zone",    True,  208, WALL_LOOP_PTS),
     Route("L9",  "North Abbey lawn loop",                 "north_bailey", True,   64, [
@@ -1438,7 +1438,8 @@ def clear_width_3d(grid, x, y, z_hint):
         return count
     horiz = (span(1, 0) + span(-1, 0) + 1) * STEP
     vert = (span(0, 1) + span(0, -1) + 1) * STEP
-    return min(horiz, vert)
+    slant = min(span(1, 1) + span(-1, -1), span(1, -1) + span(-1, 1)) + 1  # a lane that runs at an angle is narrower than it looks
+    return min(horiz, vert, round(slant * STEP * 1.414))
 
 
 def walk_along(route, every=16):

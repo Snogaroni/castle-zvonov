@@ -573,7 +573,7 @@ def scene():
         # Solid collision polygon so players & zombies walk cleanly around every inner-wall building
         x1, y1, x2, y2 = L.poly_bbox(g["poly"])
         poly_walls.append([x1, y1, ib.base_z - 32, x2, y2, ib.base_z + ib.h_wall, g["poly"]])
-        if ib.wall_mat in ("wood", "plaster"):
+        if ib.wall_mat in ("wood", "plaster") and ib.zone != "forge_zone":  # tools/forge.py puts its own things there
             nx, ny = g["n"]
             tx, ty = g["t"]
             put("barrel" if idx % 2 == 0 else "crate", ax + nx * (ib.depth + 24) + tx * (ib.width * 0.28),

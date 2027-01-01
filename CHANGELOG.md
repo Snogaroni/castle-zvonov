@@ -6,6 +6,24 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.20: The Forge, where the bell was cast
+
+*1 January 2027, 12:38 PM*
+
+- **The story in the yard:** Zdislava the bell founder cast the great bell here. She knows what it does, and nobody listened.
+- **Bell furnace:** A stone furnace as tall as a house stands in the middle of the yard. Nobody has fed it for weeks, and it's still burning.
+- **Casting pit:** A real hole in the ground with the clay core at the bottom. The outer mould still hangs over it from a timber frame.
+- **Smithy:** Open at the front and the side, so you can run through it. It has a hearth, bellows, an anvil, a grindstone, and tools on the walls.
+- **The bell's clapper:** It hangs in the smithy. She took it out, and the bell still rings.
+- **Her notes:** A board on the north wall with her drawing of the bell, notes to everybody, and a warning on a bed sheet. Her desk and a row of small bells stand in front.
+- **Mill:** Now it has a waterwheel, standing still in its trough, with the water shut off. There are millstones, sacks, a hoist, and a sign on the door.
+- **Clay shed:** A bell shape on a turntable, bars of metal, and a crate of grave goods from the Crypt.
+- **By the gate:** Barrels of pitch.
+- **A tighter loop:** You now run around the furnace and the pit. It's about 140 wide at its narrowest, the same as the hall's loop. The yard used to be wide open.
+- **Moved:** Double Tap stands between the waterwheel and the smithy, and the cobblestone paths curve around the pit.
+- **Loop check:** It measures at an angle too now, so a slanted lane can't look wider than it is.
+- **BO3 map:** 17,241 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.19: The Crypt is furnished
 
 *1 January 2027, 12:07 PM*

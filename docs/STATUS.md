@@ -2,29 +2,30 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 12:07 PM
+**Last changed:** 1 January 2027, 12:38 PM
 
-## What works now (Version 0.19: built and in the game, not played yet)
+## What works now (Version 0.20: built and in the game, not played yet)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
   - **F1 Great Chapel Hall (`start_zone`, Z 64):** spawn, twin side stairs. Furnished (`tools/hall.py`): benches, altar, banners, candle wheels, fireplace, high table, the old lord's tomb, and six small rooms (guards, cloaks, study, bell founder, pantry, priest's robes).
   - **F2 Gallery (`keep_f2_zone`, Z 256):** open atrium inside, **wrap-around balcony outside** (160 clear, 6 archways) on 47 stone arches that reach the ground, Juggernog in the East Wing. Furnished (`tools/gallery.py`) as Lord Slavomil's own rooms: bedchamber, library, solar, council table, and 8 small rooms in the towers and wings.
   - **F3 Belfry Crown (`keep_f3_zone`, Z 448):** battlements, 6 open tower tops, and the bell tower (`tools/belltower.py`): two stairs inside, an open bell room, and a gallery around it.
-- **Outside:** 5 yards of dirt with curved cobblestone paths (`tools/ground.py`), power switch in the SW Forge, 24 solid wall buildings, 360° Wall Walk. 25 doors between areas, 20 stairs, 56 spawns, 18 loops (`All checks passed.`).
+- **Outside:** 5 yards of dirt with curved cobblestone paths (`tools/ground.py`), 22 solid wall buildings, 360° Wall Walk. 25 doors between areas, 20 stairs, 56 spawns, 18 loops (`All checks passed.`).
+- **Forge (`tools/forge.py`, `forge_zone`, Z 32):** power switch, Double Tap by the waterwheel. Furnished: the bell furnace and a real casting pit in the middle (the loop goes around them), an open smithy with the bell's clapper, the bell founder's notes, a stopped waterwheel, and a clay shed.
 - **Ways up (`tools/walks.py`):** the Charnel Tower stair (Door 26), two covered walks from the balcony to the Wall Walk (Doors 27, 28), and the Forge corner stair (Door 29). Walls beside the stairs are low and slope with the steps.
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
-- **BO3 map source:** 16,501 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
-- **Light (`tools/light.py`, `tools/art.py`):** 172 wall torches with flame, flicker, and shadows, 216 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.19` (1 Jan 2027, 12:07 PM, backed up in `D:\Castle Zvonov builds\0.19 (2027-01-01 12.07 PM)`). Compile, Light, and Link had no errors, and it's copied into the game. `tools/paths.py` says zombies can reach everywhere.
+- **BO3 map source:** 17,241 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
+- **Light (`tools/light.py`, `tools/art.py`):** 174 wall torches with flame, flicker, and shadows, 218 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
+- **Last built on PC:** `Castle Zvonov 0.20` (1 Jan 2027, 12:38 PM, backed up in `D:\Castle Zvonov builds\0.20 (2027-01-01 12.38 PM)`). Compile, Light, and Link had no errors, and it's copied into the game. `tools/paths.py` says zombies can reach everywhere.
 
 ## Not tried yet
 
+- **The furnished Forge (0.20), in the game:** the loop around the furnace and pit, running through the smithy, how the pit looks from its edge, and the frame rate.
 - **The furnished Crypt (0.19), in the game:** how dark it is, our own soot black, getting to Pack-a-Punch under its hood, zombies between the tombs, and the frame rate.
-- **The furnished gallery (0.18), in the game:** zombies finding their way between the screens and bookcases, the leaded windows, how dark the tower rooms are, and the frame rate.
-- **The furnished hall (0.17), in the game:** zombies finding their way around the benches, our own brass and silver, the light from the fireplace and candle wheels, and the frame rate at the start.
+- **The furnished hall (0.17) and gallery (0.18), in the game:** zombies finding their way around the benches, screens, and bookcases, our own brass and silver, the light from the fires and candle wheels, the leaded windows, dark tower rooms, and the frame rate.
 - **Everything new in 0.16, in the game:**
   - zombies tearing the boards off the windows of the Potter's House and the Chandler's House, and climbing out
   - both stairs in the bell tower, the curved stairs on the Charnel Tower, and zombies following on them
@@ -44,16 +45,15 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Next
 
-1. The user plays 0.19 (they chose to keep building before playing). To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. The user plays 0.20 (they chose to keep building before playing). To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
-4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The Great Chapel Hall, the gallery, and the Crypt are done. The user picks the next one.
+4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The Great Chapel Hall, the gallery, the Crypt, and the Forge are done. The user picks the next one.
 5. Replace the temporary Forge power switch with the waterwheel power quest.
 
 ## Good to know
 
 - The main folder on the PC is `C:\maps\Talmberg`, moved there 31 December 2026. It's the only one. The practice project is in `C:\maps\Talmberg-practice`.
 - An unfinished, different 0.4 (props and dusk lighting) is saved on the branch `local-0.4-busier-castle`. That branch is only on the PC, not on GitHub.
-- Items in `docs/IDEAS.md` wait until you say so.
 - `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` (prepend to `PATH` in PowerShell if missing).
-- Build backups stay in `D:\Castle Zvonov builds` (outside OneDrive). Never delete one unless asked.
+- Items in `docs/IDEAS.md` wait until you say so. Build backups stay in `D:\Castle Zvonov builds` (outside OneDrive). Never delete one unless asked.

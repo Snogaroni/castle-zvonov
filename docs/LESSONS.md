@@ -55,8 +55,9 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 ## Checking & layout
 
+- **Compare a loop's width with the last version:** "All checks passed" only means nothing is under 112. Filling the Forge took its loop from 432 to about 70, and the check missed it because it only measured north–south and east–west. It measures at an angle too now.
 - **Check every height:** The layout's path check skipped the Village (Z 0), so three lanes ran into a barn, a tree, and a trough until a test walk in the browser castle found them. It checks the Village now.
-- **Check the zombies' paths right after Compile:** `tools/paths.py` reads them in 4 seconds and lists anywhere they can't go. Compile writes them in the build's first minute, so don't wait for Light and Link.
+- **Check the zombies' paths right after Compile:** `tools/paths.py` reads them in 4 seconds and lists anywhere they can't go. Compile writes them in the build's first minute, so don't wait for Light and Link. Wait for "Compile … done", though: before that it reads the old map and doesn't say so.
 - **The browser castle doesn't catch everything:** An invisible wall whose top was lower than its bottom did nothing there, but in the game it hung down and shut the whole bell tower. The map builder refuses upside-down blocks now.
 - **`layout.py` loads twice for the browser castle:** Once as the program, once when `scene.py` asks for it. Anything that adds to a list in another file has to stop itself the second time.
 - **"It finished" isn't "it worked":** Always read tool output and exit codes.

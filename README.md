@@ -24,7 +24,7 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 | **Village** (outside the wall) | Bell Tavern with Stamin-Up, Weaver's Cottage, zombies climbing out of two boarded-up houses, and a timber stair back over the wall |
 | **East Stables Yard** | Brewhouse with Mule Kick |
 | **West Herbary Yard** | Herbalist's House, Speed Cola |
-| **Forge & Mill** | Power switch, Double Tap, and a tight stair up to the wall |
+| **Forge & Mill** | Where the great bell was cast: its furnace, the casting pit, an open smithy, a waterwheel, and the bell founder's angry notes. Power switch, Double Tap, and a tight stair up to the wall |
 | **North Abbey Yard** | The round Charnel Tower, with one stair winding down to the Crypt and another up around the outside |
 | **Wall Walk** | A full lap on top of the outer walls, through the room over the main gate |
 
@@ -45,6 +45,8 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | ![The lord's four-poster bed, with a window seat and a chest](docs/images/lords-bedchamber.jpg) | ![The library, with tall bookcases, a ladder and a reading table by candlelight](docs/images/library.jpg) |
 | **Dance of the Dead** | **Lord Slavomil's tomb** |
 | ![A wall painting in the Crypt of skeletons dancing with the cook, the monk, the lady and the lord](docs/images/dance-of-the-dead.jpg) | ![A big stone tomb in the Crypt under a red and gold roof, with a portrait behind it](docs/images/slavomils-tomb.jpg) |
+| **Where the bell was cast** | **The bell founder's notes** |
+| ![A clay bell mould hanging over a stone pit in the Forge, beside a tall stone furnace](docs/images/bell-foundry.jpg) | ![A drawing of the bell marked too big, and a bed sheet that says do not ring it](docs/images/founders-notes.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
 
