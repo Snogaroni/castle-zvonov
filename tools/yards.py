@@ -305,7 +305,7 @@ def pot(a, d, w, z, k=1.0, sides=9):
 # --- West Herbary Yard ------------------------------------------------------------------------
 
 def _herb_garden():
-    """The herbalist's four beds, and what she was sure about."""
+    """The herbalist's four beds, and what he was sure about."""
     a = on(-1735, -232, E, "Herb garden")
     herbs = ((("lupine", 1.1), ("tuft", .42)), (("bellflower", .85), ("clover", .5)), (("tall daisy", 1.3), ("short", .8)), (("tuft", .5),))
     for k, (d, w) in enumerate(((54, -84), (54, 84), (-54, -84), (-54, 84))):
@@ -330,8 +330,8 @@ def _herb_garden():
     grow(a, 40, 58, -60, 60, [("meadow", .8), ("lupine", 1.1)], 64, 17, 0)
     a = on(-1832, -512, N, "Herbary outhouse")
     outhouse(a, 5, 0, ("SIT",))
-    a = on(-1530, -512, N, "Herbary wheelbarrow")
-    barrow(a, 34, 0, 64, "HERB")
+    a = on(-1884, -112, E, "Herbary wheelbarrow")
+    barrow(a, 0, 0, 24, "HERB")
 
 
 def _herbalist_front():

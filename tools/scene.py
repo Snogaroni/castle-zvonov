@@ -43,7 +43,7 @@ PAP_GLOW = "#9c5cff"
 # What the parts in tools/village.py are made of
 STUFF = {
     "PLASTER": ("#b9a686", LIMEWASH), "LIME": ("#cdc3aa", LIMEWASH), "CRYPT": ("#4f5258", STONE), "STRAW": ("#a88c45", LEAVES), "GRASS": ("#4e5b34", GROUND), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
-    "GREEN": ("#3d5936", CLOTH), "SOOT": ("#0b0a0a", FLAT), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
+    "GREEN": ("#3d5936", CLOTH), "SOOT": ("#0b0a0a", FLAT), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "COPPER": ("#a3552c", METAL), "TONIC": ("#62a82c", FLAT), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
     "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),

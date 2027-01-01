@@ -32,6 +32,7 @@ import forge as FO
 import rooftop as RT
 import gateyard as SG
 import stables as ST
+import herbary as HB
 import roofs as RF
 import yards as YD
 import ground as G
@@ -93,6 +94,7 @@ FO.make()
 RT.make()
 SG.make()
 ST.make()
+HB.make()
 YD.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
@@ -1037,7 +1039,7 @@ SPAWNS = {
     ],
     "west_bailey": [
         Spot("WB1",  "west_bailey", -1152,  -320,   64),
-        Spot("WB2",  "west_bailey", -1536,  -256,   64),
+        Spot("WB2",  "west_bailey", -1616,  -416,   64),
         Spot("WB3",  "west_bailey", -1440,   256,   64),
         Spot("WB4",  "west_bailey", -1152,   448,   64),
     ],
@@ -1114,7 +1116,7 @@ ROUTES = [
         (1256, -330), (1612, -330), (1612, 440), (1256, 440), (1256, -330),  # around Turnip's pen and the hay wagon
     ]),
     Route("L6",  "West Herbary Yard loop",                "west_bailey",  True,   64, [
-        (-1536, -288), (-1232, -288), (-1232, 384), (-1536, 384), (-1536, -288),
+        (-1262, -350), (-1262, 545), (-1520, 545), (-1600, 420), (-1610, -350), (-1262, -350),  # around the still and the testers' table
     ]),
     Route("L7",  "SW Forge & Power loop",         "forge_zone",   True,   32, [
         *(FO.ISLAND.spot(d, w) for d, w in ((-130, -175), (-140, 180), (130, 180), (130, -175), (-130, -175))),

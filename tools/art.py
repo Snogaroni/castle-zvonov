@@ -38,6 +38,8 @@ CLOTHS = {
     "zvonov_soot": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.03 0.028 0.026 1")),  # also the dark inside an open grave
     "zvonov_brass": ("t7_metal_paint_worn_white", dict(colorTint="0.60 0.41 0.15 1", specColorTint="0.80 0.62 0.34 1")),
     "zvonov_silver": ("t7_metal_paint_worn_white", dict(colorTint="0.56 0.57 0.58 1")),
+    "zvonov_copper": ("t7_metal_paint_worn_white", dict(colorTint="0.52 0.22 0.10 1", specColorTint="0.80 0.46 0.30 1")),
+    "zvonov_tonic": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.24 0.55 0.10 1")),
 }
 # Cobbles for the paths in tools/ground.py, which fade out into the dirt at their edges. Changed the same way Treyarch's own ground that fades is
 GROUND = {

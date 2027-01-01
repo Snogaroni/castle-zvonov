@@ -68,6 +68,8 @@ TEXTURES = {
     "SOOT": ("zvonov_soot", 64),
     "BRASS": ("zvonov_brass", 64),
     "SILVER": ("zvonov_silver", 64),
+    "COPPER": ("zvonov_copper", 64),                                  # the still in the West Herbary Yard
+    "TONIC": ("zvonov_tonic", 48),                                    # and what drips out of it
     "LIME": ("t7_plaster_rough_worn_01", 192),                        # the round Charnel Tower
     "STRAW": ("t7_mp_vld_hay_01", 96),
     "ROUND_COBBLE": ("t7_rock_cobblestone_round", 96),                # inside the main gate. The same stones as the paths
@@ -112,7 +114,7 @@ BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
-STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "SOOT", "BRASS", "SILVER", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
+STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "SOOT", "BRASS", "SILVER", "COPPER", "TONIC", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
 STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128), CRYPT=DARK_STONE)
 
 CORE = "_prefabs/zm/zm_core/{}.map"

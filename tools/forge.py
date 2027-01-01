@@ -62,7 +62,7 @@ def write(a, text, w, z, size, d, stuff="RED", thick=.85, seed=1):
         if letter != " ":
             tip, lift = rng.uniform(-.25, .25), rng.uniform(-.35, .35)
             for stroke in LETTERS[letter].split():
-                (x1, z1), (x2, z2) = ((int(p[0]), int(p[1])) for p in stroke.split("-"))
+                (x1, z1), (x2, z2) = ((int(p[0]) - .6 * (letter in "I.!"), int(p[1])) for p in stroke.split("-"))  # narrow letters stand in the middle
                 x1, x2 = x1 + tip * z1 / 6, x2 + tip * z2 / 6
                 long = hypot(x2 - x1, z2 - z1)
                 u, v = (x2 - x1) / long, (z2 - z1) / long
