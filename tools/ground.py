@@ -17,13 +17,16 @@ class Path(NamedTuple):
 
 
 _well = tuple((round(132 * cos(k * pi / 5), 1), round(-2576 + 132 * sin(k * pi / 5), 1)) for k in range(10))
+_statue = tuple((round(138 * cos(k * pi / 5), 1), round(-1120 + 138 * sin(k * pi / 5), 1)) for k in range(10))
 
 PATHS = [
     # South Gate Yard: from the Main Gate's steps to the castle's front door, and off to both side yards. Every path that goes in
     # under the balcony uses one of its widest arches
-    Path("gate to castle", 64, 160, ((0, -1380), (0, -1310), (-50, -1150), (30, -980), (0, -838), (0, -660), (0, -500))),
-    Path("to the east gate", 64, 124, ((-40, -1170), (160, -1130), (420, -1060), (640, -1024), (800, -1024), (930, -1020), (1090, -930), (1220, -740), (1240, -500), (1262, -240), (1246, 0), (1180, 170))),
-    Path("to the forge gate", 64, 124, ((20, -1000), (-180, -966), (-430, -980), (-640, -1024), (-834, -1024))),
+    Path("gate to statue", 64, 160, ((0, -1380), (0, -1330), (0, -1262))),
+    Path("around the statue", 64, 128, _statue, True),
+    Path("statue to castle", 64, 160, ((0, -978), (14, -920), (0, -838), (0, -660), (0, -500))),
+    Path("to the east gate", 64, 124, ((104, -1036), (240, -1000), (420, -1030), (640, -1024), (800, -1024), (930, -1020), (1090, -930), (1220, -740), (1240, -500), (1262, -240), (1246, 0), (1180, 170))),
+    Path("to the forge gate", 64, 124, ((-104, -1036), (-240, -1004), (-430, -1040), (-640, -1024), (-834, -1024))),
     # East Stables Yard
     Path("east door to wall stair", 64, 132, ((960, 200), (1060, 200), (1150, 200), (1246, 184), (1340, 120), (1450, 66), (1610, 64), (1752, 64))),
     Path("brewhouse", 64, 96, ((1226, -610), (1310, -560), (1400, -560), (1490, -632))),

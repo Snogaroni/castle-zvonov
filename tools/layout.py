@@ -30,6 +30,7 @@ import hall as H
 import tombs as TB
 import forge as FO
 import rooftop as RT
+import gateyard as SG
 import ground as G
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,6 +88,7 @@ GA.make()
 TB.make()
 FO.make()
 RT.make()
+SG.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -1073,7 +1075,7 @@ WALL_LOOP_PTS.append(WALL_LOOP_PTS[0])
 
 BAILEY_RING_PTS = [
     (-480, 1092), (-240, 1136), (480, 1120), (1232, 1120),
-    (1232, 64), (1232, -1024), (480, -1024), (320, -1184), (-320, -1184),
+    (1232, 64), (1232, -1024), (480, -1024), (320, -1020), (150, -960), (-150, -960), (-320, -1020),
     (-480, -1024), (-900, -1018), FO.ISLAND.spot(130, 180), FO.ISLAND.spot(130, -150), (-1280, -690),
     (-1280, 985), (-917, 985), (-880, 1092), (-480, 1092),
 ]
@@ -1089,7 +1091,7 @@ ROUTES = [
         (-416, -352), (416, -352), (416, 448), (-416, 448), (-416, -352),
     ]),
     Route("L4",  "South Gate Yard loop",             "south_bailey", True,   64, [
-        (-384, -1216), (384, -1216), (384, -944), (-384, -944), (-384, -1216),
+        (-230, -1290), (350, -1290), (350, -950), (-230, -950), (-230, -1290),
     ]),
     Route("L5",  "East Stables Yard loop",               "east_bailey",  True,   64, [
         (1232, -448), (1536, -448), (1536, 448), (1232, 448), (1232, -448),

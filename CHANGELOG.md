@@ -6,6 +6,24 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.22: The South Gate Yard, and the queue to get out
+
+*1 January 2027, 1:31 PM*
+
+- **The story in the yard:** When the bell rang and the dead came up, everybody ran for the gate at once. Matous the toll-keeper has been dead for years. He opened his booth anyway, and he wanted his money.
+- **Statue:** Lord Slavomil stands in stone in the middle of the yard, twice as big as he was, holding up a golden bell. Somebody tied pillows over his ears and hung a sign around his neck. Behind him, people have put out silver for the dead and asked them to take it back.
+- **Crashed cart:** One cart took the corner too fast and hit the statue. There are cabbages everywhere.
+- **Toll booth:** Matous sits inside with his hand out, beside the keys to every gate. His price board shows what the doors in this yard really cost.
+- **Taken for toll:** Nobody had that much money, so he took their chests, chairs, rugs, wardrobes, and one wooden leg.
+- **The queue:** Two loaded carts still wait by the gate, with beds, chests, barrels, and a cradle.
+- **Market stalls:** One sells little bells, with no refunds. Dorota's sells meat pies, and you shouldn't ask.
+- **Guards:** Straw dummies and a swinging target to train on, spears and shields, a fire basket, and a game of dice nobody finished.
+- **Pillory:** For the man who said the bell was loud.
+- **By the castle:** Two long banners beside the big arch, and a notice board. They need a new bell ringer.
+- **Paths:** The cobblestones now curve around the statue.
+- **A tighter loop:** You now run around the statue and the cart. It's about 190 wide at its narrowest. The yard used to be wide open.
+- **BO3 map:** 20,684 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.21: The top of the castle, and the feast nobody finished
 
 *1 January 2027, 1:18 PM*

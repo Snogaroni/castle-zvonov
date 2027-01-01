@@ -2,6 +2,17 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 1:31 PM: v0.22 the South Gate Yard
+
+- **Asked for:** "Furnish the South Gate Yard next."
+- **Changed:** New `tools/gateyard.py`. Lord Slavomil's statue in the middle with a crashed cart beside it, Matous the toll-keeper's booth and price board, a heap of goods he took, two loaded carts in the queue, a bell stall and a pie stall, hay and a trough, a pillory, the guards' bench and training corner, two banners, and a notice board. The paths in `tools/ground.py` curve around the statue, and the yard's loop and the ring around the castle go around it too. Three new torches in the dark corners. `tools/forge.py` can write numbers now.
+- **Story:** From `START.md`: Matous is dead and still charges for every gate, and Slavomil is vain. New: everybody tried to leave at once, and nobody could pay.
+- **Found:** The price board first said gates cost 750, but the side gates of this yard cost 1000. It shows the real prices now: castle 750, yards 1000, leaving 1250. If a door's price changes, change `_prices()` too.
+- **Checked:** Layout checks (the yard's loop is 192 wide at its narrowest; it was 432 when the yard was empty), the width of the way to 11 spots compared with 0.21, 20,684 brushes with 0 problems, the same light coverage in every yard, a robot walk of 91 paths in the browser castle (10 new ones in this yard), and pictures from about 40 spots. `tools/paths.py` read the built map: zombies can reach 97 of 97 places it looks at.
+- **Built:** List 8 s, Compile 66 s, Light 445 s, Link 93 s, with no errors. Copied into the game.
+- **Version:** `0.22` (1 January 2027, 1:31 PM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 1:18 PM: v0.21 the top of the castle
 
 - **Asked for:** "Furnish the top".
