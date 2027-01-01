@@ -1,0 +1,373 @@
+"""Our own art: the wall torch and its flame, and our sun and sky settings.
+
+  py tools/art.py <Mod Tools folder> [folder to write in]
+
+sync.ps1 to-game runs this. It writes new files of ours next to Treyarch's, and never touches theirs:
+  source_data/zm_zvonov.gdt            the list of everything below, which is how the Mod Tools find it
+  model_export/zm_zvonov/              the torch, modelled here from scratch
+  share/raw/fx/zm_zvonov/torch.efx     its flame: Treyarch's barrel fire made torch-sized, with embers and a light that flickers
+The flame and the settings are made from the Mod Tools' own files on this PC, so nothing of Treyarch's is in this project.
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from math import cos, hypot, pi, sin
+from pathlib import Path
+
+import light
+
+NAME = "zm_zvonov"
+
+# What the torch is made of: (the Mod Tools material it starts from, what's different about ours). None: used as it is
+PAINTS = {
+    "zvonov_torch_iron": ("t7_metal_worn_painted_graphite_dirty", dict(colorTint="0.62 0.60 0.58 1", usage="<not in editor>")),
+    "zvonov_torch_wood": ("t7_wood_worn_dark_oak", dict(colorTint="0.60 0.54 0.48 1", usage="<not in editor>")),
+    "zvonov_torch_cloth": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.46 0.34 0.24 1", usage="<not in editor>")),
+    "zvonov_torch_char": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.17 0.14 0.12 1", usage="<not in editor>")),
+}
+IRON, WOOD, CLOTH, CHAR = PAINTS
+FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
+
+
+# --- The model ----------------------------------------------------------------------------
+
+def add(a, b, k=1.0):
+    return tuple(p + q * k for p, q in zip(a, b))
+
+
+def dot(a, b):
+    return sum(p * q for p, q in zip(a, b))
+
+
+def cross(a, b):
+    return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+
+
+def unit(v):
+    long = dot(v, v) ** .5
+    return tuple(c / long for c in v)
+
+
+WAY = unit(add(NECK, FOOT, -1))  # along the stick
+SIDE = (0.0, 1.0, 0.0)
+FRONT = cross(SIDE, WAY)
+
+
+def on_stick(t, turn=0.0, r=0.0):
+    """A spot t inches along the stick from its foot, and r out from the middle of it."""
+    return add(add(add(FOOT, WAY, t), SIDE, sin(turn) * r), FRONT, cos(turn) * r)
+
+
+STICK = hypot(NECK[0] - FOOT[0], NECK[2] - FOOT[2])
+
+
+class Mesh:
+    def __init__(self):
+        self.tris = []  # (material, three corners as (where, which way it faces, where in the picture))
+
+    def quad(self, paint, a, b, c, d):
+        """Four corners, counter-clockwise from outside. Each is (where, facing, picture)."""
+        self.tris += [(paint, (a, b, c)), (paint, (a, c, d))]
+
+    def skin(self, paint, f, n, m, size, closed=True, out=None):
+        """A smooth skin over f(u, v), for u around and v along, both 0 to 1. size: inches one copy of the picture covers."""
+        e = 1e-3
+        grid = []
+        for j in range(m + 1):
+            row, v = [], j / m
+            for i in range(n + 1):
+                u = i / n
+                du, dv = add(f(u + e, v), f(u - e, v), -1), add(f(u, min(1, v + e)), f(u, max(0, v - e)), -1)
+                face = cross(du, dv)
+                face = unit(face) if dot(face, face) > 1e-16 else unit(out or WAY)
+                row.append([f(u, v), face])
+            grid.append(row)
+        across = sum(dot(d, d) ** .5 for d in (add(a[0], b[0], -1) for a, b in zip(grid[m // 2], grid[m // 2][1:])))
+        copies = max(1, round(across / size)) if closed else across / size
+        down = 0.0
+        for j, row in enumerate(grid):
+            if j:
+                step = add(row[0][0], grid[j - 1][0][0], -1)
+                down += dot(step, step) ** .5
+            for i, p in enumerate(row):
+                p.append((i / n * copies, down / size))
+        for a, b in zip(grid, grid[1:]):
+            for i in range(n):
+                self.quad(paint, a[i], a[i + 1], b[i + 1], b[i])
+
+    def bar(self, paint, path, wide, thick, size=16, closed=False, up=(0.0, 1.0, 0.0)):
+        """A flat iron strap that follows a path. up is roughly the way its wide side runs."""
+        n = len(path)
+        rings = []
+        for k, p in enumerate(path):
+            before, after = (path[k - 1], path[(k + 1) % n]) if closed else (path[max(0, k - 1)], path[min(n - 1, k + 1)])
+            way = unit(add(after, before, -1))
+            flat = up(p) if callable(up) else up
+            b = unit(cross(way, flat))
+            a = cross(b, way)
+            rings.append((p, a, b))
+        down = 0.0
+        pairs = list(zip(rings, rings[1:] + rings[:1])) if closed else list(zip(rings, rings[1:]))
+        for (p, a, b), (q, c, d) in pairs:
+            long = dot(add(q, p, -1), add(q, p, -1)) ** .5
+            for s, t, far, near in ((1, 0, wide, thick), (0, 1, thick, wide), (-1, 0, wide, thick), (0, -1, thick, wide)):
+                n1, n2 = add(tuple(s * v for v in a), b, t), add(tuple(s * v for v in c), d, t)
+                e1, e2 = add(tuple(-t * v for v in a), b, s), add(tuple(-t * v for v in c), d, s)
+                out1, out2 = add(p, n1, far / 2), add(q, n2, far / 2)
+                v = near / size
+                self.quad(paint, (add(out1, e1, -near / 2), n1, (0, down)), (add(out1, e1, near / 2), n1, (v, down)),
+                          (add(out2, e2, near / 2), n2, (v, down + long / size)), (add(out2, e2, -near / 2), n2, (0, down + long / size)))
+            down += long / size
+        if not closed:
+            for (p, a, b), way in ((rings[0], -1), (rings[-1], 1)):
+                face = tuple(way * v for v in cross(a, b))
+                c = [add(add(p, a, s * wide / 2), b, t * thick / 2) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                c = c if way > 0 else c[::-1]
+                self.quad(paint, *((v, face, (v[1] / size, v[2] / size)) for v in c))
+
+    def dome(self, paint, at, way, r, high, sides=7):
+        """A rivet."""
+        a = unit(cross(way, (0.0, 0.0, 1.0) if abs(way[2]) < .9 else (0.0, 1.0, 0.0)))
+        b = cross(way, a)
+        self.skin(paint, lambda u, v: add(add(add(at, a, cos(u * 2 * pi) * r * cos(v * pi / 2)), b, sin(u * 2 * pi) * r * cos(v * pi / 2)), way, high * sin(v * pi / 2)), sides, 2, 16, out=way)
+
+
+def torch():
+    """A wooden torch wrapped in pitch-soaked cloth, held off the wall by a forged iron bracket with a cage around its head."""
+    m = Mesh()
+    ring = lambda t, r, n=12: [on_stick(t, k / n * 2 * pi, r) for k in range(n)]
+    wobble = lambda a, t: .07 * sin(3 * a + t * 1.3) + .05 * sin(5 * a - t * 2.1)
+
+    # The stick: cut with an axe, so not quite round, and thicker at the top
+    def stick(u, v):
+        a, t = u * 2 * pi, v * (STICK + .6) - .1
+        r = (1.02 + .030 * t) * min(1, (.35 + max(0, t) * 1.4)) + wobble(a, t) + .10 * max(0, 1 - abs(t - 9) / 1.6) * (1 + cos(a - 2))
+        return on_stick(t, a, r)
+    m.skin(WOOD, stick, 10, 12, 9)
+    foot = [(on_stick(-.1, k / 10 * 2 * pi, .36), tuple(-v for v in WAY), (k / 10, 0)) for k in range(10)]
+    for k in range(1, 9):
+        m.tris.append((WOOD, (foot[0], foot[k + 1], foot[k])))
+
+    # The head: cloth wound around and around it, burnt black at the top
+    long = 9.0
+    def head(u, v):
+        a, t = u * 2 * pi, v * long
+        fat = 1.75 + 1.25 * sin(min(1, t / 5.2) * pi / 2) - .55 * max(0, (t - 5.6) / 3.4) ** 2
+        wind = ((t / 1.5 + u) % 1.0)                                 # each turn of cloth overlaps the one below
+        return on_stick(STICK - .4 + t, a, fat + .30 * wind ** .7 * (wind < .92) + wobble(a, t) * 1.4)
+    split = .62
+    m.skin(CLOTH, lambda u, v: head(u, v * split), 14, 11, 11)
+    m.skin(CHAR, lambda u, v: head(u, split + v * (1 - split)), 14, 6, 11)
+    top = lambda u, v: on_stick(STICK - .4 + long + .9 * sin(v * pi / 2) + .22 * sin(u * 6 * pi) * v * (1 - v), u * 2 * pi, max(.02, cos(v * pi / 2)) * dot(add(head(u, 1), on_stick(STICK - .4 + long), -1), add(head(u, 1), on_stick(STICK - .4 + long), -1)) ** .5)
+    m.skin(CHAR, top, 14, 3, 11, out=WAY)
+
+    # The plate on the wall, with pointed ends, and three rivets
+    shape = [(-2.5, -6.6), (0, -10.4), (2.5, -6.6), (2.1, -1), (2.5, 4.6), (0, 8.6), (-2.5, 4.6), (-2.1, -1)]
+    lip = [(y * .82, -1 + (z + 1) * .92) for y, z in shape]
+    front = [((.85, y, z), (1.0, 0.0, 0.0), (y / 16, -z / 16)) for y, z in lip]
+    middle = ((.85, 0.0, -1.0), (1.0, 0.0, 0.0), (0.0, 1 / 16))
+    for k in range(8):
+        j = (k + 1) % 8
+        m.tris.append((IRON, (middle, front[k], front[j])))
+        a, b = shape[k], shape[j]
+        out = unit((.9, b[1] - a[1], a[0] - b[0]))
+        low = [((.25, *q), out, (q[0] / 16, -q[1] / 16)) for q in (a, b)]
+        flat = [((0.0, *q), unit((0.0, b[1] - a[1], a[0] - b[0])), (q[0] / 16, -q[1] / 16)) for q in (a, b)]
+        m.quad(IRON, low[0], low[1], (front[j][0], out, front[j][2]), (front[k][0], out, front[k][2]))
+        m.quad(IRON, flat[0], flat[1], (low[1][0], flat[1][1], flat[1][2]), (low[0][0], flat[0][1], flat[0][2]))
+    for z in (-7.6, 5.9):
+        m.dome(IRON, (.8, 0.0, z), (1.0, 0.0, 0.0), .75, .5)
+
+    # Two arms, each ending in a ring around the stick, and a curl under the top one
+    for t, start, bend in ((4.6, -5.0, -1.6), (17.0, 2.6, 2.2)):
+        end = on_stick(t, pi, 1.45 + .03 * t)
+        path = []
+        for k in range(8):
+            s = k / 7
+            path.append((.7 + (end[0] - .7) * s, 0.0, start + (end[2] - start) * s + bend * sin(s * pi) * (1 - .4 * s)))
+        m.bar(IRON, path, 1.5, .8)
+        m.bar(IRON, ring(t, 1.55 + .032 * t), 1.3, .5, closed=True, up=WAY)
+    curl = []
+    for k in range(15):
+        a, r = -.35 * pi + k / 14 * 2.5 * pi, 2.7 - k / 14 * 2.0
+        curl.append((4.3 + cos(a) * r, 0.0, -1.9 - sin(a) * r))
+    m.bar(IRON, [(1.0, 0.0, .9), (3.2, 0.0, 1.3)] + curl, 1.1, .55)
+
+    # The cage: five straps that bulge around the head, held by a hoop
+    for k in range(5):
+        a = (k + .5) / 5 * 2 * pi
+        path = []
+        for n in range(8):
+            s = n / 7
+            path.append(on_stick(STICK - 1.6 + s * 9.6, a, 1.9 + 2.35 * sin(min(1, s * 1.25) * pi / 2) - .55 * max(0, s - .6) / .4))
+        m.bar(IRON, path, .95, .38, up=cross(WAY, unit(add(on_stick(0, a, 1), on_stick(0), -1))))
+    m.bar(IRON, ring(STICK + 5.3, 4.35, 15), .9, .34, closed=True, up=WAY)
+    return m.tris
+
+
+def fix(tris):
+    """Turn around every triangle whose corners run the wrong way for the side it faces, and leave out the slivers."""
+    out = []
+    for paint, (a, b, c) in tris:
+        n = cross(add(b[0], a[0], -1), add(c[0], a[0], -1))
+        if dot(n, n) < 1e-7:
+            continue
+        faces = add(add(a[1], b[1]), c[1])
+        out.append((paint, (a, b, c) if dot(n, faces) > 0 else (a, c, b)))
+    return out
+
+
+def export(name, tris):
+    """A model as the text file the Mod Tools' converter reads."""
+    points, paints, faces = {}, {}, []
+    for paint, tri in tris:
+        p = paints.setdefault(paint, len(paints))
+        corners = [(points.setdefault(tuple(round(v, 4) for v in at), len(points)), n, uv) for at, n, uv in tri]
+        if len({c[0] for c in corners}) == 3:
+            faces.append((p, corners[0], corners[2], corners[1]))  # the game wants its corners clockwise
+    out = ["MODEL", "VERSION 7", "", "NUMBONES 1", 'BONE 0 -1 "tag_origin"', "", "BONE 0", "OFFSET 0.000000 0.000000 0.000000",
+           "X 1.000000 0.000000 0.000000", "Y 0.000000 1.000000 0.000000", "Z 0.000000 0.000000 1.000000", "", f"NUMVERTS {len(points)}"]
+    for (x, y, z), n in points.items():
+        out += [f"VERT {n}", f"OFFSET {x:.6f} {y:.6f} {z:.6f}", "BONES 1", "BONE 0 1.000000", ""]
+    out.append(f"NUMFACES {len(faces)}")
+    for p, *corners in faces:
+        out.append(f"TRI 0 {p} 0 0")
+        for v, n, uv in corners:
+            out += [f"VERT {v}", "NORMAL {:.6f} {:.6f} {:.6f}".format(*n), "COLOR 1.000000 1.000000 1.000000 1.000000", "UV 1 {:.6f} {:.6f}".format(*uv)]
+        out.append("")
+    out += ["NUMOBJECTS 1", f'OBJECT 0 "{name}"', "", f"NUMMATERIALS {len(paints)}"]
+    for paint, n in paints.items():
+        out += [f'MATERIAL {n} "{paint}" "Phong" ""', "COLOR 0.000000 0.000000 0.000000 1.000000", "TRANSPARENCY 0.000000 0.000000 0.000000 1.000000", "AMBIENTCOLOR 0.000000 0.000000 0.000000 1.000000",
+                "INCANDESCENCE 0.000000 0.000000 0.000000 1.000000", "COEFFS 0.800000 0.000000", "GLOW 0.000000 0", "REFRACTIVE 6 1.000000", "SPECULARCOLOR -1.000000 -1.000000 -1.000000 1.000000",
+                "REFLECTIVECOLOR -1.000000 -1.000000 -1.000000 1.000000", "REFLECTIVE -1 -1.000000", "BLINN -1.000000 -1.000000", "PHONG -1.000000"]
+    return "\n".join(out) + "\n", list(paints)
+
+
+def convert(tools, name, text, to):
+    """Turn that text into the game's own kind of model, with the Mod Tools' converter."""
+    with tempfile.TemporaryDirectory() as home:
+        Path(home, f"{name}.xmodel_export").write_text(text, newline="\n")
+        subprocess.run([str(tools / "bin" / "export2bin.exe"), "*"], cwd=home, capture_output=True, timeout=120)
+        made = Path(home, f"{name}.xmodel_bin")
+        if not made.exists() or made.stat().st_size < 400:
+            sys.exit(f"The Mod Tools could not convert the model {name}")
+        shutil.copyfile(made, to / made.name)
+
+
+# --- The flame ----------------------------------------------------------------------------
+# (Treyarch's effect, one part of it, how big ours is next to it across and up, how far away you can see it, how often one comes out)
+FLAME = [
+    ("fire/fx_fire_barrel_30x30", "0_fire_base_main", .44, .52, 2400, 1.0),
+    ("fire/fx_fire_barrel_30x30", "0_fire_licks", .42, .50, 1100, 1.0),
+    ("fire/fx_fire_barrel_30x30", "0_fire_licks_2", .42, .50, 1300, 1.0),
+    ("fire/fx_fire_barrel_embers_30x30", "0_embers em", .30, .45, 500, 2.2),
+]
+FIRELIGHT = ("light/fx_light_zm_fire_omni_1", "zm_factory_fire_omni_1")
+
+
+def parts(tools, name):
+    """(the top of an effect file, {name of each part: its text})."""
+    path = tools / "share" / "raw" / "fx" / f"{name}.efx"
+    if not path.exists():
+        sys.exit(f"The Mod Tools don't have the effect {name}, which the torch's flame is made from")
+    head, *rest = re.split(r"(?m)^\{\n", path.read_text(encoding="latin-1").replace("\r\n", "\n"))
+    return head, {re.search(r'(?m)^\tname "([^"]*)"', p)[1]: "{\n" + p for p in rest}
+
+
+def change(text, key, f):
+    """Put each number after a setting through f. Stops if Treyarch's file doesn't have it, so nothing goes wrong quietly."""
+    new, n = re.subn(rf"(?m)^(\t{re.escape(key)} )([-\d. e]+?)(;?)$", lambda m: m[1] + " ".join(f"{v:g}" for v in f([float(v) for v in m[2].split()])) + m[3], text)
+    if n != 1:
+        sys.exit(f"The torch's flame: found {n} of '{key}', expected one")
+    return new
+
+
+def flame(tools):
+    head, _ = parts(tools, FLAME[0][0])
+    head = re.sub(r"(?m)^(\tefBoundingBoxMin) .*;", r"\1 -14 -14 -6;", head)
+    head = re.sub(r"(?m)^(\tefBoundingBoxMax) .*;", r"\1 14 14 44;", head)
+    out = []
+    for file, name, wide, tall, far, slower in FLAME:
+        p = parts(tools, file)[1][name]
+        for key, k in (("spawnOrgX", wide), ("spawnOrgY", wide), ("spawnOrgZ", tall * .6), ("spawnOffsetRadius", wide), ("sizeGraph0", wide), ("sizeGraph1", tall), ("velGraph0X", wide), ("velGraph0Y", wide),
+                       ("velGraph0Z", tall), ("velGraph1X", wide), ("velGraph1Y", wide), ("velGraph1Z", tall), ("gravity", tall), ("zFeather", .25)):
+            p = change(p, key, lambda v, k=k: [n * k for n in v])
+        p = change(p, "spawnRange", lambda v: [0, far])
+        p = change(p, "fadeInRange", lambda v: [far * .85, far * .15])
+        out.append(change(p, "spawnLooping", lambda v: [round(v[0] * slower), v[1]]))
+    p = parts(tools, FIRELIGHT[0])[1][FIRELIGHT[1]]
+    p = change(p, "lightIntensityGraph", lambda v: [2 ** light.FLICKER["stops"]])
+    p = change(p, "lightRadiusGraph", lambda v: [light.FLICKER["radius"]])
+    p = change(p, "spawnRange", lambda v: [0, 1000])
+    p = change(p, "fadeInRange", lambda v: [800, 200])
+    p = change(p, "spawnOrgZ", lambda v: [8, 0])
+    for key, value in (("PRIMARY_NOSHADOWMAP", 1), ("falloffdistance", 24), ("stops", light.FLICKER["stops"]), ("radius", light.FLICKER["radius"])):
+        p, n = re.subn(rf"(?m)^(\t\t\t{key} ).*$", rf"\g<1>{value}", p)
+        if n != 1:
+            sys.exit(f"The torch's light: found {n} of '{key}', expected one")
+    warm = light.WARM
+    p, n = re.subn(r"(?m)^(\t\t\t[01] )1 0\.36 0\.16$", rf"\g<1>{warm}", p)
+    if n != 2:
+        sys.exit(f"The torch's light: its colour wasn't where it used to be ({n})")
+    return head + "".join(out) + p
+
+
+# --- The list the Mod Tools read ----------------------------------------------------------
+
+HEAD, SETTING = re.compile(r'\s*"([^"]+)"\s*([(\[])\s*"([^"]+)"'), re.compile(r'\s*"([^"]+)"\s+"([^"]*)"')
+
+
+def stock(tools):
+    """Read some of the Mod Tools' own lists. Returns a function that gives an entry with all its settings filled in."""
+    files = [*sorted((tools / "texture_assets").glob("*.gdt")), tools / "model_export" / "t7_techart_props.gdt", tools / "model_export" / "t6_mp_nuketown_2020_props.gdt", tools / "source_data" / "ssi.gdt"]
+    found = {}
+    for path in files:
+        here = None
+        for line in path.read_text(encoding="latin-1").splitlines():
+            m = HEAD.match(line)
+            if m:
+                here = found.setdefault(m[1], (m[2] == "[" and m[3], {}))[1]
+            elif here is not None and (m := SETTING.match(line)):
+                here[m[1]] = m[2]
+
+    def every(name):
+        if name not in found:
+            sys.exit(f"The Mod Tools don't have {name}, which our art is made from")
+        parent, settings = found[name]
+        return {**every(parent), **settings} if parent else settings
+    return every
+
+
+def listing(tools, wears):
+    entry, out = stock(tools), []
+
+    def entry_for(name, kind, base, changes):
+        rows = {**entry(base), **changes}
+        out.append(f'\t"{name}" ( "{kind}.gdf" )\n\t{{\n' + "".join(f'\t\t"{k}" "{v}"\n' for k, v in rows.items()) + "\t}\n")
+    for kind, group in (("ssi", light.SUN), ("material", {**light.SKY, **PAINTS}), ("xmodel", light.SKYBOX)):
+        for name, (base, changes) in group.items():
+            entry_for(name, kind, base, changes)
+    entry_for(light.TORCH, "xmodel", "nt_2020_cardboardbox", dict(
+        filename=rf"{NAME}\\{light.TORCH}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in wears), physicsPreset="", BulletCollisionLOD="None",
+        autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))
+    return "{\n" + "".join(out) + "}\n"
+
+
+def main():
+    tools = Path(sys.argv[1])
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else tools
+    shapes, lists, flames = out / "model_export" / NAME, out / "source_data", out / "share" / "raw" / "fx" / NAME
+    for folder in (shapes, lists, flames):
+        folder.mkdir(parents=True, exist_ok=True)
+    tris = fix(torch())
+    text, wears = export(light.TORCH, tris)
+    convert(tools, light.TORCH, text, shapes)
+    (lists / f"{NAME}.gdt").write_text(listing(tools, wears), encoding="latin-1", newline="\r\n")
+    (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
+    print(f"Our own art: the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+
+
+if __name__ == "__main__":
+    main()

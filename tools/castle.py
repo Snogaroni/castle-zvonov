@@ -139,15 +139,19 @@ def join(polys):
                             keep.append(v)
                     return keep
         return None
+    number, last, apart = list(range(len(polys))), len(polys), set()  # pairs that don't fit together, so each is only tried once
     again = True
     while again:
         again = False
         for i in range(len(polys)):
             for j in range(i + 1, len(polys)):
-                new = joined(polys[i], polys[j])
-                if new:
-                    polys[i] = new
-                    del polys[j]
+                pair = number[i], number[j]
+                new = None if pair in apart else joined(polys[i], polys[j])
+                if not new:
+                    apart.add(pair)
+                else:
+                    polys[i], number[i], last = new, last, last + 1
+                    del polys[j], number[j]
                     again = True
                     break
             if again:

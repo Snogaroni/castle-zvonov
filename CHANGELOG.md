@@ -6,6 +6,16 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.14: Torches on the walls, and steady light
+
+*31 December 2026, 11:20 PM*
+
+- **Torches:** 136 of them on the walls of the castle, the Crypt, the balcony, and beside the gates. Each is a wooden torch wrapped in burnt cloth, held by a forged iron bracket, with a flame, sparks, and light that flickers and casts shadows.
+- **Light that stays steady:** Two spots side by side could look like night and day. The picture was allowed to brighten or darken far too much by itself, and the lamps were so weak next to the sun that they did almost nothing. Both are fixed.
+- **Every room has its own light:** Rooms used to get blue daylight from the open sky, even the Crypt. Now each one is lit by what's in it: warm inside, daylight outside.
+- **Softer daylight:** The sun and sky are dimmer, so the torches show up in the daytime too.
+- **BO3 map:** 7,198 brushes, 0 problems. Compile, Light, and Link finished with no errors. Not playtested yet.
+
 ## 0.13: Stone arches under the balcony, and a better Crypt entrance
 
 *31 December 2026, 9:02 PM*

@@ -25,7 +25,16 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **PowerShell PATH:** `git` and `gh` live in `C:\Program Files\Git\cmd` and `C:\Program Files\GitHub CLI` and may be missing from default shell `PATH`. `sync.ps1` prepends them automatically; prepend them in manual commands too.
 - **Build backups:** Every BO3 build is saved in `D:\Castle Zvonov builds` (outside OneDrive so ~2 GB builds don't sync). Never delete a saved build unless asked.
 - **`to-game` doesn't send the main map:** The sky, sun volumes, and player starts are in `map/zm_zvonov.map`. After any change to them, run `from-game`, `py tools/greybox.py setup`, then `map-to-game` before `build`.
-- **`setup` keeps the sky it finds:** It replaces walls, volumes, and starts, but not the sky model or sun settings. After `from-game`, check `git diff map/zm_zvonov.map` so an old or test map in the Mod Tools doesn't slip its lighting into the build.
+- **`setup` sets our own sun:** It writes the light settings from `tools/light.py` onto the map, and replaces walls, volumes, and starts. Anything else it finds stays. After `from-game`, check `git diff map/zm_zvonov.map` so an old or test map in the Mod Tools doesn't slip into the build.
+
+- **Our own art is made on the PC:** `to-game` runs `tools/art.py`, which writes the torch, its flame, and our sun settings into the Mod Tools as new files. They start from the Mod Tools' own files, so never copy the results into this project.
+
+## Light
+
+- **Lamps need `stops`:** One more is twice as bright. A lamp without it, or far below the sun's number, does nothing.
+- **Limit the automatic brightness:** `evmin` to `evmax` is how far the picture may brighten or darken by itself. Treyarch's default day allows 15 stops, which made spots side by side look like night and day. Keep it at 2 to 2.5.
+- **Every room needs a probe box:** A `reflection_probe` lights only the box set by `size_min` and `size_max`. Anywhere outside one is lit by the big probe in the open sky, so indoors turns blue. `tools/light.py` fills every room with boxes by itself.
+- **Flames can't cast shadows:** Light that comes with an effect either has live shadows, which are slow, or none. Each torch has a steady lamp for the shadows and a small one in the flame for the flicker.
 
 ## Checking & layout
 

@@ -17,6 +17,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 
 import castle as C
 import layout as L
+import light
 import mapfile as M
 
 NAME = "zm_zvonov"
@@ -609,62 +610,8 @@ def build():
         dx, dy = step(gyaw)
         piece(f"wallgun {gname}", f"spawnable_weapon_{gpiece}", gx + 1.5 * dx, gy + 1.5 * dy, gz, gyaw + 270)
 
-    # --- 9. Reflection Probes & Warm Interior Castle Lights (B1 Crypt + F1/F2/F3 + Forge) --
-    for z in L.ZONES:
-        hx, hy = L.home_of(z.key)
-        thing(
-            "reflection_probe",
-            f"probe {z.key}",
-            origin=f"{hx} {hy} {z.z + 112}",
-            radius="1024",
-            resolution="2x",
-            grid_density="0",
-            ao_power="2",
-            ao_range="16",
-            ao_strength="1",
-            in_play_space="1",
-            client_server="ClientSide",
-            name=f"probe_{z.key}",
-        )
-
-    for lname, lx, ly, lz, intensity, radius in (
-        # Underground Crypt Basement (B1, Z=-128) vaulted torchlight
-        ("crypt B1 SW", -384, -256, -16, 7, 600),
-        ("crypt B1 SE",  384, -256, -16, 7, 600),
-        ("crypt B1 NW", -384,  256, -16, 7, 600),
-        ("crypt B1 NE",  632,  440, -16, 7, 600),
-        ("crypt candles", 0,   20, -48, 6, 420),
-        # Castle Floor 1 Great Chapel Hall warm torchlight
-        ("keep F1 SW", -384, -352, 188, 8, 640),
-        ("keep F1 SE",  384, -352, 188, 8, 640),
-        ("keep F1 NW", -384,  384, 188, 8, 640),
-        ("keep F1 NE",  384,  384, 188, 8, 640),
-        # Castle Floor 2 Triforium Balcony chandeliers
-        ("keep F2 SW", -384, -352, 380, 8, 640),
-        ("keep F2 SE",  384, -352, 380, 8, 640),
-        ("keep F2 NW", -384,  352, 380, 8, 640),
-        ("keep F2 NE",  384,  352, 380, 8, 640),
-        # The wings, the apse and the balcony outside
-        ("wing E F1",  860, 200, 188, 7, 480), ("wing W F1", -860, 200, 188, 7, 480), ("apse F1", 0, 760, 188, 7, 480),
-        ("wing E F2",  860, 200, 380, 7, 480), ("wing W F2", -860, 200, 380, 7, 480), ("apse F2", 0, 760, 380, 7, 480),
-        ("balcony S", 0, -660, 372, 6, 480), ("balcony SW", -520, -680, 340, 6, 480), ("balcony SE", 520, -680, 340, 6, 480),
-        ("balcony NW", -452, 760, 340, 6, 480), ("balcony NE", 452, 760, 340, 6, 480),
-        # Castle Floor 3 Belfry Pavilion glow
-        ("keep F3 belfry S", 0, -128, 560, 7, 520),
-        ("keep F3 belfry N", 0,  256, 560, 7, 520),
-        # Under the balcony's arches, outside the four castle doors
-        ("arches S", 0, -700, 196, 6, 440), ("arches E", 1060, 200, 196, 6, 440), ("arches W", -1060, 200, 196, 6, 440), ("arches N", 0, 980, 196, 6, 440),
-        # Torchlight on the power switch, so it's easy to find
-        ("power switch", -1008, -650, 150, 7, 560),
-    ):
-        thing(
-            "light",
-            f"light {lname}",
-            origin=f"{lx} {ly} {lz}",
-            intensity=str(intensity),
-            radius=str(radius),
-            _color="1 0.82 0.58",
-        )
+    # --- 9. Torches, their light, and the light probes (tools/light.py) ------------------------
+    things += light.things()
 
     first = M.entity("world", {"classname": "worldspawn", "fsi": "default", "gravity": 800, "lutmaterial": "luts_t7_default"}, world)
     return M.document([first, *things]), solid_polys
@@ -712,8 +659,10 @@ def check_buttons(entities, keys):
             b = M.bounds(M.blocks_of(e)[0][0])
             middles.setdefault(k.get("target") or k["targetname"], []).append(tuple((b[n] + b[n + 3]) / 2 for n in range(3)))
 
+    close = {m: [planes for planes in solid if all(M.dot(out, m) - far < 120 * M.dot(out, out) ** .5 for out, far in planes)] for ms in middles.values() for m in ms}  # only these can be in the way
+
     def clear(x, y, z_floor, middle):
-        return all(hypot(x - middle[0], y - middle[1], z_floor + up - middle[2]) < 120 and sees((x, y, z_floor + up), middle, solid) for up in (40, 60))
+        return all(hypot(x - middle[0], y - middle[1], z_floor + up - middle[2]) < 120 and sees((x, y, z_floor + up), middle, close[middle]) for up in (40, 60))
 
     for d in L.DOORS:
         across = d.x2 - d.x1 > d.y2 - d.y1
@@ -738,29 +687,37 @@ def check(text, solid_polys):
     problems = []
     _, entities = M.split(text)
     keys = [M.keys_of(e) for e in entities]
-    brush_count = 0
+    brush_count, blocks = 0, []
 
     for e, k in zip(entities, keys):
         for planes, _ in M.sides_of(e):
             if any(M.dot(out, out) < 1e-9 for out, _ in planes):
                 problems.append(f"Brush in {k['classname']} has a side with no area")
-        for corners, textures in M.blocks_of(e):
+        for (corners, textures), (planes, _) in zip(M.blocks_of(e), M.sides_of(e)):
             brush_count += 1
             if not corners:
                 problems.append(f"Empty brush in {k['classname']}")
                 continue
             box = M.bounds(corners)
+            blocks.append((box, planes, bool(set(textures) - UNSEEN), k["classname"]))
             if min(box[n + 3] - box[n] for n in range(3)) < 0.5:
                 problems.append(f"Zero-thickness brush in {k['classname']}: {box}")
             if any(M.dist(p, q) < 0.1 for p, q in combinations(corners, 2)):
                 problems.append(f"Sliver corner on a brush in {k['classname']}: {box}")
 
-    for i, (na, pa, az1, az2) in enumerate(solid_polys):
-        for nb, pb, bz1, bz2 in solid_polys[i + 1:]:
-            if az1 < bz2 - 0.1 and bz1 < az2 - 0.1 and polys_overlap(pa, pb):
-                problems.append(f"Overlapping solid brushes: {na} and {nb}")
+    flat = sorted(((min(p[0] for p in poly), max(p[0] for p in poly), min(p[1] for p in poly), max(p[1] for p in poly), n) for n, (_, poly, _, _) in enumerate(solid_polys)))
+    for i, (_, right, low, high, n) in enumerate(flat):
+        na, pa, az1, az2 = solid_polys[n]
+        for left, _, low2, high2, m in flat[i + 1:]:
+            if left >= right:
+                break  # they're in order from west to east, so nothing after this one can touch it
+            if low2 < high and low < high2:
+                nb, pb, bz1, bz2 = solid_polys[m]
+                if az1 < bz2 - 0.1 and bz1 < az2 - 0.1 and polys_overlap(pa, pb):
+                    problems.append(f"Overlapping solid brushes: {na} and {nb}")
 
     problems += check_buttons(entities, keys)
+    problems += light.check(blocks, [(it.name, it.x, it.y, it.z) for it in L.ITEMS] + [(g[0], g[3], g[4], L.ZONE_BY_KEY[g[2]].z) for g in WALL_GUNS])
 
     script = SCRIPT.read_text(encoding="utf-8") if SCRIPT.exists() else ""
     for d in L.DOORS:
@@ -809,9 +766,13 @@ def setup(text):
         k = M.keys_of(e)
         kind = k["classname"]
         if kind == "worldspawn":
-            e = M.with_blocks(e, [M.block(f"sky {n}", box, "sky") for n, box in enumerate(sky)])
+            e = M.with_blocks(M.with_keys(e, light.WORLD), [M.block(f"sky {n}", box, "sky") for n, box in enumerate(sky)])
+        elif kind == "reflection_probe" or k.get("targetname") == light.SUN_SPOT["targetname"]:
+            continue  # blocks.map has a probe for every room
         elif kind in volumes:
             paint, inset, top = volumes[kind]
+            if kind == "volume_sun":
+                e = M.with_keys(e, light.SUN_VOLUME)
             e = M.with_blocks(e, [M.block(kind, (x1 + inset, y1 + inset, low + 32, x2 - inset, y2 - inset, top), paint)])
         elif kind == "misc_prefab" and k.get("model", "").endswith(f"{NAME}/blocks.map"):
             has_blocks = True
@@ -827,6 +788,7 @@ def setup(text):
             e = M.with_keys(e, {"origin": f"{sx} {sy} {sz}", "angles": "0 90 0"})
         out.append(e)
 
+    out.append(M.entity("sun spot", light.SUN_SPOT))
     if not has_blocks:
         out.append(M.entity("blocks prefab", {"classname": "misc_prefab", "model": f"{NAME}/blocks.map", "origin": "0 0 0"}))
     return M.document(out, header)

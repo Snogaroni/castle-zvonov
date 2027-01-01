@@ -2,6 +2,9 @@
 >group,modtools
 
 xmodel,skybox_default_day
+xmodel,zvonov_skybox
+xmodel,zvonov_torch
+fx,zm_zvonov/torch
 material,luts_t7_default
 	
 // BSP

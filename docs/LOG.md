@@ -2,6 +2,17 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026, night: v0.14 torches & steady light
+
+- **Asked for (after playing 0.13):** Two screenshots taken side by side looked like different times of day. Fix the lighting, and add realistic torches on the walls.
+- **Found:** Treyarch's default day lets the picture brighten by 15 stops, our lamps had no `stops` so the sun drowned them out, and the probes covered only tiny boxes, so most rooms were lit by the open sky.
+- **Changed:** New `tools/light.py` (sun, sky, 136 torch spots that snap to the walls, 173 probe boxes that fill every room) and `tools/art.py` (our own torch model and flame, made in the Mod Tools by `to-game`). The 33 old lamps are gone. The browser castle has the torches in the same spots, instead of braziers.
+- **Also:** The layout loads in 4 s instead of 34, and the map check takes about 20 s instead of 34, with the same results.
+- **Checked:** Layout checks, 7,198 brushes with 0 problems, every torch has stone behind it and nothing in its way, a preview of the real map's light from 157 spots (no dark rooms, and under 2 stops of change when turning around), and the browser castle with no errors. All torches, flames, and probes are in the compiled map.
+- **Built:** List 5 s, Compile 32 s, Light 411 s, Link 96 s, with no errors. Copied into the game.
+- **Version:** `0.14` (31 December 2026, 11:20 PM).
+- **Left over:** Playtest. A few hidden triangles under the torch's handle have a stretched texture.
+
 ## 31 December 2026, night: v0.13 balcony arches, Crypt entrance & clutter
 
 - **Asked for (after playing 0.12):** Build the balcony's stone over the end of the wood and down to the ground, with archways all the way around. Fix the Crypt gate going up through floor 2 and the wall that didn't line up with the walkway. Remove the column beside it. Swap the Crypt's big cubes for clutter like barrels.

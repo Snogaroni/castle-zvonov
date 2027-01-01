@@ -16,7 +16,7 @@ guid "{0345D0FD-BB69-4C0E-AB00-CADE540FB79B}"
 "gravity" "800"
 "lodbias" "default"
 "lutmaterial" "luts_t7_default"
-"numOmniShadowSlices" "24"
+"numOmniShadowSlices" "96"
 "numSpotShadowSlices" "64"
 "sky_intensity_factor0" "1"
 "sky_intensity_factor1" "1"
@@ -255,16 +255,19 @@ guid "{1D06A1A3-3839-49C8-9830-32680CB6A19D}"
 {
 guid "{4CC9A663-9315-4BED-B3CA-9C684A2C2362}"
 "classname" "volume_sun"
-"ssi" "default_day"
+"ssi" "zvonov_day"
 "global_fill_color" "0 0 0"
 "global_fill_intensity" "1"
-"grid_density" "32"
+"grid_density" "64"
 "respectLightLods" "1"
 "shadowBiasScale" "1"
-"shadowSplitDistance" "2000"
+"shadowSplitDistance" "1400"
 "shadowVistaDetail" "1"
-"ssi1" "default_day"
+"ssi1" "zvonov_day"
 "streamLighting" "1"
+"ssi1_runtime_override" "zvonov_day_now"
+"shadowSplitCount" "3"
+"target" "zvonov_sun_spot"
 // brush 0
 {
  guid "{9CE24008-A0C4-5694-AB8D-853739F8712E}"
@@ -308,33 +311,6 @@ guid "{B1C897B4-9680-4C9A-95CF-E8BE62198DCA}"
 }
 // entity 18
 {
-guid "{1E1D979C-048F-4758-BD08-CF2DD014A625}"
-"classname" "reflection_probe"
-"ao_power" "2"
-"ao_range" "16"
-"exploderFade" "1"
-"grid_density" "0"
-"origin" "4 4 132"
-"radius" "2048"
-"resolution" "3x"
-"adaptive_quality_boost" "Off"
-"ao_strength" "1"
-"ao_strength_double_sided" "0.200000002980232"
-"blend_maxs" "3 3 3"
-"blend_mins" "3 3 3"
-"box" "1"
-"client_server" "ClientSide"
-"debugColor" "1 1 1"
-"high_detail" "1"
-"in_play_space" "1"
-"inpaint_occluded_rays" "1"
-"name" "probe"
-"placement_offset" "72"
-"size_max" "72 72 72"
-"size_min" "72 72 72"
-}
-// entity 19
-{
 guid "{D39D8CDF-D9C0-46EB-AD0A-2E33F708FA5E}"
 "classname" "actor_spawner_zm_factory_zombie"
 "ALERTONSPAWN" "0"
@@ -357,11 +333,18 @@ guid "{D39D8CDF-D9C0-46EB-AD0A-2E33F708FA5E}"
 "sm_active_count_min" "3"
 "spawnflags" "19"
 }
-// entity 20
+// entity 19
 {
 guid "{611D2A5D-B6F8-5937-AA38-4E5CFC01C93C}"
 "classname" "misc_prefab"
 "angles" "0 0 0"
 "model" "_prefabs/zm/zm_zvonov/blocks.map"
 "origin" "0 0 0"
+}
+// entity 20
+{
+guid "{9984F763-64A0-5D12-8CE0-8C09F686AE70}"
+"classname" "info_null"
+"targetname" "zvonov_sun_spot"
+"origin" "0 -1240 190"
 }

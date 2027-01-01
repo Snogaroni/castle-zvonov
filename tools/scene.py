@@ -9,6 +9,7 @@ from math import cos, hypot, pi, radians, sin
 
 import castle as C
 import layout as L
+import light
 
 (FLAT, SIDING, RIBBED, PLANKS, PLANKS_Y, GROUND, GRAVEL, ROOFING, GLASS,
  LEAVES, METAL, RUSTY, GLOW, WATER, STONE, PLYWOOD, BURNT, CHECK, BLINK,
@@ -121,13 +122,14 @@ def make_props():
     for x in (-12, 12):
         m.box(x - 1, -16.5, 0, x + 1, 16.5, 26.5, "#6e5a36")
 
-    m = model("brazier", (22, 22, 54))
-    for k in range(3):
-        a = k * 2 * pi / 3
-        m.rod((cos(a) * 12, sin(a) * 12, 0), (cos(a) * 6, sin(a) * 6, 40), 2.5, IRON)
-    m.tube(0, 0, 36, 48, 9, 13, IRON, METAL, 8)
-    m.ball(0, 0, 49, 9, 9, 6, FORGE_GLOW, GLOW)
-    m.tube(0, 0, 50, 62, 7, 1, TORCH_GLOW, GLOW, 6)
+    m = model("torch")  # the same shape and size as the one tools/art.py makes for the game
+    m.box(0, -2.5, -10, 1, 2.5, 8, IRON, METAL)
+    m.rod((1, 0, -5), (4, 0, -5), .7, IRON)
+    m.rod((1, 0, 2.5), (9, 0, 4), .7, IRON)
+    m.rod((3.9, 0, -15.5), (10.6, 0, 6.8), 1.3, DARK_OAK)
+    m.rod((10.5, 0, 6.4), (13.2, 0, 15.4), 3, "#241a13")
+    m.tube(13.5, 0, 14, 20, 2.6, 4, FORGE_GLOW, GLOW, 7)
+    m.tube(13.5, 0, 20, 33, 4, .5, TORCH_GLOW, GLOW, 7)
 
     m = model("beehive", (24, 24, 34))
     m.box(-12, -12, 0, 12, 12, 10, OAK, PLANKS)
@@ -523,34 +525,11 @@ def scene():
             world.box(it.x - 14, it.y - 14, it.z, it.x + 14, it.y + 14, it.z + 28, "#705330", PLANKS)
             world.ball(it.x, it.y, it.z + 36, 9, 9, 9, GOLD, GLOW)
 
-    # ---- 8. Braziers, Banners & Exterior Forest Ring ---------------------------------------
-    for name, x, y, z, yaw in (
-        # Underground Crypt Basement (B1, Z=-128) braziers
-        ("brazier", -288, -320, -128, 0), ("brazier", 288, -320, -128, 0),
-        ("brazier", -288,  224, -128, 0), ("brazier", 288,  224, -128, 0),
-        # Great Chapel Hall (F1, Z=64) warm nave braziers
-        ("brazier", -256, -320, 64, 0), ("brazier", 256, -320, 64, 0),
-        ("brazier", -224,  320, 64, 0), ("brazier", 224,  320, 64, 0),
-        # Triforium Balcony Gallery (F2, Z=256 — placed cleanly on South & North balconies, clear of Atrium!)
-        ("brazier", -192, -320, 256, 0), ("brazier", 192, -320, 256, 0),
-        ("brazier", -192,  352, 256, 0), ("brazier", 192,  352, 256, 0),
-        # Belfry Crown (F3, Z=448) rooftop braziers & banners
-        ("brazier", -352, -256, 448, 0), ("brazier", 352, -256, 448, 0),
-        ("brazier", -352,  384, 448, 0), ("brazier", 352,  384, 448, 0),
-        *(("banner", x, y, 424, yaw) for x, y, yaw in (
-            (980, 90, 0), (980, 310, 0), (-980, 90, 180), (-980, 310, 180), (-122, 900, 90), (122, 900, 90))),
-        # Wrap-around balcony braziers, just inside the railing
-        *(("brazier", x, y, 256, 0) for x, y in ((-112, -800), (112, -800), (-520, -700), (520, -700), (-1070, -175), (1070, -175),
-                                                (-1120, 30), (1120, 30), (-1120, 370), (1120, 370), (-452, 790), (452, 790))),
-        # Bailey courtyards & 360° Wall Walk braziers
-        ("brazier", -150, -760, 64, 0), ("brazier", 150, -760, 64, 0),
-        ("brazier", 1020, 60, 64, 0),  ("brazier", 1020, 340, 64, 0),
-        ("brazier", -1020, 60, 64, 0), ("brazier", -1020, 340, 64, 0),
-        ("brazier", -1152, -768, 32, 0), ("brazier", -1152, 864, 64, 0),
-        ("brazier", 2144, 320, 208, 0), ("brazier", 0, 1920, 208, 0),
-        ("brazier", -2144, 64, 208, 0), ("brazier", 0, -1792, 208, 0),
-    ):
-        put(name, x, y, z, yaw, bump=False)
+    # ---- 8. Torches, Banners & Exterior Forest Ring -----------------------------------------
+    for _, x, y, z, yaw in light.TORCHES:
+        put("torch", x, y, z, yaw, bump=False)
+    for x, y, yaw in ((980, 90, 0), (980, 310, 0), (-980, 90, 180), (-980, 310, 180), (-122, 900, 90), (122, 900, 90)):
+        put("banner", x, y, 424, yaw, bump=False)
 
     for i in range(60):
         a = i / 60 * 2 * pi

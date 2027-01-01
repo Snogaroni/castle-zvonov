@@ -47,6 +47,7 @@ Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` move
 | `tools/castle.py` | The central castle's outline: towers, apse, wings, prows, balcony. Change a shape here and walls, floors, windows, and balcony follow |
 | `tools/layout.py`, `tools/scene.py`, `tools/walk.html` | Browser 3D castle generator (`py tools/layout.py 3d`) |
 | `tools/greybox.py`, `tools/mapfile.py`, `tools/check_scripts.py` | BO3 greybox map builder and script checker |
+| `tools/light.py`, `tools/art.py` | Light: sun, sky, torch spots, and light probes. Art: makes the torch model, its flame, and our sun settings in the Mod Tools (run by `sync.ps1 to-game`) |
 | `tools/find_textures.py`, `tools/textures.json` | Lists castle textures in the Mod Tools (`docs/TEXTURES.md`), and swaps the ones the map uses |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
 | `map/` | Copy of Radiant `.map` and generated `prefabs/blocks.map` |
