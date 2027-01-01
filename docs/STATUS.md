@@ -2,7 +2,7 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, after 0.22.2
+**Last changed:** 1 January 2027, 0.23 made, not built for the game yet
 
 ## What works now (Version 0.22.2: built and in the game. The user has walked around in 0.22.1)
 
@@ -24,6 +24,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Not tried yet
 
+- **Everything in 0.23, once it's built:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
 - **The furnished top (0.21) and South Gate Yard (0.22), in the game:** the frame rate (the roof is the busiest view in the castle), the flags against the sky, zombies getting around the feast tables, crane, and crossbow, the new loop around the statue, and how dark the corners by the stalls and the toll booth are.
 - **The furnished Crypt (0.19) and Forge (0.20), in the game:** how dark the Crypt is, our own soot black, Pack-a-Punch under its hood, zombies between the tombs, and the loop around the furnace and pit.
 - **The furnished hall (0.17) and gallery (0.18), in the game:** zombies finding their way around the benches, screens, and bookcases, our own brass and silver, the light from the fires and candle wheels, the leaded windows, dark tower rooms, and the frame rate.
@@ -41,14 +42,14 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Made, not built for the game yet
 
-- **Being made on the branch `roofs-and-yards` (only on this PC):** the user's three notes after walking around: roofs that match the Bell Tower and the Charnel Tower, flowers and clutter in the bare yards, and Speed Cola off the street. It has the finished East Stables Yard (branch `east-stables`) merged in, so both come in one version.
+- **0.23, in the browser castle:** new roofs (`tools/roofs.py`), green yards with clutter and Speed Cola off the street (`tools/yards.py`), and the East Stables Yard (`tools/stables.py`). 24,725 brushes, 0 problems, 180 torches, 1,467 stock plants. All layout, script, light, walking, and jumping checks pass. `tools/paths.py` needs the build.
 
 ## Next
 
-1. The user plays 0.22.2 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. Build 0.23 for the game. Until then the user plays 0.22.2 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
-4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). The Great Chapel Hall, the gallery, the Crypt, the Forge, the top, and the South Gate Yard are done. Still bare: the East Stables, West Herbary, and North Abbey yards. The user picks the next one.
+4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). Done: the hall, the gallery, the Crypt, the Forge, the top, and the South Gate and East Stables yards. The West Herbary and North Abbey yards have gardens and clutter, but no story of their own yet. The user picks the next one.
 5. Replace the temporary Forge power switch with the waterwheel power quest.
 
 ## Good to know

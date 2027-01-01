@@ -6,9 +6,26 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
-## 0.23: The East Stables Yard, and the horses who knew
+## 0.23: New roofs, greener yards, and the East Stables
 
 *Being made*
+
+**Roofs**
+
+- **Like the Charnel Tower:** The castle's two round corner towers and four towers on the outer wall now have the boarded wooden gallery under a wide round roof. Six of the houses along the walls have the same boards under their roofs.
+- **Like the Bell Tower:** The castle's other two corner towers, the gatehouse towers, four more towers on the outer wall, and the small spires now have its eight-sided, flared roof with pale edges. So do two of the small houses, and the two chapels have a little bell turret.
+- **The same wooden shingles everywhere:** The blue-grey slate is gone. The arches over the Wall Walk have shingled roofs too.
+
+**Yards**
+
+- **Grass and flowers:** 28 patches of grass, weeds and wildflowers along the paths and walls, and flower beds by the houses and around the well. You can walk through all of it.
+- **The herbalist's garden:** Four beds, marked CURES, POISON, and NOT SURE. Three beehives, and an outhouse.
+- **The abbey:** Cabbages (God is counting), a woodpile, and an outhouse with a sign that says PRAY.
+- **The graveyard:** Flowers on the graves, and the monks' washing on a line.
+- **The Village:** Dyed cloth drying behind the weaver's, outhouses for LORDS and THE REST behind the tavern, a henhouse, scarecrows, and the potter's shelf of pots, HARDLY BROKEN. One outhouse is OCCUPIED.
+- **Speed Cola:** It's off the street. It stands against the wall beside the Herbalist's House, under a small roof of its own.
+
+**The East Stables Yard**
 
 - **The story in the yard:** The horses heard what was coming. They kicked their doors down and left the night before the bell rang.
 - **Turnip:** He's been dead for 12 years. He came back for his silver shoes, which went into the bell. The farrier he once kicked is dead too, and is putting his shoes on for him.
@@ -21,6 +38,7 @@ Every version of Castle Zvonov, newest first.
 - **Around the edge:** The stable boys' beds, a water trough, a heap that's free to take, and the geese who got out of their crate in the South Gate Yard.
 - **Two things to run around:** You can run around Turnip's pen, around the wagon, or around both. The loop is 240 wide at its narrowest.
 - **Light:** Three new torches, a fire, and a lantern in the dark corners.
+- **BO3 map:** 24,725 brushes, 0 problems. Not built for the game yet.
 
 ## 0.22.2: Lower ledges, and an arch by Juggernog
 

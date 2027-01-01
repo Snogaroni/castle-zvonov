@@ -4,7 +4,7 @@
   py tools/greybox.py setup   also updates map/zm_zvonov.map with a sealed sky,
                               sun/umbra volumes, starts, and blocks.map (idempotent)
 
-Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero brick!) and builds:
+Uses 100% pure weathered stock BO3 stone/wood/plaster materials (zero brick!) and builds:
   - 4-level central castle with the outline from tools/castle.py: towers, apse, wings, prows and the wrap-around balcony
   - Stacked non-overlapping info_volumes for all 4 castle levels + 5 exterior bailey yards + 360° Wall Walk
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses

@@ -66,6 +66,8 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Look above a gate that slides up:** A 148-tall gate needs 148 of solid wall over it, or it comes out on the floor above. The Crypt gates sink into solid stone instead.
 - **Real metal is black in the dark:** The Mod Tools' brass, gold, and silver have no colour of their own, only what they mirror. By candlelight, use worn paint in that colour instead (`CLOTHS` in `tools/art.py`).
 - **Thin layers need 0.5 or more:** The map builder turns down anything thinner than about 0.4, so stack flat decorations in steps of at least 0.5.
+- **A color name isn't the same in the game:** `RIDGE` looks like fired clay in the browser castle and is pale wood in the game. `DIRT` has grass on it. Look up the name in `TEXTURES` in `greybox.py` before using it for something new.
+- **Stock plants:** The ones in `PLANTS` in `tools/yards.py` have all their pictures. `p7_foliage_grass_02` doesn't, so leave it out.
 - **Look before saying something isn't there:** Most parts have no name in the code, so searching for a word proves nothing. The bell's clapper was an unnamed iron ball. Take a picture first.
 - **Look at textures, don't trust names:** `t7_stone_granite_cracked_dark` is a flat near-black. Open the picture in the Mod Tools' `texture_assets` before using a material.
 - **Real testing beats checks:** Automated checks catch broken math; only walking the browser castle or playing in BO3 shows how it feels.
