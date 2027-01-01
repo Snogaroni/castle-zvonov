@@ -27,7 +27,7 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 | **North Abbey Yard** | Stairs down to the Crypt |
 | **Wall Walk** | A full lap on top of the outer walls, Stamin-Up |
 
-There are 19 gates (17 to buy, 2 opened by the power), 5 mystery box spots, 6 wall guns, and 13 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop.
+There are 19 gates (17 to buy, 2 opened by the power), 5 mystery box spots, 6 wall guns, and 13 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop, and there's a [map from above](docs/castle-map.svg).
 
 | South Gate Yard | Great Chapel Hall |
 |---|---|

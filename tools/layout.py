@@ -13,6 +13,7 @@ Run:
 """
 import random
 from collections import deque
+from html import escape
 from math import atan2, cos, degrees, hypot, pi, sin
 from pathlib import Path
 from typing import NamedTuple
@@ -1488,7 +1489,7 @@ def picture():
         lbl = "Great Chapel Hall (B1/F1/F2/F3)" if z.key == "start_zone" else f"{z.name} (z={z.z})"
         parts.append(
             f'<text x="{sx(hx):.1f}" y="{sy(hy) - 10:.1f}" font-size="13" font-weight="700" '
-            f'fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">{lbl}</text>'
+            f'fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">{escape(lbl)}</text>'
         )
     for it in ITEMS:
         col = {"perk": "#1d4ed8", "box": "#92400e", "pap": "#6d28d9", "power": "#ca8a04", "part": "#15803d"}[it.kind]
