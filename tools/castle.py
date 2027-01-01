@@ -8,8 +8,9 @@ from math import atan2, cos, hypot, pi, sin, tan
 
 CORE = (-768, -512, 768, 640)  # the original rectangle, still the heart of the castle
 WALL = 32                      # castle wall thickness
-BALCONY = 176                  # wall face to the outside of the balcony railing
-RAIL = 16
+BALCONY = 184                  # wall face to the outside of the stone that carries the balcony
+RAIL = 24                      # how thick that stone is, from the ground up to the top of the railing
+RAIL_TOP = 300
 EPS = 1e-6
 
 
@@ -257,7 +258,9 @@ NO_WINDOW = [(-496, -512)]
 CORE_POLY = rect(*CORE)
 INHABITED = [CORE_POLY, *ROOMS.values()]
 SOLID = [*INHABITED, *PROWS.values()]
-GROWN = [grow(p, BALCONY) for p in SOLID]
+# The balcony's outline would come to a dent right in front of these doors, so a porch fills each one with a flat front
+PORCHES = [rect(-170, -850, 170, -520), rect(-700, 600, -300, 965), rect(300, 600, 700, 965)]
+GROWN = [grow(p, BALCONY) for p in SOLID] + PORCHES
 
 OUTER = outline(INHABITED)          # outside face of the castle wall
 INNER = offset(OUTER, -WALL)
@@ -277,10 +280,11 @@ def room_floors():
 
 
 def balcony_floors():
-    """One set of pieces following the wall, so the planks run the way you walk."""
+    """One set of pieces following the wall, so the planks run the way you walk. They stop at the back of the stone arches."""
     out = []
-    for k, grown in enumerate(GROWN):
-        out += minus([grown], *SOLID, *GROWN[:k])
+    decks = [offset(p, -RAIL) for p in GROWN]
+    for k, deck in enumerate(decks):
+        out += minus([deck], *SOLID, *decks[:k])
     return tidy(join(out))
 
 
@@ -392,7 +396,6 @@ def details():
             mx, my = (ring[k][0] + ring[j][0]) / 2, (ring[k][1] + ring[j][1]) / 2
             if inside(mx, my, CORE_POLY, WALL):
                 out += [("beam", p, top - 36, top) for p in tidy([[ring[k], ring[j], back[j], back[k]]])]
-    out += [("post", tidy([ngon(x, y, 13, 8)])[0], 256, 322) for x, y in offset(EDGE, -RAIL / 2)]
     out += [("pinnacle", tidy([ngon(x, y, 20, 8)])[0], 404, 560) for x, y in PINNACLES]
     return out
 
@@ -500,7 +503,7 @@ def arch_curve(s0, s1, crown, slices):
     return [((s0 + s1) / 2 - r * cos(pi * k / slices), crown - r + r * sin(pi * k / slices)) for k in range(slices + 1)]
 
 
-def arch(frame, s0, s1, crown, thick, slices, solid, ring=0):
+def arch(frame, s0, s1, crown, thick, slices, solid, ring=0, stones=11):
     """The stone that turns the top of a square opening into a round one, and a ring of wedge stones around it."""
     out = []
     curve = arch_curve(s0, s1, crown, slices)
@@ -509,7 +512,7 @@ def arch(frame, s0, s1, crown, thick, slices, solid, ring=0):
         if len(shape) > 2:
             out.append(("fill" if solid else "show", frame, [(round(p, 2), round(q, 2)) for p, q in shape], 0, thick))
     if ring:
-        c, r, n = (s0 + s1) / 2, (s1 - s0) / 2, 11
+        c, r, n = (s0 + s1) / 2, (s1 - s0) / 2, stones
         for k in range(n):
             t0, t1 = pi * k / n, pi * (k + 1) / n
             deep = ring + (5 if k == n // 2 else 0)  # the keystone stands out
@@ -557,11 +560,83 @@ def gate(crown, close):
     return bars, rim
 
 
+# --- The stone arcade that carries the balcony --------------------------------------------------
+# A wall along the balcony's edge, from the ground to the top of the railing, with a round arch in every stretch that has
+# room for one. It covers the ends of the planks and joists, which rest on it.
+SPRING = 150                   # where the arches start to curve, unless they're so wide that they have to start lower
+CROWN = 224                    # the highest an arch can go and stay under the joists
+PIER = 36                      # stone between two arches
+
+def _span_inside(quad, hole, a, u):
+    """How far along a wall (from a, in direction u) a convex hole covers, or None."""
+    piece = quad
+    for p, q in zip(hole, hole[1:] + hole[:1]):
+        piece = _cut(piece, p, q, True) if piece else piece
+    along = [(x - a[0]) * u[0] + (y - a[1]) * u[1] for x, y in piece]
+    return (min(along), max(along)) if along else None
+
+
+def arcade(doors, across, ground):
+    """(walls, arches, piers) around the whole balcony: walls are (outline, bottom, top) and piers are (x, y, bottom).
+
+    doors: (x, y) in front of each castle door, which gets a full 192-wide arch. across: walls that run in under the
+    balcony, which the arcade sits on top of. ground(x, y): how high the ground is there."""
+    walls, arches, piers = [], [], []
+    n = len(EDGE)
+    for k in range(n):
+        j = (k + 1) % n
+        a, b, ia, ib = EDGE[k], EDGE[j], EDGE_IN[k], EDGE_IN[j]
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        u = ((b[0] - a[0]) / long, (b[1] - a[1]) / long)
+        at = lambda s, d=0: (a[0] + u[0] * s - u[1] * d, a[1] + u[1] * s + u[0] * d)
+        quad = [a, b, ib, ia]
+        taken = sorted(t for t in (_span_inside(quad, w, a, u) for w in across) if t)
+
+        holes, cur = [], 0
+        for t0, t1 in taken + [(long, long)]:
+            free = t0 - cur
+            door = next((s for s, off in (((x - a[0]) * u[0] + (y - a[1]) * u[1], abs((x - a[0]) * u[1] - (y - a[1]) * u[0])) for x, y in doors)
+                         if off < 60 and cur + 100 < s < t0 - 100), None)
+            if door is not None:
+                holes.append((door - 96, door + 96))
+            elif free >= 84:
+                bays = max(1, round(free / 150))
+                wide = min(free / bays - PIER, 136)
+                holes += [(cur + free * (i + .5) / bays - wide / 2, cur + free * (i + .5) / bays + wide / 2) for i in range(bays)]
+                piers += [(*at(cur + free * i / bays, RAIL / 2), ground(*at(cur + free * i / bays, 40))) for i in range(1, bays)]
+            cur = max(cur, t1)
+
+        frame = (round(a[0], 3), round(a[1], 3), round(u[0], 6), round(u[1], 6))
+        cur = 0
+        for s0, s1 in holes + [(long, long)]:
+            lo = (a, ia) if cur == 0 else (at(cur), at(cur, RAIL))
+            hi = (b, ib) if s0 == long else (at(s0), at(s0, RAIL))
+            stone = [lo[0], hi[0], hi[1], lo[1]]
+            for p in tidy(minus([stone], *across)):
+                x, y = (sum(v[i] for v in p) / len(p) for i in (0, 1))
+                walls.append((p, ground(x + u[1] * 30, y - u[0] * 30), RAIL_TOP))
+            for w in across:  # over a wall that runs in under the balcony
+                piece = stone
+                for p, q in zip(w, w[1:] + w[:1]):
+                    piece = _cut(piece, p, q, True) if piece else piece
+                walls += [(p, 240, RAIL_TOP) for p in tidy([piece] if piece else [])]
+            if s0 == long:
+                break
+            crown = min(CROWN, SPRING + (s1 - s0) / 2)
+            walls += [(p, crown, RAIL_TOP) for p in tidy([[at(s0), at(s1), at(s1, RAIL), at(s0, RAIL)]])]
+            big = s1 - s0 > 150
+            arches += arch(frame, s0, s1, crown, RAIL, 10 if big else 6, True, 13 if big else 10, 11 if big else 7)
+            cur = s1
+
+    for (x, y), (ox, oy) in zip(offset(EDGE, -RAIL / 2), offset(EDGE, 30)):
+        if all(hypot(x - p[0], y - p[1]) > 30 for p in piers):
+            piers.append((x, y, ground(ox, oy)))
+    return walls, arches, piers
+
+
 # --- Timber framing under the plank floors ----------------------------------------------------
-# How a medieval jettied gallery stands up: the planks lie on joists sticking out of the wall, the joists rest on a long
-# beam, and curved braces carry that beam back to posts on the wall, each standing on a stone corbel.
-JOIST, BEAM = (226, 240), (212, 226)
-BEAM_OUT = 122  # from the wall face to the middle of the long beam
+# The planks lie on joists. Outside, those run from the castle wall to the stone arcade
+JOIST = (226, 240)
 
 def _strip(x, y, ux, uy, s0, s1, half):
     """A straight timber from s0 to s1 along a direction, seen from above."""
@@ -582,16 +657,9 @@ def _first_wall(x, y, dx, dy, reach):
     return best
 
 
-def balcony_frame(doors):
-    """(flat timbers and corbels, upright braces) under the balcony. Braces keep clear of every (x, y) doorway."""
-    flat, braces = [], []
-    ring = outline([grow(p, BEAM_OUT + 6) for p in SOLID])
-    back = offset(ring, -12)
-    for k in range(len(ring)):
-        j = (k + 1) % len(ring)
-        flat += [("timber", p, *BEAM) for p in tidy([[ring[k], ring[j], back[j], back[k]]])]
-
-    count = 0
+def balcony_frame():
+    """The joists under the balcony, with both ends set in stone."""
+    flat = []
     for (ax, ay), (bx, by) in zip(EDGE, EDGE[1:] + EDGE[:1]):
         long = hypot(bx - ax, by - ay)
         ux, uy = (bx - ax) / long, (by - ay) / long
@@ -599,24 +667,13 @@ def balcony_frame(doors):
         for k in range(n if long > 24 else 0):
             s = long * (k + .5) / n
             x, y = ax + ux * s, ay + uy * s
-            d = _first_wall(x, y, -uy, ux, 300)
+            d = _first_wall(x, y, -uy, ux, 420 if any(inside(x, y, p, -1) for p in PORCHES) else 300)
             if d is None:
                 continue
             wx, wy = x - uy * d, y + ux * d  # where this joist goes into the wall
             out = (uy, -ux)
-            flat.append(("timber", _strip(wx, wy, *out, -2, d + 6, 4.5), *JOIST))  # its end pokes out past the planks
-            count += 1
-            if count % 2 or not 150 < d < 215 or any(hypot(wx - dx, wy - dy) < 140 for dx, dy in doors):
-                continue
-            reach = d - (BALCONY - BEAM_OUT)
-            flat.append(("timber", _strip(wx, wy, *out, -1, 10, 6), 138, 226))
-            flat.append(("corbel", _strip(wx, wy, *out, -1, 20, 10), 124, 138))
-            flat.append(("corbel", _strip(wx, wy, *out, -1, 12, 8), 110, 124))
-            frame = (round(wx, 3), round(wy, 3), round(out[0], 6), round(out[1], 6))
-            low, mid, top = (8, 146), (reach * .42, 190), (reach, 213)
-            for (s0, z0), (s1, z1) in ((low, mid), (mid, top)):
-                braces.append(("brace", frame, [(round(s0, 2), z0), (round(s0 + 13, 2), z0 - 3 if z0 > 150 else z0), (round(s1 + 7, 2), z1 - 5), (round(s1 - 3, 2), z1 + 5)], -4.5, 4.5))
-    return flat, braces
+            flat.append(("timber", _strip(wx, wy, *out, -2, d - RAIL + 4, 4.5), *JOIST))
+    return flat
 
 
 def joists(poly, along_x, gap=60):
@@ -644,6 +701,6 @@ def indoor_frame(floors, atrium):
         for p in minus([offset(room, -WALL)], CORE_POLY):
             out += joists(p, "Wing" in name)
     x1, y1, x2, y2 = atrium
-    beams = [(x1 - 18, y1 - 18, x2 + 18, y1 - 2), (x1 - 18, y2 + 2, x2 + 18, y2 + 18), (x1 - 18, y1 - 2, x1 - 2, y2 + 2), (x2 + 2, y1 - 2, x2 + 18, y2 + 2)]
+    beams = [(x1 - 15, y1 - 15, x2 + 15, y1 - 1), (x1 - 15, y2 + 1, x2 + 15, y2 + 15), (x1 - 15, y1 - 1, x1 - 1, y2 + 1), (x2 + 1, y1 - 1, x2 + 15, y2 + 1)]
     beams += [(744, 32, 762, 368), (-762, 32, -744, 368), (-224, 614, 224, 632), (-352, -506, -144, -488), (144, -506, 352, -488)]
     return out + [("timber", rect(*b), 212, 240) for b in beams]

@@ -6,6 +6,18 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.13: Stone arches under the balcony, and a better Crypt entrance
+
+*31 December 2026, 9:02 PM*
+
+- **Balcony arches:** The balcony now stands on stone that runs from the railing down to the ground and covers the ends of the wood. There are 47 round arches around the castle, with a big one in front of each of the 4 castle doors. The wooden braces that used to hold the balcony up are gone.
+- **Two kinds of corner filled in:** The balcony used to dip inward in front of the south door and at both north corners. Each has a flat front with arches now.
+- **Crypt entrance inside the castle:** Moved 48 units east, so its walls line up with the walkway above it. It holds up that corner now, so the column beside it is gone.
+- **Crypt gates:** Both gates sink into the ground when the power comes on. They used to slide up through the floor above.
+- **Crypt clutter:** Barrels, crates, sacks, and candles stand where the two big stone cubes were.
+- **Power switch:** Moved 52 units east along the same wall to make room for the arches. It's just inside them, with its light. The West Yard mystery box moved 48 units the same way.
+- **BO3 map:** 7,198 brushes, 0 problems. Compile, Light, and Link finished with no errors. Not playtested yet.
+
 ## 0.12: New stone, timber houses, and no stray blocks
 
 *31 December 2026, 8:22 PM*

@@ -2,6 +2,16 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 31 December 2026, night: v0.13 balcony arches, Crypt entrance & clutter
+
+- **Asked for (after playing 0.12):** Build the balcony's stone over the end of the wood and down to the ground, with archways all the way around. Fix the Crypt gate going up through floor 2 and the wall that didn't line up with the walkway. Remove the column beside it. Swap the Crypt's big cubes for clutter like barrels.
+- **Changed:** `arcade()` in `castle.py` builds the arches, and `PORCHES` gives the south door and both north corners a flat front. The braces and long beam under the balcony are gone. Door 13 and its stairs moved 48 east. Doors 12 and 13 sink 156 into solid stone. `PROPS` in `layout.py` holds the stock barrels, crates, sacks, and candles.
+- **Moved to make room:** Power switch 52 east, West Yard mystery box 48 east, one Crypt spawn, and 7 test routes.
+- **Checked:** Layout checks, 7,198 brushes with 0 problems, no gaps in the balcony floor, both sunk gates fully inside stone, the real `.map` drawn with the real textures and models, and the browser castle with no errors.
+- **Built:** List 8 s, Compile 27 s, Light 47 s, Link 91 s, with no errors. Copied into the game.
+- **Version:** `0.13` (31 December 2026, 9:02 PM).
+- **Left over:** Playtest. The altar and banquet table are still simple boxes.
+
 ## 31 December 2026, night: v0.12 stray blocks, power switch, textures & houses
 
 - **Asked for (after playing 0.11.1):** Remove the mossy cubes and other random blocks, put the power switch on a wall, fix the castle's textures, and make the houses mostly wood with a couple of stone ones.

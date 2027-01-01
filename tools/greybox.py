@@ -416,17 +416,16 @@ def build():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
     for idx, (name, poly, z, tip) in enumerate(C.roofs()):
         world.append(_cone(f"{name} roof {idx}", poly, z, tip, BLOCK_STONE if "Prow" in name else ROOF))
-    trim = {"post": AGED_STONE, "pinnacle": BLOCK_STONE}
+    trim = {"pinnacle": BLOCK_STONE}
+    for idx, (x, y, ground) in enumerate(L.ARCADE[2]):  # a round pier between the balcony's arches, up past the railing
+        world.append(_poly_prism(f"balcony pier {idx}", [(round(a, 2), round(b, 2)) for a, b in C.ngon(x, y, 17, 8)], ground, 322, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
     for idx, (kind, poly, z1, z2) in enumerate(C.details()):
         world.append(_timber(f"{kind} {idx}", poly, z1, z2) if kind == "beam" else
                      _poly_prism(f"{kind} {idx}", poly, z1, z2, trim[kind], trim[kind], trim[kind], ghost=True))
 
     # Timber framing under the plank floors
     for idx, (kind, poly, z1, z2) in enumerate(L.TIMBERS):
-        world.append(_timber(f"{kind} {idx}", poly, z1, z2) if kind == "timber" else
-                     _poly_prism(f"{kind} {idx}", poly, z1, z2, AGED_STONE, AGED_STONE, AGED_STONE, ghost=True))
-    for idx, brace in enumerate(L.BRACES):
-        world.append(_upright(f"brace {idx}", brace, BEAM))
+        world.append(_timber(f"{kind} {idx}", poly, z1, z2))
 
     # Worn stone: sloping wall feet, chipped battlements, cap stones and rubble. Only small cap stones and rubble get moss
     for idx, (what, low, high, z1, z2) in enumerate(L.WORN_STONE):
@@ -463,7 +462,6 @@ def build():
             "pillar": AGED_STONE,
             "post": BEAM,
             "table": WOOD,
-            "tomb": DARK_STONE,
         }.get(b.kind, CURTAIN_STONE)
         if b.kind in ("pillar", "crypt_pillar"):
             add_solid_poly(b.name, L.pillar_poly(b), b.z1, b.z2, paint, paint)
@@ -472,11 +470,17 @@ def build():
             world.append(_loft(f"{b.name} base", ring(1.34), ring(1.1), b.z1, b.z1 + 20, BLOCK_STONE))
             world.append(_loft(f"{b.name} head", ring(1.1), ring(1.38), b.z2 - 24, b.z2, BLOCK_STONE))
             continue
+        if b.kind == "clutter":  # only what you bump into. What you see is in L.PROPS
+            world.append(M.block(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), CLIP))
+            continue
         add_solid_box(b.name, (b.x1, b.y1, b.z1, b.x2, b.y2, b.z2), (paint, paint, HIDDEN))
         if b.kind == "altar":
             cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
             add_ghost("altar cross stem", (cx - 5, cy - 5, b.z2, cx + 5, cy + 5, b.z2 + 76), IRON)
             add_ghost("altar cross arm", (cx - 24, cy - 4, b.z2 + 48, cx + 24, cy + 4, b.z2 + 58), IRON)
+
+    for k, p in enumerate(L.PROPS):
+        things.append(M.model(f"prop {k}", p.model, (p.x, p.y, p.z), p.turn, p.scale))
 
     # --- 6. All 19 Doors (17 buyable zombie_debris + 2 power electric_door Crypt gates) ----
     for d in L.DOORS:
@@ -508,8 +512,8 @@ def build():
                 "zombie_cost": d.cost,
                 "cursorhint": "HINT_ACTIVATE",
             }
-        else:
-            solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1, "script_vector": "0 0 180"}
+        else:  # down into the stone under the doorway. Going up, it came out through the floor above
+            solid_keys = {"DYNAMICPATH": 1, "targetname": name, "shadow_casting": 1, "spawnflags": 1, "script_vector": f"0 0 {-door_h - 8}"}
             trig_keys = {
                 "script_flag": f"{name}_open",
                 "script_noteworthy": "electric_door",
@@ -628,7 +632,8 @@ def build():
         ("crypt B1 SW", -384, -256, -16, 7, 600),
         ("crypt B1 SE",  384, -256, -16, 7, 600),
         ("crypt B1 NW", -384,  256, -16, 7, 600),
-        ("crypt B1 NE",  384,  256, -16, 7, 600),
+        ("crypt B1 NE",  632,  440, -16, 7, 600),
+        ("crypt candles", 0,   20, -48, 6, 420),
         # Castle Floor 1 Great Chapel Hall warm torchlight
         ("keep F1 SW", -384, -352, 188, 8, 640),
         ("keep F1 SE",  384, -352, 188, 8, 640),
@@ -647,8 +652,10 @@ def build():
         # Castle Floor 3 Belfry Pavilion glow
         ("keep F3 belfry S", 0, -128, 560, 7, 520),
         ("keep F3 belfry N", 0,  256, 560, 7, 520),
+        # Under the balcony's arches, outside the four castle doors
+        ("arches S", 0, -700, 196, 6, 440), ("arches E", 1060, 200, 196, 6, 440), ("arches W", -1060, 200, 196, 6, 440), ("arches N", 0, 980, 196, 6, 440),
         # Torchlight on the power switch, so it's easy to find
-        ("power switch", -1060, -650, 150, 7, 560),
+        ("power switch", -1008, -650, 150, 7, 560),
     ):
         thing(
             "light",

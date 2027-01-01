@@ -369,16 +369,14 @@ def scene():
         if "Prow" not in name:
             world.tube(tip[0], tip[1], tip[2] - 6, tip[2] + 30, 2.5, 1.5, GOLD, METAL, 6)
             world.ball(tip[0], tip[1], tip[2] + 4, 5, 5, 5, GOLD, METAL)
-    trim = {"beam": DARK_OAK, "post": LIMESTONE, "pinnacle": ASHLAR}
+    trim = {"beam": DARK_OAK, "pinnacle": ASHLAR}
     for kind, poly, z1, z2 in C.details():
         world.slab(2, z1, z2, poly, trim[kind], PLANKS if kind == "beam" else STONE)
 
-    for kind, poly, z1, z2 in L.TIMBERS:
-        world.slab(2, z1, z2, poly, *((TIMBER, BURNT) if kind == "timber" else (LIMESTONE, STONE)))
-    for _, frame, shape, near, far in L.BRACES:
-        world.upright(frame, shape, near, far, TIMBER, BURNT)
+    for _, poly, z1, z2 in L.TIMBERS:
+        world.slab(2, z1, z2, poly, TIMBER, BURNT)
 
-    stone = {"footing": MOSS_STONE, "merlon": ASHLAR, "cap": LIMESTONE, "rock": LIMESTONE}
+    stone = {"footing": STONE_DARK, "merlon": ASHLAR, "cap": LIMESTONE, "rock": LIMESTONE}
     for what, low, high, z1, z2 in L.WORN_STONE:
         world.loft(low, high, z1, z2, stone[what], STONE)
 
@@ -483,9 +481,25 @@ def scene():
             for tx in (b.x1 + 36, (b.x1 + b.x2) / 2, b.x2 - 36):
                 world.box(tx - 8, b.y1 + 12, b.z1, tx + 8, b.y2 - 12, b.z1 + 32, DARK_OAK)
 
-        elif b.kind == "tomb":
-            world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z1 + 52, CRYPT_GRANITE, STONE)
-            world.box(b.x1 - 6, b.y1 - 6, b.z1 + 52, b.x2 + 6, b.y2 + 6, b.z2, LIMESTONE, STONE)
+    # Piers between the balcony's arches, and the barrels and crates in the Crypt
+    for x, y, ground in L.ARCADE[2]:
+        world.tube(x, y, ground, 322, 17, 17, LIMESTONE, STONE, 8)
+    for p in L.PROPS:
+        yaw = p.turn[1] if isinstance(p.turn, tuple) else p.turn
+        if "sack" in p.model:
+            world.ball(p.x, p.y, p.z + 8, 11, 11, 9 if "short" in p.model else 20, "#a08a62", CLOTH)
+        elif "candle" in p.model:
+            world.tube(p.x, p.y, p.z, p.z + 7, 1.7, 1.7, "#e8dcc0", FLAT, 6)
+            world.ball(p.x, p.y, p.z + 9, 1.5, 1.5, 2.5, TORCH_GLOW, GLOW)
+        elif isinstance(p.turn, tuple):  # lying down along x
+            world.box(p.x, p.y - 12, p.z - 12, p.x + 32, p.y + 12, p.z + 12, OAK, PLANKS)
+        elif "barrel" in p.model:
+            small = p.model.endswith("_sml")
+            put("barrel", p.x, p.y, p.z, yaw=yaw, bump=False, size=.55 if small else .87)
+        else:
+            long = {"p7_crate_wood_01": 30, "p7_crate_wood_01_tall": 15}.get(p.model, 15) * p.scale
+            high = (62 if p.model.endswith("_tall") else 31) * p.scale
+            world.box(p.x - long, p.y - 15 * p.scale, p.z, p.x + long, p.y + 15 * p.scale, p.z + high, OAK, PLANKS)
 
     # ---- 7. Perks, Mystery Boxes, Pack-a-Punch, Power Switch & Quest Parts -----------------
     for it in L.ITEMS:
@@ -526,7 +540,7 @@ def scene():
         *(("banner", x, y, 424, yaw) for x, y, yaw in (
             (980, 90, 0), (980, 310, 0), (-980, 90, 180), (-980, 310, 180), (-122, 900, 90), (122, 900, 90))),
         # Wrap-around balcony braziers, just inside the railing
-        *(("brazier", x, y, 256, 0) for x, y in ((-84, -735), (84, -735), (-520, -700), (520, -700), (-1070, -175), (1070, -175),
+        *(("brazier", x, y, 256, 0) for x, y in ((-112, -800), (112, -800), (-520, -700), (520, -700), (-1070, -175), (1070, -175),
                                                 (-1120, 30), (1120, 30), (-1120, 370), (1120, 370), (-452, 790), (452, 790))),
         # Bailey courtyards & 360° Wall Walk braziers
         ("brazier", -150, -760, 64, 0), ("brazier", 150, -760, 64, 0),
