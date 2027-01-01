@@ -95,7 +95,8 @@
       <dt><kbd>Shift</kbd> <kbd>Space</kbd></dt><dd>Sprint and jump</dd>
       <dt><kbd>F</kbd> <kbd>O</kbd></dt><dd>Open the door you're next to, or open every door</dd>
       <dt><kbd>Z</kbd></dt><dd>Let zombies out, or put them away. They can't kill you</dd>
-      <dt><kbd>1</kbd>&ndash;<kbd>9</kbd>, <kbd>0</kbd></dt><dd>Jump straight to any of the 10 areas</dd>
+      <dt><kbd>1</kbd>&ndash;<kbd>9</kbd>, <kbd>0</kbd></dt><dd>Jump straight to any of the first 10 areas</dd>
+      <dt><kbd>N</kbd> <kbd>B</kbd></dt><dd>Jump to the Village or the Balcony</dd>
       <dt><kbd>L</kbd> <kbd>R</kbd> <kbd>Esc</kbd></dt><dd>Toggle names, return to Great Chapel Hall start, pause</dd>
     </dl>
     <h2>Areas</h2>
@@ -116,9 +117,9 @@ if (!D) {
 
 // Populate area list in menu
 D.jumps.forEach(([name], i) => {
-  const key = i < 9 ? String(i + 1) : '0';
+  const key = i < 9 ? String(i + 1) : '0NB'[i - 9];
   const row = document.createElement('div');
-  row.innerHTML = `<kbd>${i > 9 ? 'B' : key}</kbd> ${name}`;
+  row.innerHTML = `<kbd>${key}</kbd> ${name}`;
   row.onclick = () => { if (!built) return; jumpTo(i); play(); };
   $('areaList').appendChild(row);
 });
@@ -143,13 +144,15 @@ function addToBins(map, list) {
 function setSolids() {
   bins = new Map();
   addToBins(bins, D.solids);
-  addToBins(bins, D.doors.filter(d => !opened.has(d.n)).map(d => d.solid));
+  const shut = D.doors.filter(d => !opened.has(d.n)).map(d => d.solid);
+  addToBins(bins, shut.filter(s => !s[6]));
   floorBins = new Map();
   addToBins(floorBins, D.floors);
   polyFloorBins = new Map();
   if (D.polyFloors) addToBins(polyFloorBins, D.polyFloors);
   polyWallBins = new Map();
   if (D.polyWalls) addToBins(polyWallBins, D.polyWalls);
+  addToBins(polyWallBins, shut.filter(s => s[6]).map(s => [...s.slice(0, 6), ccw(s[6])]));
 }
 
 function eachIn(map, x, y, half, look) {
@@ -162,6 +165,7 @@ function eachIn(map, x, y, half, look) {
 const each = (x, y, half, look) => eachIn(bins, x, y, half, look);
 
 // Exact 2D CCW convex polygon helpers
+const ccw = q => q.reduce((sum, [x, y], i) => { const [u, v] = q[(i + 1) % q.length]; return sum + x * v - u * y; }, 0) < 0 ? [...q].reverse() : q;
 function pointInPoly(x, y, poly, margin = 0) {
   if (!poly) return true;
   for (let i = 0; i < poly.length; i++) {
@@ -185,8 +189,8 @@ function circleHitsPoly(x, y, r, poly) {
   return false;
 }
 
-// Test whether (x, y) is safely inside the castle's CCW convex outer walkable oval ring.
-const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin);
+// Test whether (x, y) is safely inside the castle's walls, or out in the village.
+const inOval = (x, y, margin = 0) => pointInPoly(x, y, D.ovalPoly, margin) || pointInPoly(x, y, D.outside, margin);
 
 // Highest walkable floor slab top at (x, y), or NO_FLOOR if outside walkable floors.
 const NO_FLOOR = -9999;
@@ -355,11 +359,9 @@ function spawnZombie() {
 }
 
 function moveZombies(dt) {
-  if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
-    zone = 'wall_zone';
-  } else {
+  {
     const here = D.zoneRects.find(r => p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3] && (r.length < 7 || (p.z >= r[5] && p.z < r[6])) && pointInPoly(p.x, p.y, r[7]));
-    if (here) zone = here[4];
+    if (here) zone = here[4]; else if (!pointInPoly(p.x, p.y, D.ovalIn, 0)) zone = 'wall_zone';
   }
   hurt = Math.max(0, hurt - dt * 1.6);
   hitWait -= dt;
@@ -756,18 +758,19 @@ function setUpDrawing() {
       vSun = uSun * vec4(w.xyz + vNor * 2.2, 1.);
       gl_Position = uView * w;
     }`;
-  const solid = program(VERTEX, COMMON + SHADE + `
+  const solid = program(VERTEX, `#define ROOMS ${D.inside.length}\n` + COMMON + SHADE + `
     in vec3 vPos, vNor, vCol; in vec4 vSun; flat in int vPat;
-    uniform vec3 uEye, uCloth; uniform sampler2D uLand; uniform vec4 uLandBox, uIn[12]; uniform vec2 uInZ[12];
+    uniform vec3 uEye, uCloth; uniform sampler2D uLand; uniform vec4 uLandBox, uIn[ROOMS]; uniform vec4 uInZ[ROOMS];
     out vec4 colour;
     float line(float v, float wide) { float d = min(v, 1. - v), w = fwidth(v); return 1. - smoothstep(wide, wide + w * 1.5, d); }
     void main() {
       vec3 n = normalize(vNor), c = vCol, to = uEye - vPos; float d = length(to), close = 1. - smoothstep(350., 1400., d); vec3 e = to / d;
       bool up = abs(n.z) > .6; float along = abs(n.x) > abs(n.y) ? vPos.y : vPos.x, shine = 0., wrap = 0., low = 1.;
       bool indoors = false;
-      for (int i = 0; i < 12; i++)
-        if (vPos.x > uIn[i].x + 2. && vPos.y > uIn[i].y + 2. && vPos.x < uIn[i].z - 2. && vPos.y < uIn[i].w - 2. && vPos.z >= uInZ[i].x && vPos.z < uInZ[i].y)
-          indoors = true;
+      for (int i = 0; i < ROOMS; i++) {
+        vec2 q = vPos.xy - uIn[i].xy, t = uInZ[i].zw;
+        if (abs(q.x * t.x + q.y * t.y) < uIn[i].z - 2. && abs(q.y * t.x - q.x * t.y) < uIn[i].w - 2. && vPos.z >= uInZ[i].x && vPos.z < uInZ[i].y) indoors = true;
+      }
       if (vPat == 13) {
         vec2 w = vPos.xy / 44.; float t = uTime * .35;
         vec2 g = vec2(noise(w + vec2(t, 0.)) - noise(w + vec2(t + .7, .2)), noise(w * 1.2 + vec2(3., t)) - noise(w * 1.2 + vec2(3.3, t + .8))) * (1. - smoothstep(500., 5000., d)) * .7;
@@ -867,7 +870,11 @@ function setUpDrawing() {
   // Build static Bohemian hillside ground outside castle (with Crypt B1 pit carved out!) + all castle geometry
   const all = new Mesh(1 << 19);
   const bx0 = LAND[0] - 4500, by0 = LAND[1] - 4500, bx1 = LAND[0] + LAND[2] + 4500, by1 = LAND[1] + LAND[3] + 4500;
-  all.b(bx0, by0, -40, bx1, -512, -8, '#4e5b34', 5);
+  const [hx0, hy0, hx1, hy1] = D.hole;  // the village and the ditch
+  all.b(bx0, by0, -40, bx1, hy0, -8, '#4e5b34', 5);
+  all.b(bx0, hy0, -40, hx0, hy1, -8, '#4e5b34', 5);
+  all.b(hx1, hy0, -40, bx1, hy1, -8, '#4e5b34', 5);
+  all.b(bx0, hy1, -40, bx1, -512, -8, '#4e5b34', 5);
   all.b(bx0, 640, -40, bx1, by1, -8, '#4e5b34', 5);
   all.b(bx0, -512, -40, -768, 640, -8, '#4e5b34', 5);
   all.b(768, -512, -40, bx1, 640, -8, '#4e5b34', 5);
@@ -875,11 +882,12 @@ function setUpDrawing() {
   for (const [name, x, y, z, yaw, tilt, size] of D.place) { all.place(x, y, z, yaw, tilt, size); all.add(D.models[name]); }
   all.m = null;
   const world = upload(all);
-  const doorMesh = new Map(D.doors.map(d => {
+  const doorMesh = D.doors.map(d => {  // those with an open shape are already where they belong on the map
     const m = new Mesh(4096);
-    m.place(d.at[0], d.at[1], d.z, d.at[2]); m.add(d.shapes);
-    return [d.n, upload(m)];
-  }));
+    if (!d.open) m.place(d.at[0], d.at[1], d.z, d.at[2]);
+    return { n: d.n, shut: upload(m.add(d.shapes)), open: d.open && upload(new Mesh(4096).add(d.open)) };
+  });
+  const drawDoors = () => { for (const d of doorMesh) { const m = opened.has(d.n) ? d.open : d.shut; if (m) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); } } };
 
   const SKIN = '#93a27c', PANTS = '#3b3730', body = shapes => upload(new Mesh(2048).add(shapes));
   const torso = body([['s', 0, 0, 47, 7.4, 11, 14, '#ffffff', 19], ['s', 0, 0, 35, 6.8, 9.6, 7, PANTS, 0], ['c', 1, 0, 57, 64, 3.3, 3, SKIN, 0, 8], ['s', 2.4, 0, 69, 6, 5.2, 7.4, SKIN, 0], ['s', 0.4, 0, 72, 6, 5.7, 5.4, '#352b24', 0],
@@ -935,18 +943,14 @@ function setUpDrawing() {
     gl.useProgram(depth.pr);
     gl.uniformMatrix4fv(depth.u.uSun, false, sunView);
     gl.bindVertexArray(world.vao); gl.drawArrays(gl.TRIANGLES, 0, world.n);
-    for (const [n, m] of doorMesh) if (!opened.has(n)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    drawDoors();
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
   castShadows();
 
   const still = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  const roomsXY = new Float32Array(48).fill(9e6), roomsZ = new Float32Array(24).fill(9e6);
-  D.inside.slice(0, 12).forEach((box, i) => {
-    roomsXY.set(box.slice(0, 4), i * 4);
-    roomsZ.set(box.slice(4, 6), i * 2);
-  });
+  const roomsXY = new Float32Array(D.inside.flatMap(r => r.slice(0, 4))), roomsZ = new Float32Array(D.inside.flatMap(r => r.slice(4).map(Number)));
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const common = (pr, cam, e, time) => {
     gl.useProgram(pr.pr);
@@ -977,12 +981,12 @@ function setUpDrawing() {
     gl.uniformMatrix4fv(solid.u.uModel, false, still);
     gl.uniform4fv(solid.u.uLandBox, LAND);
     gl.uniform4fv(solid.u.uIn, roomsXY);
-    gl.uniform2fv(solid.u.uInZ, roomsZ);
+    gl.uniform4fv(solid.u.uInZ, roomsZ);
     gl.uniform1i(solid.u.uLand, 0);
     gl.uniform3f(solid.u.uCloth, 1, 1, 1);
     gl.bindTexture(gl.TEXTURE_2D, landTex);
     gl.bindVertexArray(world.vao); gl.drawArrays(gl.TRIANGLES, 0, world.n);
-    for (const [n, m] of doorMesh) if (!opened.has(n)) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    drawDoors();
     const part = (m, matrix) => { gl.uniformMatrix4fv(solid.u.uModel, false, matrix); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
     for (const z of zombies) {
       const s = Math.sin(z.swing), c = Math.cos(z.yaw), q = Math.sin(z.yaw), bob = Math.abs(Math.cos(z.swing)) * 1.6, sway = 0.12 + s * 0.04, base = z.z + 2 + bob;
@@ -1046,6 +1050,7 @@ const mapX = x => 6 + (x - PX0) * pScale, mapY = y => plan.height - 6 - (y - PY0
       poly.forEach(([x, y], i) => i ? g.lineTo(mapX(x), mapY(y)) : g.moveTo(mapX(x), mapY(y)));
       g.closePath();
       g.fill();
+      g.strokeStyle = colour; g.lineWidth = 0.8; g.stroke();  // so no thin lines show between neighbours
     }
   } else {
     for (const [x1, y1, x2, y2, colour] of D.plan) {
@@ -1069,11 +1074,9 @@ const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 
 function showText(now) {
   const door = nearDoor();
-  if (D.ovalIn && !pointInPoly(p.x, p.y, D.ovalIn, 0)) {
-    $('area').textContent = '360° Wall Walk';
-  } else {
+  {
     const here = D.areas.find(a => p.x >= a[1] && p.y >= a[2] && p.x <= a[3] && p.y <= a[4] && (a.length < 7 || (p.z >= a[5] && p.z < a[6])) && pointInPoly(p.x, p.y, a[7]));
-    if (here) $('area').textContent = here[0];
+    if (here) $('area').textContent = here[0]; else if (!pointInPoly(p.x, p.y, D.ovalIn, 0)) $('area').textContent = '360° Wall Walk';
   }
   $('spot').textContent = `X ${Math.round(p.x)}   Y ${Math.round(p.y)}   Z ${Math.round(p.z)}`;
   $('hint').textContent = door
@@ -1108,7 +1111,7 @@ function show() {
   $('menu').hidden = playing || orbit.on;
   $('pad').hidden = !(orbit.on || (playing && TOUCH));
 }
-function jumpTo(i) { const [name, x, y, z] = D.jumps[i]; goTo(x, y, i > 9 ? -Math.PI / 2 : p.yaw, z ?? null); flash(name); }
+function jumpTo(i) { const [name, x, y, z] = D.jumps[i]; goTo(x, y, i === 11 ? -Math.PI / 2 : i === 10 ? Math.PI / 2 : p.yaw, z ?? null); flash(name); }
 function lookOver() { playing = false; orbit.on = true; keys.clear(); stick.x = stick.y = 0; if (locked) document.exitPointerLock(); show(); }
 function play() {
   playing = true;
@@ -1182,7 +1185,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   const jump = /^Digit([0-9])$/.exec(e.code);
   if (e.code === 'KeyF') useDoor();
-  if (e.code === 'KeyB') jumpTo(10);
+  if (e.code === 'KeyN') jumpTo(10);
+  if (e.code === 'KeyB') jumpTo(11);
   if (e.code === 'KeyV') lookOver();
   if (e.code === 'KeyO') { openDoors(D.doors); flash('Every door is open'); }
   if (e.code === 'KeyZ') toggleZombies();
@@ -1196,7 +1200,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-$('keys').textContent = 'F door   O all doors   Z zombies   1-9,0 areas   B balcony   V overview   L names   R start   Esc pause';
+$('keys').textContent = 'F door   O all doors   Z zombies   1-9,0 areas   N village   B balcony   V overview   L names   R start   Esc pause';
 
 // ---- Go -----------------------------------------------------------------------------------
 setSolids();

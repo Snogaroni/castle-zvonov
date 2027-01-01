@@ -18,6 +18,7 @@ from math import atan2, cos, degrees, hypot, radians, sin
 import castle as C
 import layout as L
 import mapfile as M
+import village as V
 
 # --- The sun and the sky ------------------------------------------------------------------
 # Treyarch's default day, 2.5 stops dimmer all over, so fire still shows up against it
@@ -49,7 +50,7 @@ FLICKER = dict(stops=12.6, radius=230)  # the part that flickers comes with the 
 def _faces():
     """Every upright side of stone a torch could hang on: (name, corner, next corner, bottom, top)."""
     out = []
-    stone = [(w.name, w.poly, w.z1, w.z2) for w in L.WALLS] + [(b.name, L.pillar_poly(b), b.z1, b.z2) for b in L.STRUCTURES if "pillar" in b.kind]
+    stone = [(w.name, w.poly, w.z1, w.z2) for w in L.WALLS if w.kind not in ("unseen", "deck")] + [(f.name, f.poly, f.z_bot, f.z) for f in L.FLOOR_SLABS if f.name.startswith("Wall Walk 17")] + [(b.name, L.pillar_poly(b), b.z1, b.z2) for b in L.STRUCTURES if "pillar" in b.kind]
     for name, poly, z1, z2 in stone:
         ring = poly if L.poly_area(poly) > 0 else poly[::-1]
         out += [(name, a, b, z1, z2) for a, b in zip(ring, ring[1:] + ring[:1])]
@@ -154,8 +155,10 @@ def _torches():
                 low = 32 if d.n == 11 and side == "S" else 64
                 for k, x in enumerate((d.x1 - 40, d.x2 + 40)):
                     add(f"door {d.n} {side}{k}", (x, y), floor=low, both=False)
-    for what, spots in (("north", ((-150, 1766), (150, 1766))), ("south", ((-150, -1638), (150, -1638))), ("east", ((1990, -88), (1990, 216))), ("west", ((-1990, -88), (-1990, 216)))):
+    for what, spots in (("north", ((-150, 1766), (150, 1766))), ("east", ((1990, -88), (1990, 216))), ("west", ((-1990, -88), (-1990, 216)))):
         add(f"wall walk {what}", *spots, up=112, both=False)
+    for what, x, y, floor, up in V.TORCHES:
+        add(what, (x, y), floor=floor, up=up, both=False)
     return out
 
 
@@ -201,6 +204,8 @@ def _places():
     yards = {y[1] for y in L.YARDS} | {"wall_zone"}  # the wall walk is in the same daylight
     ground = _cells([f.poly for f in L.FLOOR_SLABS if f.zone in yards], 0, 32)
     beyond = _cells(C.GROWN, 64) - castle - walk
+    rooms = [(name, _cells([room]), set(), low - 6, high + 4, low, 900, indoors, 16) for name, room, low, high in V.ROOMS]
+    under_roofs = _cells([C.offset(room, 16) for _, room, *_ in V.ROOMS], 0, 32)
     return [
         ("crypt", core - near_wells, near_wells, -140, 54, -128, 800, indoors, 16),
         ("crypt stairs", _cells(wells), set(), -140, 244, 64, 800, indoors, 16),
@@ -209,7 +214,8 @@ def _places():
         ("under the balcony", walk, castle | beyond, 20, 248, 64, 560, dict(brightnessAdjust=1.2), 16),
         ("balcony", walk, castle, 248, 450, 256, 640, {}, 16),
         ("belfry", castle, set(), 440, 800, 448, 1000, {}, 16),
-        ("yard", ground - _cells(C.GROWN, -8, 32), _cells(C.GROWN, 24, 32), 0, 460, 64, 1100, dict(grid_dimensions="32 32 16"), 32),
+        ("yard", ground - _cells(C.GROWN, -8, 32) - under_roofs, _cells(C.GROWN, 24, 32) | under_roofs, -24, 460, 64, 1100, dict(grid_dimensions="32 32 16"), 32),
+        *rooms,
     ]
 
 
@@ -325,6 +331,14 @@ def things():
         out.append(M.entity(f"torch fire {name}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 137), "fxdef": FLAME, "origin": say(out_from(t, *FIRE)),
                                                    **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
         out.append(M.entity(f"torch light {name}", {**LAMP, "origin": say(out_from(t, *GLOW))}))
+    for name, x, y, z in V.LAMPS:  # a wheel of candles
+        out.append(M.entity(f"candle light {name}", {**LAMP, "origin": say((x, y, z)), "stops": 13.5, "radius": 430}))
+    for name, x, y, z, yaw in V.FIRES:
+        for k, side in enumerate((-8, 8)):
+            at = x + cos(radians(yaw + 90)) * side, y + sin(radians(yaw + 90)) * side, z
+            out.append(M.entity(f"fire {name} {k}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 137), "fxdef": FLAME, "origin": say(at),
+                                                     **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
+        out.append(M.entity(f"fire light {name}", {**LAMP, "origin": say((x + cos(radians(yaw)) * 20, y + sin(radians(yaw)) * 20, z + 16)), "radius": 480}))
     for name, eye, low, high, fade, more in probes():
         out.append(M.entity(f"probe {name}", {**PROBE, **more, "origin": say(eye), "size_min": say(e - c for e, c in zip(eye, low)), "size_max": say(c - e for e, c in zip(eye, high)),
                                               "blend_mins": say((fade[0], fade[2], 4)), "blend_maxs": say((fade[1], fade[3], 4))}))

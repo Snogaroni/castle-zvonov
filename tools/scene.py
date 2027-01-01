@@ -1,15 +1,16 @@
-"""What Castle Zvonov (v0.8, the curved castle and its balcony) looks like in 3D.
+"""What Castle Zvonov looks like in 3D.
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
 import json
 import random
 import sys
-from math import cos, hypot, pi, radians, sin
+from math import atan2, cos, degrees, hypot, pi, radians, sin
 
 import castle as C
 import layout as L
 import light
+import village as V
 
 (FLAT, SIDING, RIBBED, PLANKS, PLANKS_Y, GROUND, GRAVEL, ROOFING, GLASS,
  LEAVES, METAL, RUSTY, GLOW, WATER, STONE, PLYWOOD, BURNT, CHECK, BLINK,
@@ -37,6 +38,15 @@ GOLD = "#e0b548"
 TORCH_GLOW = "#ff9d2e"
 FORGE_GLOW = "#ff5c1a"
 PAP_GLOW = "#9c5cff"
+
+# What the parts in tools/village.py are made of
+STUFF = {
+    "PLASTER": ("#b9a686", FLAT), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
+    "GREEN": ("#3d5936", CLOTH), "HERB": ("#66743a", LEAVES), "BRASS": ("#a8843a", METAL), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
+    "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
+    "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
+    "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),
+}
 
 
 class Shapes(list):
@@ -164,6 +174,89 @@ def make_props():
     m.box(-1.8, -5, -52, 1.8, 5, -16, GOLD, FLAT)
 
 
+def make_village_props():
+    """Simple stand-ins for the stock props in tools/village.py."""
+    basket = "#a48a58"
+    model("v_stool").tube(0, 0, 17, 21, 6.5, 6.5, OAK, PLANKS, 9).tube(0, 0, 0, 17, 5.5, 3.5, DARK_OAK, FLAT, 5)
+    model("v_bucket").tube(0, 0, 0, 15, 6, 7.5, OAK, PLANKS, 9).tube(0, 0, 10, 12, 7.3, 7.5, IRON, METAL, 9)
+    model("v_basket").tube(0, 0, 0, 13, 7, 8.5, basket, CLOTH, 9)
+    model("v_tall").tube(0, 0, 0, 26, 7, 9, basket, CLOTH, 9)
+    model("v_candle").tube(0, 0, 0, 6, 1.5, 1.5, "#e8dcc0", FLAT, 6).ball(0, 0, 8, 1.3, 1.3, 2.4, TORCH_GLOW, GLOW)
+    model("v_book").box(-5, -7, 0, 5, 7, 2.5, "#5d2a22", CLOTH)
+    model("v_open").box(-8, -12, 0, 8, 12, 1.5, "#d8cba6", FLAT)
+    model("v_sack").ball(0, 0, 11, 11, 11, 13, "#a08a62", CLOTH)
+    model("v_log").rod((-15, 0, 4), (15, 0, 4), 7, TIMBER)
+    m = model("v_pile")
+    for row, n in enumerate((4, 3, 2)):
+        for k in range(n):
+            m.rod((-16, (k - (n - 1) / 2) * 8, 4 + row * 7), (16, (k - (n - 1) / 2) * 8, 4 + row * 7), 7.6, "#765a3c")
+    model("v_bale").box(-24, -17, 0, 24, 17, 26, STRAW, CLOTH)
+    model("v_stack").loft([(-62, -70), (62, -70), (62, 70), (-62, 70)], [(-30, -40), (30, -40), (30, 40), (-30, 40)], 0, 34, STRAW, CLOTH)
+    model("v_broom").rod((0, 0, 8), (-6, 0, 60), 2, OAK).tube(0, 0, 0, 14, 6, 2, STRAW, CLOTH, 7)
+    model("v_stump").tube(0, 0, 0, 20, 16, 13, "#6b4f36", BURNT, 9)
+    m = model("v_cart")
+    m.box(-30, -60, 26, 30, 34, 30, OAK, PLANKS)
+    for x in (-32, 29):
+        m.box(x, -60, 30, x + 3, 34, 46, OAK, PLANKS)
+        m.rod((x + 1, -60, 28), (x + 1, -126, 12), 4, DARK_OAK)
+    for x in (-36, 36):
+        m.wheel(0, x, -10, 26, 26, 4, DARK_OAK, FLAT)
+    m = model("trunk")
+    m.box(-18, -40, 0, 18, 40, 28, "#6b4728", PLANKS)
+    m.box(-19, -41, 26, 19, 41, 33, IRON, METAL)
+    m.box(-14, -32, 33, 14, 32, 36, GOLD, GLOW)
+
+
+def _village_prop(name):
+    """(which stand-in, how much to scale it)"""
+    if "barrel" in name:
+        return "barrel", .55 if name.endswith("_sml") else .87
+    for word, what in (("stool", "v_stool"), ("bucket", "v_bucket"), ("round_tall", "v_tall"), ("basket", "v_basket"), ("candle", "v_candle"), ("book_vintage_open", "v_open"), ("book", "v_book"),
+                       ("sack", "v_sack"), ("wood_pile", "v_pile"), ("log_wood", "v_log"), ("hay_bale", "v_bale"), ("hay_stack", "v_stack"), ("broom", "v_broom"), ("stump", "v_stump"), ("cart", "v_cart")):
+        if word in name:
+            return what, 1
+    raise ValueError(f"tools/scene.py has no stand-in for {name}")
+
+
+def _village_part(world, part):
+    """One thing from V.PARTS, the way tools/greybox.py builds it."""
+    kind, stuff, *rest = part
+    ccw = lambda poly: poly if L.poly_area(poly) > 0 else poly[::-1]
+    if kind == "picture":  # a rug
+        corners = rest[0]
+        mid = [sum(c[k] for c in corners) / 4 for k in range(3)]
+        for size, lift, colour in ((1, 0, "#6e2620"), (.86, .15, "#a07a42"), (.76, .3, "#70302a")):
+            pts = [[m + (v - m) * size for v, m in zip(c, mid)] for c in corners]
+            if abs(corners[0][2] - corners[2][2]) < .1:
+                world.slab(2, mid[2] - .3 + lift, mid[2] + lift, [q[:2] for q in pts], colour, CLOTH)
+            else:  # hanging on a wall, facing the door
+                (ax, ay, _), (bx, by, _) = pts[0], pts[1]
+                long = hypot(bx - ax, by - ay)
+                frame = ax, ay, (bx - ax) / long, (by - ay) / long
+                world.upright(frame, [(0, pts[0][2]), (long, pts[0][2]), (long, pts[2][2]), (0, pts[2][2])], -lift - .3, .3, colour, CLOTH)
+        return
+    colour, pattern = STUFF[stuff]
+    if kind == "prism":
+        poly, z1, z2, way = rest
+        if pattern == PLANKS and abs(way[1]) > abs(way[0]):
+            pattern = PLANKS_Y
+        world.slab(2, z1, z2, poly, colour, pattern)
+    elif kind == "loft":
+        low, high, z1, z2 = rest
+        world.loft(ccw(low), ccw(high), z1, z2, colour, pattern)
+        if stuff == "SHINGLE":
+            world.slab(2, z1 - .4, z1, low, DARK_OAK, PLANKS)
+    elif kind == "up":
+        world.upright(*rest, colour, pattern)
+    elif kind == "rod":
+        a, b, r = rest
+        world.rod(a, b, r * 2, colour)
+    else:
+        x, y, r, z1, z2 = rest
+        world.tube(x, y, z1, z2, r, r, colour, pattern, 6)
+        world.tube(x, y, z2, z2 + r * 1.9, r, .3, "#8a7050", pattern, 6)
+
+
 def _make_wall_building_model(tag, b):
     """Build a detailed local-space medieval wall-hugging building (X = depth away from wall)."""
     m = model(tag)
@@ -266,23 +359,12 @@ def _perk_barrel(world, boards, labels, name, x, y, z, yaw):
     labels.append([name, x, y, z + 110, 22, "#ffe8b0"])
 
 
-def _mystery_trunk(world, boards, x, y, z, yaw):
-    a = radians(yaw)
-    dx, dy = cos(a), sin(a)
-    hx = 34 if abs(dx) < abs(dy) else 18
-    hy = 18 if abs(dx) < abs(dy) else 34
-    world.box(x - hx, y - hy, z, x + hx, y + hy, z + 28, "#6b4728", PLANKS)
-    world.box(x - hx - 1, y - hy - 1, z + 26, x + hx + 1, y + hy + 1, z + 33, IRON, METAL)
-    world.box(x - hx * 0.8, y - hy * 0.8, z + 33, x + hx * 0.8, y + hy * 0.8, z + 36, GOLD, GLOW)
-    boards.append(["box", round(x + dx * (hx + 2 if abs(dx) > abs(dy) else 0), 1),
-                   round(y + dy * (hy + 2 if abs(dy) >= abs(dx) else 0), 1), z + 16, yaw, 50, 20])
-
-
 def scene():
     rng = random.Random(1388)
     world, solids, place, boards, labels = Shapes(), [], [], [], []
     poly_floors, poly_walls = [], []
     make_props()
+    make_village_props()
 
     def put(name, x, y, z=0, yaw=None, tilt=0, bump=True, size=1):
         yaw = rng.randrange(360) if yaw is None else yaw
@@ -309,13 +391,19 @@ def scene():
         "north_bailey": "#646a56",
         "crypt_zone":   "#4c4f56",
         "wall_zone":    "#868278",
+        "village_zone": "#6a5b46",
     }
     for fs in L.FLOOR_SLABS:
         col = "#736e66" if fs.is_stair else zone_cols[fs.zone]
         pat = STONE if (fs.is_stair or fs.zone in ("start_zone", "keep_f3_zone", "south_bailey", "wall_zone", "crypt_zone", "forge_zone")) else (
-            PLANKS if fs.zone == "keep_f2_zone" else GROUND
+            (PLANKS if L.boards_across(fs) else PLANKS_Y) if fs.zone == "keep_f2_zone" else GROUND
         )
-        world.slab(2, fs.z_bot, fs.z, fs.poly, col, pat)
+        if fs.name.startswith("Timber Stair"):
+            world.slab(2, fs.z - 5, fs.z, fs.poly, "#6b5038", PLANKS)
+        elif fs.name != "Drawbridge":  # that's a door
+            if fs.name.startswith("Belfry"):  # the gallery's ceiling is boarded
+                world.slab(2, fs.z_bot - .4, fs.z_bot, fs.poly, "#6b5038", PLANKS_Y)
+            world.slab(2, fs.z_bot, fs.z, fs.poly, col, pat)
         x1, y1, x2, y2 = L.poly_bbox(fs.poly)
         if _is_axis_rect(fs.poly):
             floor_solids.append([x1, y1, fs.z_bot, x2, y2, fs.z])
@@ -333,9 +421,23 @@ def scene():
             col = ASHLAR
         elif w.kind == "rail":
             col = STONE_DARK
+        elif w.kind == "gate":
+            col = "#7f796d"
         else:
             col = LIMESTONE
-        world.slab(2, w.z1, w.z2, w.poly, col, STONE)
+        if w.kind == "house":  # whatever it's built of outside, and plaster inside
+            stuff, room = V.SKINS[w.name]
+            world.slab(2, w.z1, w.z2, w.poly, *STUFF[stuff])
+            ring = w.poly if L.poly_area(w.poly) > 0 else w.poly[::-1]
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                long = hypot(bx - ax, by - ay)
+                ox, oy = (by - ay) / long, -(bx - ax) / long
+                if C.inside((ax + bx) / 2 + ox, (ay + by) / 2 + oy, room):
+                    world.slab(2, w.z1, w.z2, [(ax, ay), (ax + ox * .4, ay + oy * .4), (bx + ox * .4, by + oy * .4), (bx, by)], "#c9bda3", FLAT)
+        elif w.kind == "deck":
+            world.slab(2, w.z1, w.z2, w.poly, "#6b5038", PLANKS)
+        elif w.kind != "unseen":
+            world.slab(2, w.z1, w.z2, w.poly, col, STONE)
         if _is_axis_rect(w.poly):
             x1, y1, x2, y2 = L.poly_bbox(w.poly)
             solids.append([x1, y1, w.z1, x2, y2, w.z2])
@@ -360,7 +462,7 @@ def scene():
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
         col = CRYPT_GRANITE if tx < -1800 else (MOSS_STONE if ty < -500 and tx < 0 else LIMESTONE)
-        _round_tower(world, tx, ty, -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
+        _round_tower(world, tx, ty, V.BED if k in (16, 19) else -32, z_top, r=96, roof_h=168, col=col, roof_col=SLATE)
 
     for _, poly, z1, z2 in C.tower_tops():
         world.slab(2, z1, z2, poly, STONE_DARK, STONE)
@@ -382,7 +484,23 @@ def scene():
     for what, low, high, z1, z2 in L.WORN_STONE:
         world.loft(low, high, z1, z2, stone[what], STONE)
 
-    # ---- 4. 14 Exterior + 14 Interior Wall-Hugging Medieval Buildings ----------------------
+    # ---- The main gate, the village and the walk-in houses -----------------------------------
+    for part in V.PARTS:
+        if part[1] != "GRASS":  # tools/walk.html has its own hills
+            _village_part(world, part)
+    for _, poly, z1, z2, stuff in V.DECKS:
+        world.slab(2, z1, z2, poly, *STUFF[stuff])
+    for k in (16, 17, 18):
+        world.slab(2, V.BED - 16, -32, [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]], LIMESTONE, STONE)
+    for name, x, y, z, turn, size in V.MODELS:
+        what, k = _village_prop(name)
+        tilt, yaw = (turn[0], turn[1]) if isinstance(turn, tuple) else (0, turn)
+        put(what, x, y, z, yaw, tilt, bump=False, size=round(size * k, 2))
+    for _, x, y, z, _ in V.FIRES:
+        world.tube(x, y, z - 4, z + 8, 9, 7, FORGE_GLOW, GLOW, 7)
+        world.tube(x, y, z + 8, z + 26, 7, .6, TORCH_GLOW, GLOW, 7)
+
+    # ---- 4. Solid Medieval Buildings along the wall -----------------------------------------
     for idx, ob in enumerate(L.OUTER_BUILDINGS):
         tag = f"outer_{idx}"
         _make_wall_building_model(tag, ob)
@@ -508,7 +626,8 @@ def scene():
         if it.kind == "perk":
             _perk_barrel(world, boards, labels, it.name, it.x, it.y, it.z, it.yaw)
         elif it.kind == "box":
-            _mystery_trunk(world, boards, it.x, it.y, it.z, it.yaw)
+            put("trunk", it.x, it.y, it.z, it.yaw, bump=False)
+            boards.append(["box", round(it.x + cos(radians(it.yaw)) * 20, 1), round(it.y + sin(radians(it.yaw)) * 20, 1), it.z + 16, it.yaw, 50, 20])
         elif it.kind == "pap":
             # North-facing Pack-a-Punch shrine inside Underground Crypt Basement (B1, Z=-128)
             world.box(it.x - 52, it.y - 44, it.z, it.x + 52, it.y + 28, it.z + 116, "#2c2836", STONE)
@@ -534,7 +653,12 @@ def scene():
     for i in range(60):
         a = i / 60 * 2 * pi
         rx, ry = 2900 + (i * 197) % 1000, 2600 + (i * 163) % 900
+        if abs(cos(a) * rx) < 1100 and sin(a) < 0:
+            continue  # the village is there
         put("pine" if i % 3 else "oak_tree", cos(a) * rx, 64 + sin(a) * ry, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
+
+    for kind, x, y, z, yaw, size in V.TREES:
+        put("pine" if "pine" in kind else "oak_tree", x, y, z + 2, yaw=yaw, bump=False, size=round(size * (1.9 if "pine" in kind else 1.1), 2))
 
     for z in L.ZONES:
         hx, hy = L.home_of(z.key)
@@ -545,10 +669,12 @@ def scene():
     doors = []
     zone_names = {z.key: z.name for z in L.ZONES}
     for d in L.DOORS:
+        if d.n == V.BRIDGE:
+            continue
         m = Shapes()
         long_x = (d.x2 - d.x1) > (d.y2 - d.y1)
         cx, cy = (d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2
-        bars, rim = C.gate(L.door_arch(d)[0] - d.z, close=d.cost == 0)
+        bars, rim = C.gate(L.door_arch(d)[0] - d.z, close=d.cost == 0, wide=max(d.x2 - d.x1, d.y2 - d.y1))
         for what, x1, x2, z1, z2 in bars:
             if what == "bar":
                 m.tube((x1 + x2) / 2, 0, z1, z2, 3, 3, GATE_IRON, METAL, 8)
@@ -558,7 +684,7 @@ def scene():
                 m.box(x1, -5, z1, x2, 5, z2, RUST_IRON if what == "band" else GATE_IRON, METAL)
         for shape in rim:
             m.upright((0, 0, 1, 0), shape, -5, 5, GATE_IRON, METAL)
-        for s in (-46, 46) if d.cost else ():
+        for s in (-46, 46) if d.cost and d.n not in L.TIGHT else ():
             m.ball(s, 0, 97.5, 9, 7, 9, GATE_IRON, METAL)  # a boss on the middle band, either side
         doors.append({
             "n": d.n,
@@ -573,6 +699,29 @@ def scene():
             "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 188],
         })
 
+    # The drawbridge and the house doors: these stay on the map after they open
+    d = L.DOOR_BY_NUM[V.BRIDGE]
+    shut, down = Shapes(), Shapes()
+    for stuff, poly, z1, z2 in V.bridge_leaf():
+        colour, pattern = STUFF[stuff]
+        x1, y1, x2, y2 = L.poly_bbox(poly)
+        shut.box(x1, y1, z1, x2, y2, z2, colour, pattern)
+        down.box(x1, V.OUT - z2, y1 - V.OUT, x2, V.OUT - z1, y2 - V.OUT, colour, PLANKS_Y if pattern == PLANKS else pattern)  # turned over on its foot
+    for a, b, r in V.chains():
+        down.rod(a, b, r * 2, IRON)
+    doors.append({"n": d.n, "zones": [d.a, d.b], "to": [zone_names[d.a], zone_names[d.b]], "cost": d.cost, "z": d.z, "rect": [d.x1, V.BANK, d.x2, d.y2], "at": [0, V.OUT - 20, 0],
+                  "shapes": shut, "open": down, "solid": [d.x1, V.BANK, 0, d.x2, d.y2, V.LEAF]})
+    for h in V.HOUSE_DOORS:
+        shut, ajar = Shapes(), Shapes()
+        for bits, hinge, angle in h["leaves"]:
+            for stuff, poly, z1, z2 in bits:
+                colour, pattern = STUFF[stuff]
+                shut.slab(2, z1, z2, poly, colour, pattern)
+                ajar.slab(2, z1, z2, V.turned(poly, hinge, angle), colour, pattern)
+        x1, y1, x2, y2 = L.poly_bbox(h["poly"])
+        doors.append({"n": h["n"], "zones": [h["zone"], h["name"]], "to": [zone_names[h["zone"]], "the " + h["name"]], "cost": h["cost"], "z": h["z"], "rect": [x1, y1, x2, y2],
+                      "at": [*h["middle"], 0], "shapes": shut, "open": ajar, "solid": [x1, y1, h["z"], x2, y2, h["z"] + h["high"], h["poly"]]})
+
     spawns = [
         {"n": s.name, "x": s.x, "y": s.y, "z": s.z, "zone": zkey}
         for zkey, spots in L.SPAWNS.items()
@@ -581,6 +730,9 @@ def scene():
 
     # Z-aware zoneRects & areas for 4-level castle + bailey yards!
     zone_rects, areas = [], []
+    for name, room, z1, z2 in V.ROOMS:
+        if name in {h["name"] for h in V.HOUSE_DOORS} or name == "gate room":
+            areas.append(["Gate Room" if name == "gate room" else name, *L.poly_bbox(room), z1 - 8, z2, room if L.poly_area(room) > 0 else room[::-1]])
     for z in L.ZONES:
         if z.key == "wall_zone":
             continue
@@ -595,6 +747,8 @@ def scene():
     plan_polys = [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.OUTER_BUILDINGS]
     plan_polys += [[poly, z.colour] for z in L.ZONES if z.key not in ("keep_f2_zone", "keep_f3_zone", "crypt_zone") for poly in L.ZONE_POLYS[z.key]]
     plan_polys += [[L.building_geom(b)["poly"], "#6d5b49" if b.roof_mat == "shingle" else "#48525e"] for b in L.INNER_BUILDINGS]
+    plan_polys += [[C.offset(room, 16), "#7a5c38"] for name, room, *_ in V.ROOMS[2:]]
+    plan_polys += [[L.rect_poly(-96, V.BANK, 96, V.OUT), "#8a6a3c"]]
     plan_polys += [[L.rect_poly(st.x1, st.y1, st.x2, st.y2), "#8f8370"] for st in L.STAIRS]
     plan_polys += [[L.rect_poly(b.x1, b.y1, b.x2, b.y2), "#3a3834" if "bell" in b.kind else "#5c5750"] for b in L.STRUCTURES if 0 <= b.z1 < 240]
     plan_polys += [[C.ROOMS[name], "#585d66"] for name in C.TOWERS]
@@ -621,6 +775,8 @@ def scene():
         "polyWalls": poly_walls,
         "ovalPoly": L.OVAL_MID_OUT,
         "ovalIn": L.OVAL_IN,
+        "outside": [[V.YARD[0], V.YARD[1]], [V.YARD[2], V.YARD[1]], [V.YARD[2], -1800], [V.YARD[0], -1800]],
+        "hole": [-V.FENCE - 2, V.YARD[1] - 16, V.FENCE + 2, -1790],
         "ovalMidIn": L.OVAL_MID_IN,
         "ovalOut": L.OVAL_OUT,
         "boards": boards,
@@ -636,22 +792,30 @@ def scene():
         "worn": worn,
         "puddles": puddles,
         "lush": lush,
-        "inside": [list(r) for r in L.INDOORS],
+        "inside": [[(x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2, (y2 - y1) / 2, z1, z2, 1, 0] for x1, y1, x2, y2, z1, z2 in L.INDOORS] + [_turned_room(*r) for r in V.ROOMS],
         "grass": grass,
-        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240]
+        "covered": [[b.x1, b.y1, b.x2, b.y2] for b in L.STRUCTURES if 0 <= b.z1 < 240] + [list(L.poly_bbox(C.offset(r[1], 16))) for r in V.ROOMS]
                    + [list(L.poly_bbox(p)) for p in C.SOLID],
         "jumps": [[z.name, *L.home_of(z.key), z.z] for z in L.ZONES] + [["Wrap-around Balcony", 0, -620, 256]],
-        "landBox": [-2900, -2600, 5800, 5300],
-        "shadowBox": [-2688, 2688, -2368, 2496, -180, 1020],
-        "planBox": [-2688, -2368, 2688, 2496],
+        "landBox": [-2900, -3300, 5800, 6000],
+        "shadowBox": [-2688, 2688, -3136, 2496, -180, 1020],
+        "planBox": [-2688, -3136, 2688, 2496],
         "size": [L.GX, L.GY, L.GW * L.STEP, L.GH * L.STEP],
         "routes": [[r.key, r.name, bool(r.closed), r.points] for r in L.ROUTES],
     }
 
 
+def _turned_room(name, room, z1, z2):
+    """A room for the indoor light: its middle, half its size, floor, ceiling, and which way it's turned."""
+    (ax, ay), (bx, by), (cx, cy) = room[:3]
+    long, deep = hypot(bx - ax, by - ay), hypot(cx - bx, cy - by)
+    return [(ax + cx) / 2, (ay + cy) / 2, long / 2 + 3.5, deep / 2 + 3.5, z1, z2,  # reaching just into the walls, so they're lit too
+            f"{(bx - ax) / long:.5f}", f"{(by - ay) / long:.5f}"]
+
+
 def tidy(v):
     if isinstance(v, float):
-        v = round(v, 1)
+        v = round(v, 2 if abs(v) < 10 else 1)
         return int(v) if v == int(v) else v
     if isinstance(v, (list, tuple)):
         return [tidy(x) for x in v]

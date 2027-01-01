@@ -5,6 +5,7 @@ The rest are things like spawns, triggers and doors. Some of those have blocks o
 """
 import re
 import uuid
+from functools import lru_cache
 from itertools import combinations
 from math import dist
 
@@ -233,8 +234,10 @@ def with_blocks(entity_text, blocks):
     return settings(entity_text) + numbered(blocks) + "}\n"
 
 
+@lru_cache(maxsize=None)
 def sides_of(text):
     """Each block as (sides, textures). A side is the way it faces and how far out it is."""
+    found = []
     for part in re.split(r"(?m)^// brush \d+ *\n", text)[1:]:
         planes, textures = [], []
         for line in part.splitlines():
@@ -245,21 +248,28 @@ def sides_of(text):
                 planes.append((out, dot(out, a)))
                 textures.append(m[10])
         if planes:  # or it's a painted sheet, not a block
-            yield planes, textures
+            found.append((planes, textures))
+    return found
 
 
+@lru_cache(maxsize=None)
 def blocks_of(entity_text):
     """Each block as (corners, textures). The file only stores the sides, so find where they meet."""
     found = []
     for planes, textures in sides_of(entity_text):
         corners = set()
+        limits = [(*n, d + 1e-3 * dot(n, n) ** 0.5) for n, d in planes]
         for (n1, d1), (n2, d2), (n3, d3) in combinations(planes, 3):
-            size = dot(n1, cross(n2, n3))
+            u = cross(n2, n3)
+            size = dot(n1, u)
             if size:
-                u, v, w = cross(n2, n3), cross(n3, n1), cross(n1, n2)
-                p = tuple((d1 * u[k] + d2 * v[k] + d3 * w[k]) / size for k in range(3))
-                if all(dot(n, p) <= d + 1e-3 * dot(n, n) ** 0.5 for n, d in planes):
-                    corners.add(tuple(round(v, 3) + 0.0 for v in p))
+                v, w = cross(n3, n1), cross(n1, n2)
+                x, y, z = ((d1 * u[k] + d2 * v[k] + d3 * w[k]) / size for k in (0, 1, 2))
+                for a, b, c, far in limits:
+                    if a * x + b * y + c * z > far:
+                        break
+                else:
+                    corners.add((round(x, 3) + 0.0, round(y, 3) + 0.0, round(z, 3) + 0.0))
         found.append((corners, textures))
     return found
 
@@ -298,11 +308,11 @@ def bounds(corners):
 
 
 def minus(a, b):
-    return tuple(p - q for p, q in zip(a, b))
+    return a[0] - b[0], a[1] - b[1], a[2] - b[2]
 
 
 def dot(a, b):
-    return sum(p * q for p, q in zip(a, b))
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]  # written out: this runs millions of times
 
 
 def cross(a, b):

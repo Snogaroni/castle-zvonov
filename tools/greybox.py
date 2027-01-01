@@ -1,4 +1,4 @@
-"""Build the playable Black Ops III Castle Zvonov (v0.8, the curved castle and its balcony) .map files from tools/layout.py.
+"""Build the playable Black Ops III Castle Zvonov .map files from tools/layout.py.
 
   py tools/greybox.py         writes map/prefabs/blocks.map
   py tools/greybox.py setup   also updates map/zm_zvonov.map with a sealed sky,
@@ -8,7 +8,7 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster/slate materials (zero bric
   - 4-level central castle with the outline from tools/castle.py: towers, apse, wings, prows and the wrap-around balcony
   - Stacked non-overlapping info_volumes for all 4 castle levels + 5 exterior bailey yards + 360° Wall Walk
   - 24-segment concentric double oval walls, 360° Wall Walk, 8 outer bastions, 4 cardinal gatehouses
-  - 14 solid inner-wall medieval village buildings + 14 scenic outer-wall buildings
+  - Solid buildings along the wall, and everything in tools/village.py: main gate, drawbridge, village, walk-in houses
 """
 import json
 import sys
@@ -19,6 +19,7 @@ import castle as C
 import layout as L
 import light
 import mapfile as M
+import village as V
 
 NAME = "zm_zvonov"
 BLOCKS = L.ROOT / "map" / "prefabs" / "blocks.map"
@@ -52,7 +53,17 @@ TEXTURES = {
     "DIRT": ("t7_dirt_grassy_forest_ground", 128),
     "GRASS": ("t7_grass_crab_low_sparse_green", 160),
     "IRON": ("t7_metal_worn_painted_graphite_dirty", 64),
+    "PLASTER": ("t7_plaster_rough_worn_01", 128),                     # houses outside: old limewash
+    "PLASTER_IN": ("t7_plaster_rough_light_01", 128),                 # and inside
+    "RIDGE": ("t7_wood_beam_worn_oak_bleached", (32, 128)),           # pale caps along the steep roofs
+    "LINEN": ("t7_cloth_canvas_dirty_01", 48),
+    "FUR": ("t7_cloth_carpet_wool_thick", 48),
+    "RED": ("zvonov_cloth_red", 48),                                  # these three are ours: tools/art.py
+    "GREEN": ("zvonov_cloth_green", 48),
+    "HERB": ("zvonov_cloth_herb", 24),
+    "BRASS": ("t7_metal_paint_rust_brown", 64),
 }
+PICTURES = {"rug": "t7_cloth_cai_rug"}
 SWAPS = L.ROOT / "tools" / "textures.json"
 if SWAPS.exists():
     for _role, _paint in json.loads(SWAPS.read_text(encoding="utf-8")).items():
@@ -92,6 +103,8 @@ BEAM_FLAT = (*BEAM, 90)  # with the grain running sideways
 DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
+STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "BRASS", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM")}
+STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128))
 
 CORE = "_prefabs/zm/zm_core/{}.map"
 REACH = 48
@@ -156,6 +169,7 @@ def zone_floor_mat(zkey):
         "north_bailey": GRASS,
         "crypt_zone":   HALL_FLOOR,
         "wall_zone":    COBBLE,
+        "village_zone": DIRT,
     }[zkey]
 
 
@@ -218,6 +232,89 @@ def _convex_brush(name, faces, middle, paint, ghost=True):
     """paint is one texture, or a list with one for each side."""
     paints = paint if isinstance(paint, list) else [paint] * len(faces)
     return M.shape(name, [M.facing_out(*f, middle, p) for f, p in zip(faces, paints)], ghost=ghost)
+
+
+def boards(paint, way):
+    """A plank texture turned so the boards run that way, seen from above or below."""
+    return (*paint[:2], round(degrees(atan2(way[0], -way[1])) % 360, 2)) if hypot(*way) > .1 else paint
+
+
+def _part(name, part):
+    """One thing from V.PARTS. Players walk through all of them."""
+    kind, stuff, *rest = part
+    if kind == "picture":
+        a, b, c, d = rest[0]
+        return M.sheet(name, PICTURES[stuff], M.whole([[(*a, 255, 0, 0), (*d, 255, 0, 1)], [(*b, 255, 1, 0), (*c, 255, 1, 1)]]))
+    paint = STUFF[stuff]
+    if kind == "prism":
+        poly, z1, z2, way = rest
+        if stuff == "BEAM":
+            return _timber(name, poly, z1, z2)
+        flat = boards(paint, way) if not callable(paint) and stuff in ("PLANK", "FLOOR", "DOOR_WOOD") else paint
+        return _poly_prism(name, poly, z1, z2, flat, paint, flat, ghost=True)
+    if kind == "loft":
+        low, high, z1, z2 = rest
+        return _loft(name, low, high, z1, z2, [DARK_WOOD] + [paint] * (len(low) + 1) if stuff == "SHINGLE" else paint)
+    if kind == "up":
+        return _upright(name, ("up", *rest), paint)
+    if kind == "rod":
+        a, b, r = rest
+        return M.pole(name, a, b, r, paint)
+    x, y, r, z1, z2 = rest  # a log with a point on top
+    ring = [(round(px, 2), round(py, 2)) for px, py in C.ngon(x, y, r, 6)]
+    faces = [tuple((*q, z1) for q in ring[:3])]
+    for k in range(6):
+        a, b = ring[k], ring[(k + 1) % 6]
+        faces += [((*a, z1), (*b, z1), (*b, z2)), ((*a, z2), (*b, z2), (x, y, z2 + r * 1.9))]
+    return _convex_brush(name, faces, (x, y, (z1 + z2) / 2), paint)
+
+
+def _house_wall(name, w):
+    """A piece of a house's wall: plaster inside, whatever the house is built of outside."""
+    stuff, room = V.SKINS[w.name]
+    poly = w.poly if L.poly_area(w.poly) > 0 else w.poly[::-1]
+    paints = []
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        long = hypot(b[0] - a[0], b[1] - a[1])
+        x, y = (a[0] + b[0]) / 2 + (b[1] - a[1]) / long, (a[1] + b[1]) / 2 - (b[0] - a[0]) / long
+        paints.append(TEXTURES["PLASTER_IN"] if C.inside(x, y, room) else STUFF[stuff])
+    return M.prism(name, poly, "z", w.z1, w.z2, paints + [BEAM_FLAT, BEAM_FLAT], ghost=False)
+
+
+PIVOT = ("origin", 64)  # a little block of this inside a moving part is the point it turns on
+
+
+def _hinge(name, x, y, z):
+    return M.block(f"{name} hinge", (x - 4, y - 4, z - 4, x + 4, y + 4, z + 4), PIVOT)
+
+
+def _swinging_doors(world, thing):
+    """The drawbridge and the house doors. The game's own door script turns each part to its script_angles when it's bought."""
+    def door(n, cost, parts, clip, triggers, seconds):
+        name = f"door_{n}"
+        for k, (blocks, angles) in enumerate(parts):
+            thing("script_brushmodel", f"{name} leaf {k}", blocks, DYNAMICPATH=1, targetname=name, shadow_casting=1, spawnflags=1, script_angles=angles, script_transition_time=seconds)
+        thing("script_brushmodel", f"{name} clip", [_poly_prism(f"{name} clip", *clip, CLIP, CLIP, CLIP)], script_noteworthy="clip", DYNAMICPATH=1, targetname=name, shadow_casting=1, spawnflags=1)
+        for k, shape in enumerate(triggers):
+            thing("trigger_use", f"{name} {k}", [_poly_prism(f"{name} trigger {k}", *shape, "trigger", "trigger", "trigger")], script_flag=f"{name}_open", target=name, targetname="zombie_door",
+                  zombie_cost=cost, cursorhint="HINT_ACTIVATE")
+
+    for h in V.HOUSE_DOORS:
+        leaves = []
+        for k, (bits, hinge, angle) in enumerate(h["leaves"]):
+            what = f"door_{h['n']} leaf {k}"
+            blocks = [_poly_prism(f"{what} {j}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff], ghost=True) for j, (stuff, poly, z1, z2) in enumerate(bits)]
+            leaves.append((blocks + [_hinge(what, *hinge, h["z"] + 58)], f"0 {angle} 0"))
+        door(h["n"], h["cost"], leaves, (h["poly"], h["z"], h["z"] + h["high"]), [(h["use"], h["z"], h["z"] + 116)], .9)
+
+    d = L.DOOR_BY_NUM[V.BRIDGE]
+    leaf = [_timber(f"bridge {k}", poly, z1, z2).replace(" contents nonColliding;\n", "") if stuff == "BEAM" else _poly_prism(f"bridge {k}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff])
+            for k, (stuff, poly, z1, z2) in enumerate(V.bridge_leaf())]
+    span = lambda y1, y2: (L.rect_poly(d.x1, y1, d.x2, y2), 0, 144)
+    door(d.n, d.cost, [(leaf + [_hinge("bridge", 0, V.OUT, 0)], "0 0 90")], (L.rect_poly(d.x1, V.BANK, d.x2, d.y2), 0, V.LEAF),
+         [span(d.y2, d.y2 + REACH + 8), span(V.BANK - REACH - 8, V.BANK)], 2.2)
+    links = [M.pole(f"chain {k}", a, b, r, IRON) for k, (a, b, r) in enumerate(V.chains())]
+    thing("script_brushmodel", "drawbridge chains", links, targetname="drawbridge_chains", shadow_casting=1)  # our script shows these once it's down
 
 
 def _wall_building_brushes(world, solid_polys, idx, b):
@@ -329,13 +426,17 @@ def build():
 
     # --- 1. Stacked 4-Level Castle Floors, Clipped Bailey Floors & Smooth Stairs -----------
     for idx, fs in enumerate(L.FLOOR_SLABS):
-        if fs.is_stair:
+        if fs.is_stair or fs.name == "Drawbridge":  # the bridge is a door that comes down
             continue
         mat = zone_floor_mat(fs.zone)
         side_mat = DARK_STONE if fs.zone == "crypt_zone" else (BLOCK_STONE if fs.zone in ("keep_f2_zone", "keep_f3_zone") else CURTAIN_STONE)
         bot_mat = BLOCK_STONE if fs.z_bot > 0 else HIDDEN
         if fs.zone == "keep_f2_zone":  # planks from underneath too, and along the balcony's edge
             side_mat, bot_mat = WOOD, WOOD
+            if L.boards_across(fs):
+                mat = bot_mat = boards(WOOD, (1, 0))
+        elif fs.name.startswith("Belfry"):  # the gallery's ceiling
+            bot_mat = WOOD
         add_solid_poly(f"floor {fs.zone} {idx}", fs.poly, fs.z_bot, fs.z, mat, side_mat, bot_mat)
 
     for st in L.STAIRS:
@@ -355,19 +456,37 @@ def build():
             else:
                 d = (st.x2 - st.x1) / sub_n
                 box = (st.x2 - (k + 1) * d, st.y1, z_bot, st.x2 - k * d, st.y2, z_top)
+            if st.z_bot_mode == "open":  # timber treads, with the space under them closed off
+                x1, y1, _, x2, y2, _ = box
+                add_solid_box(f"stair {st.name} {k}", (x1, y1, z_top - 5, x2, y2, z_top), (BEAM_FLAT, WOOD, WOOD))
+                if z_top - 5 > z_bot:
+                    world.append(M.block(f"stair {st.name} under {k}", (x1, y1, z_bot, x2, y2, z_top - 5), CLIP))
+                continue
             add_solid_box(f"stair {st.name} {k}", box, (FLAGSTONE, DARK_STONE if st.zone == "crypt_zone" else AGED_STONE, BLOCK_STONE if z_bot > 0 else HIDDEN))
 
     # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------
     for idx, w in enumerate(L.WALLS):
+        if w.kind == "unseen":
+            world.append(_poly_prism(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, CLIP, CLIP, CLIP))
+            continue
+        if w.kind == "house":
+            world.append(_house_wall(f"wall {w.name} {idx}", w))
+            solid_polys.append((w.name, w.poly, w.z1, w.z2))
+            continue
+        if w.kind == "deck":
+            add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, WOOD, WOOD, WOOD)
+            continue
         if w.kind == "crypt" or "Crypt" in w.name:
             paint = DARK_STONE
         elif w.kind in ("curtain", "parapet"):
             paint = CURTAIN_STONE
         elif w.kind == "rail":
             paint = AGED_STONE
+        elif w.kind == "gate":
+            paint = BLOCK_STONE
         else:
             paint = castle_stone(w.z1)
-        add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint)
+        add_solid_poly(f"wall {w.name} {idx}", w.poly, w.z1, w.z2, paint, paint, paint if w.kind == "gate" and w.z1 > 0 else HIDDEN)
         if w.kind == "parapet":
             world.append(_poly_prism(f"parapet clip {w.name} {idx}", w.poly, w.z2, CLIP_TOP, CLIP, CLIP, CLIP, ghost=False))
 
@@ -411,7 +530,7 @@ def build():
     for k in (1, 4, 7, 10, 13, 16, 19, 22):
         tx, ty = L.OVAL_OUT[k]
         z_top = 420 if ty >= 192 else 360
-        _bastion_tower(world, f"oval tower {k}", tx, ty, -32, z_top, r=96, roof_h=168)
+        _bastion_tower(world, f"oval tower {k}", tx, ty, V.BED if k in (16, 19) else -32, z_top, r=96, roof_h=168)
 
     for name, poly, z1, z2 in C.tower_tops():
         add_solid_poly(f"{name} top", poly, z1, z2, AGED_STONE, AGED_STONE, DARK_WOOD)
@@ -438,6 +557,14 @@ def build():
 
     for idx, b in enumerate(L.ALL_WALL_BUILDINGS):
         _wall_building_brushes(world, solid_polys, idx, b)
+
+    # The main gate, the village and the walk-in houses
+    world += [_part(f"village {idx}", part) for idx, part in enumerate(V.PARTS)]
+    for name, poly, z1, z2, stuff in V.DECKS:
+        add_solid_poly(name, poly, z1, z2, boards(STUFF[stuff], (1, 0)), STUFF[stuff], STUFF[stuff])
+    for k in (16, 17, 18):  # the wall goes on down into the ditch
+        poly = [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]]
+        world.append(_poly_prism(f"ditch wall {k}", poly, V.BED - 16, -32, CURTAIN_STONE, CURTAIN_STONE, ghost=True))
 
     # --- 5. Central Castle Belfry Pavilion Roof, Bell Tower Spire (Z=960) & Props ----------
     world.append(M.prism("belfry pavilion roof", [(-244, 624), (372, 624), (64, 740)], "x", -344, 344, ROOF, ghost=True))
@@ -482,9 +609,14 @@ def build():
 
     for k, p in enumerate(L.PROPS):
         things.append(M.model(f"prop {k}", p.model, (p.x, p.y, p.z), p.turn, p.scale))
+    for k, (kind, x, y, z, turn, size) in enumerate(V.MODELS + V.TREES):
+        things.append(M.model(f"village prop {k}", kind, (x, y, z), turn, size))
 
-    # --- 6. All 19 Doors (17 buyable zombie_debris + 2 power electric_door Crypt gates) ----
+    # --- 6. Every gate between areas (zombie_debris you buy + 2 power electric_door Crypt gates), then the doors that swing ----
+    _swinging_doors(world, thing)
     for d in L.DOORS:
+        if d.n == V.BRIDGE:
+            continue
         name = f"door_{d.n}"
         across = (d.x2 - d.x1) > (d.y2 - d.y1)
         span = (d.x2 - d.x1) if across else (d.y2 - d.y1)
@@ -497,7 +629,7 @@ def build():
                 return (d.x1 + a0, mid - half, base_z + z0, d.x1 + a1, mid + half, base_z + z1)
             return (mid - half, d.y1 + a0, base_z + z0, mid + half, d.y1 + a1, base_z + z1)
 
-        bars, rim = C.gate(door_h, close=d.cost == 0)
+        bars, rim = C.gate(door_h, close=d.cost == 0, wide=span)
         half = span / 2
         vis = [M.block(f"{name} {what} {k}", put_bar(half + a0, half + a1, z0, z1, 3 if what == "bar" else 5), IRON)
                for k, (what, a0, a1, z0, z1) in enumerate(bars)]
@@ -591,13 +723,11 @@ def build():
             piece(it.name, file, it.x, it.y, it.z + up, it.yaw + turn, script_string="zclassic_perks_start_room")
         elif it.kind == "box":
             chest = f"start_chest_{it.zone}"
-            if it.yaw in (0, 180):
-                ped = (it.x - 18, it.y - 48, it.z, it.x + 18, it.y + 48, it.z + 14)
-            else:
-                ped = (it.x - 48, it.y - 18, it.z, it.x + 48, it.y + 18, it.z + 14)
-            add_solid_box(f"{chest} pedestal", ped, (DARK_WOOD, DARK_WOOD, HIDDEN))
-            world.append(M.block(f"{chest} clip", (ped[0], ped[1], it.z + 14, ped[3], ped[4], it.z + 144), CLIP))
-            place = {"angles": f"0 {(it.yaw + 270) % 360} 0", "origin": f"{it.x} {it.y} {it.z + 14}"}
+            at = V.At(it.x, it.y, (cos(radians(it.yaw)), sin(radians(it.yaw))), it.z, chest)
+            ped = at.quad(-18, 18, -48, 48)
+            add_solid_poly(f"{chest} pedestal", ped, it.z, it.z + 14, DARK_WOOD, DARK_WOOD)
+            world.append(_poly_prism(f"{chest} clip", ped, it.z + 14, it.z + 144, CLIP, CLIP, CLIP))
+            place = {"angles": f"0 {(it.yaw + 270) % 360:g} 0", "origin": f"{it.x} {it.y} {it.z + 14}"}
             thing("script_struct", chest, script_noteworthy=chest, targetname="treasure_chest_use", zombie_cost=950, **place)
             thing("zbarrier_zmcore_MagicBox", chest, script_noteworthy=f"{chest}_zbarrier", **place, **MAGIC_BOX)
 
@@ -619,7 +749,7 @@ def build():
 
 # --- Automated Checks (3D SAT Polygon Overlap + Door Raycast + Zone Script) ----------------
 
-UNSEEN = {CLIP, HIDDEN, "clip_slick", "trigger", "volume"}
+UNSEEN = {CLIP, HIDDEN, "clip_slick", "trigger", "volume", "origin"}
 
 
 def polys_overlap(a, b, eps=-0.25):
@@ -671,6 +801,8 @@ def check_buttons(entities, keys):
             if (d.n in (5, 6, 7, 8, 13) and side == 1) or (d.n == 12 and side == -1):
                 continue
             edge = (d.y1, d.y2)[side > 0] if across else (d.x1, d.x2)[side > 0]
+            if d.n == V.BRIDGE and side < 0:  # bought from the far bank
+                edge = V.BANK
             along = ((d.x1 + d.x2) if across else (d.y1 + d.y2)) / 2
             ok = False
             for m in middles.get(f"door_{d.n}", []):
@@ -680,6 +812,10 @@ def check_buttons(entities, keys):
                     break
             if not ok:
                 problems.append(f"Door {d.n} trigger center is blocked from its {sname} side")
+    for h in V.HOUSE_DOORS:
+        m = middles[f"door_{h['n']}"][0]
+        if not clear(*h["outside"], h["z"], m):
+            problems.append(f"Door {h['n']} ({h['name']}) can't be seen from in front of it")
     return problems
 
 
@@ -732,7 +868,7 @@ def check(text, solid_polys):
 
 def setup(text):
     header, entities = M.split(text)
-    x1, y1, x2, y2 = -2880, -2560, 2880, 2688
+    x1, y1, x2, y2 = V.WORLD
     low, high = -256, 1568
     sky = [
         (x1 - 32, y1 - 32, low - 32, x2 + 32, y2 + 32, low),

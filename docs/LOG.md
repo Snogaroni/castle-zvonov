@@ -2,6 +2,17 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, just after midnight: v0.15 main gate, village & walk-in houses
+
+- **Asked for:** With 9 screenshots of another game as inspiration only: a drawbridge, buildings to go into (with doors to buy and a perk in a couple), a wooden wall around anything outside, stairs up to the battlements, choke points, full-length ceiling beams, nicer roofs, and furniture.
+- **Changed:** New `tools/village.py` holds the gate, drawbridge, village, houses, and furniture once, and both the game map and the browser castle draw from it. The flat part of the south wall is wider. Beams are laid out by room (`BAYS` in `layout.py`) instead of by floor piece. New cloth colours in `art.py`. The script shows the bridge's chains once it's down.
+- **Moved:** Stamin-Up (wall walk to Bell Tavern), Mule Kick (to the Brewhouse), West Yard mystery box (to the Herbalist's House), Door 18 (into the gatehouse), one West Yard spawn. Three solid buildings outside the south wall and the old Brewmaster's Tavern are gone.
+- **Faster checks:** The layout check takes 5 s instead of 12, and the map check 12 s instead of 20. Corners differ by at most 0.001 units in 4 of 8,641 blocks (rounding).
+- **Checked:** Layout checks (each house is shut off until its door is bought), 8,808 brushes with 0 problems, every prop and texture packed, and a robot walk in the browser castle through the whole gate loop and into all 4 houses. New `tools/paths.py` read the built map: zombies can reach all 77 places it looks at.
+- **Built:** List 8 s, Compile 32 s, Light 460 s, Link 239 s, with no errors. Copied into the game.
+- **Version:** `0.15` (1 January 2027, 12:44 AM).
+- **Left over:** Playtest. Next is 0.16: the Crypt's round stair tower, the covered upper walkway, and more choke points.
+
 ## 31 December 2026, night: v0.14 torches & steady light
 
 - **Asked for (after playing 0.13):** Two screenshots taken side by side looked like different times of day. Fix the lighting, and add realistic torches on the walls.

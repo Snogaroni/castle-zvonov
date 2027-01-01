@@ -20,17 +20,20 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 | **Triforium Gallery** (floor 2) | Open view down into the hall, a balcony around the whole castle, Juggernog |
 | **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, the bell tower, Deadshot |
 | **Crypt** (basement) | Pack-a-Punch, behind two power-locked gates |
-| **South Gate Yard** | The way out through the gatehouse |
-| **East Stables Yard** | Mule Kick |
-| **West Herbary Yard** | Speed Cola |
+| **South Gate Yard** | The main gate with its drawbridge, and a tight stair up to the wall |
+| **Village** (outside the wall) | Bell Tavern with Stamin-Up, Weaver's Cottage, and a timber stair back over the wall |
+| **East Stables Yard** | Brewhouse with Mule Kick |
+| **West Herbary Yard** | Herbalist's House, Speed Cola |
 | **Forge & Mill** | Power switch, Double Tap |
 | **North Abbey Yard** | Stairs down to the Crypt |
-| **Wall Walk** | A full lap on top of the outer walls, Stamin-Up |
+| **Wall Walk** | A full lap on top of the outer walls, through the room over the main gate |
 
-There are 19 gates (17 to buy, 2 opened by the power), 5 mystery box spots, 6 wall guns, and 13 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop, and there's a [map from above](docs/castle-map.svg).
+There are 21 gates (19 to buy, 2 opened by the power), 4 houses with doors to buy, 6 mystery box spots, 6 wall guns, and 15 training loops. [docs/LAYOUT.md](docs/LAYOUT.md) lists every gate, price, and loop, and there's a [map from above](docs/castle-map.svg).
 
-| South Gate Yard | Great Chapel Hall |
+| Main gate and drawbridge | Bell Tavern |
 |---|---|
+| ![The drawbridge down over the ditch, seen from the village](docs/images/main-gate.jpg) | ![Inside the Bell Tavern, with its bar, barrels and candles](docs/images/bell-tavern.jpg) |
+| **South Gate Yard** | **Great Chapel Hall** |
 | ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall with its altar and the open gallery above](docs/images/great-chapel-hall.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
@@ -47,7 +50,7 @@ You don't need the game for this.
 | `W` `A` `S` `D`, mouse | Walk and look |
 | `Shift`, `Space` | Sprint, jump |
 | `F`, `O` | Open the nearest gate, open every gate |
-| `1`–`9`, `0`, `B` | Jump to an area, or to the balcony |
+| `1`–`9`, `0`, `N`, `B` | Jump to an area, the village, or the balcony |
 | `V` | See the castle from above |
 | `Z` | Let zombies out, or put them away (they can't hurt you) |
 | `L`, `R`, `Esc` | Show or hide names, back to the start, pause |

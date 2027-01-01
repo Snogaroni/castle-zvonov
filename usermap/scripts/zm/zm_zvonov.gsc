@@ -71,6 +71,27 @@ function main()
 	level thread zm_zonemgr::manage_zones( init_zones );
 
 	level.pathdist_type = PATHDIST_ORIGINAL;
+
+	level thread drawbridge_chains();
+}
+
+// The chains only hang in the air once the drawbridge is down. It takes 2.2 seconds (tools/greybox.py).
+function drawbridge_chains()
+{
+	chains = GetEntArray( "drawbridge_chains", "targetname" );
+	foreach ( chain in chains )
+	{
+		chain NotSolid();
+		chain Hide();
+	}
+
+	level waittill( "door_20_open" );
+	wait 2.1;
+
+	foreach ( chain in chains )
+	{
+		chain Show();
+	}
 }
 
 function usermap_test_zone_init()
@@ -98,6 +119,8 @@ function usermap_test_zone_init()
 	zm_zonemgr::add_adjacent_zone( "east_bailey", "wall_zone", "door_17_open" );
 	zm_zonemgr::add_adjacent_zone( "south_bailey", "wall_zone", "door_18_open" );
 	zm_zonemgr::add_adjacent_zone( "west_bailey", "wall_zone", "door_19_open" );
+	zm_zonemgr::add_adjacent_zone( "south_bailey", "village_zone", "door_20_open" );
+	zm_zonemgr::add_adjacent_zone( "village_zone", "wall_zone", "door_21_open" );
 }	
 
 function custom_add_weapons()

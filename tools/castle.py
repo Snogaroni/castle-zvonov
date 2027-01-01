@@ -547,10 +547,10 @@ def corners(piece):
     return [[(x + ux * s - uy * d, y + uy * s + ux * d, z) for s, z in shape] for d in (near, far)]
 
 
-def gate(crown, close):
-    """An iron gate for a 192-wide arch, crown high: (what, left, right, bottom, top) around the middle, then its curved rim.
+def gate(crown, close, wide=192):
+    """An iron gate for a round arch, crown high: (what, left, right, bottom, top) around the middle, then its curved rim.
     Closer bars and more bands for the power gates. The very middle stays open, so the game can see the trigger there."""
-    half, r = 92, 96
+    half, r = wide / 2 - 4, wide / 2
     top = lambda s: crown - r + (r * r - s * s) ** .5
     gap = 15 if close else 22
     spots = [k * gap + gap / 2 for k in range(int((half - 6) / gap) + 1) if k * gap + gap / 2 < half - 6]
@@ -680,6 +680,16 @@ def balcony_frame():
     return flat
 
 
+def top_frame(bays):
+    """Joists under the rooftop, east to west in one piece, resting on two long beams that stand on the gallery's columns."""
+    out = []
+    for poly in bays:
+        out += [(kind, p, 418, 432) for kind, p, _, _ in joists(poly, True, 68)]
+        y1, y2 = min(p[1] for p in poly), max(p[1] for p in poly)
+        out += [("timber", rect(x - 9, y1, x + 9, y2), 402, 418) for x in (-368, 368)]
+    return out
+
+
 def joists(poly, along_x, gap=60):
     """Timbers across the underside of a convex room, wall to wall."""
     out = []
@@ -705,6 +715,6 @@ def indoor_frame(floors, atrium):
         for p in minus([offset(room, -WALL)], CORE_POLY):
             out += joists(p, "Wing" in name)
     x1, y1, x2, y2 = atrium
-    beams = [(x1 - 15, y1 - 15, x2 + 15, y1 - 1), (x1 - 15, y2 + 1, x2 + 15, y2 + 15), (x1 - 15, y1 - 1, x1 - 1, y2 + 1), (x2 + 1, y1 - 1, x2 + 15, y2 + 1)]
+    beams = [(-528, y1 - 15, 528, y1 - 1), (-736, y2 + 1, 736, y2 + 15), (x1 - 15, y1 - 1, x1 - 1, y2 + 1), (x2 + 1, y1 - 1, x2 + 15, y2 + 1)]
     beams += [(744, 32, 762, 368), (-762, 32, -744, 368), (-224, 614, 224, 632), (-352, -506, -144, -488), (144, -506, 352, -488)]
     return out + [("timber", rect(*b), 212, 240) for b in beams]

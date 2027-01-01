@@ -62,6 +62,16 @@ Every note you send gets added here right away and ticked when done and verified
 
 | | Note | Status / Fix |
 |---|---|---|
+| [x] | **Main gate with a drawbridge** in the outer wall | Done in 0.15. It swings down on its chains when bought |
+| [x] | **Buildings inside and outside the walls you can go into**, each with a door to buy, and a perk machine in a couple of them | Done in 0.15: 4 houses. Stamin-Up is in the Bell Tavern, Mule Kick in the Brewhouse |
+| [x] | If we build outside the walls, put a **smaller wooden wall** around it that joins the stone wall | Done in 0.15: a fence of pointed logs around the Village |
+| [ ] | **Stairs by the gate up to the battlements**, kept tight. Stairs and changes in height make good choke points | Gate stair and timber stair done in 0.15. More in 0.16 |
+| [x] | **Ceiling beams** should run the whole way from wall to wall, and across the floorboards. Some of ours don't | Done in 0.15 |
+| [ ] | **Steep roofs with flared edges**, in wooden shingles with pale ridge caps | On the gatehouse, well, and 4 houses in 0.15. The older buildings still have plain roofs |
+| [ ] | **Curved staircase around a smooth round tower**, for the Crypt | Planned for 0.16 |
+| [ ] | **Covered upper walkway** along the inside of the courtyards, joining the towers and the main building | Planned for 0.16 |
+| [ ] | **Furnish the rooms:** tables, chairs, coat racks, beds, chests, rugs, hides, curtains, and leaded windows, so the map feels lived in | The 4 houses are furnished in 0.15. Next, one area at a time |
+| [ ] | The notes above came with screenshots of another game's castle, **for inspiration only**: general ideas, materials, and mood. Our layout, shapes, and textures stay our own, and the screenshots stay out of this project | Always |
 | [x] | Set up Alex-style self-tracking docs, `GEMINI.md`, `/wrap-up` skill, versioning, GitHub releases (no map files), and external build backups | Done 30 Dec 2026: all files created/updated, `sync.ps1` backups & releases enabled, `0.1` backed up, committed, pushed, and released as `v0.1` |
 | [x] | Keep center buildings inside the walls with a back-side inner ring, add an exterior wall framing a full 360° narrow elevated walkway (to tweak/block off later), and add more roofed indoor areas | Done 31 Dec 2026 (v0.4): concentric double 24-seg oval walls (`Wall Walk` Z 208, ~160 wide, 3 cardinal gatehouses), `R` Inner Bailey ring behind keep (Doors 14 & 15), 10 roofed indoor areas; browser 3D & BO3 `.map` source updated (0 problems). Next: walk & build on PC |
 | [x] | Make everything more connected, expand the outer walls for breathing room, remove all free-standing walls with archways/beams, and scatter creative little buildings attached to the outer wall | Done 31 Dec 2026 (v0.5): expanded all 4 concentric oval rings by `+256` (`4,576 × 4,000`), expanded to 19 doors & 12 stairs (4 cardinal Wall Walk gates + Door 18 Toll↔Forge + Door 19 Chapel↔Hall), bridged every portal/door/barn wall with overhead stone archways or oak beams (zero free-standing walls), and added 14 creative exterior buildings clinging around `OVAL_OUT` (949 BO3 brushes, 0 problems) |

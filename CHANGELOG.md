@@ -6,6 +6,23 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.15: The main gate, a drawbridge, a village, and houses to walk into
+
+*1 January 2027, 12:44 AM*
+
+- **Main gate and drawbridge:** A gatehouse in the south wall, with a drawbridge standing shut against it. Buy it (1,250 points, from either side) and it swings down over a ditch on its chains.
+- **Village:** A new area outside the wall, with a well, a hay shed, a cart, and firewood, behind its own fence of pointed logs that joins the stone wall at both ends.
+- **4 houses you can walk into (750 points each):** Two-leaf doors that swing open, lattice windows, and furniture.
+  - **Bell Tavern** (Village): Stamin-Up, moved here from the wall walk. Bar, kegs, tables, fireplace.
+  - **Weaver's Cottage** (Village): a new mystery box spot. Curtained bed, loom, chest, rugs.
+  - **Brewhouse** (East Stables Yard): Mule Kick, moved indoors. Vats, kegs, fireplace.
+  - **Herbalist's House** (West Herbary Yard): the West Yard mystery box, moved indoors. Drying herbs, shelves, a cot.
+- **Tight stairs, for choke points:** One climbs from inside the gate passage to the wall walk (Door 18, moved there). A timber stair goes from the Village up over the wall (Door 21, 1,000 points). Together they make a loop: gate, village, over the wall, and back down.
+- **Ceiling beams:** In the castle, they now run in one piece from wall to wall or onto a big beam, and always across the floorboards. The top floor's ceiling has beams too.
+- **New roofs:** Steep wooden shingles that bend outward at the edge, with pale caps along the ridges, on the gatehouse, the well, and all 4 houses.
+- **Outside the walls:** Grass fields and a forest, where there used to be nothing.
+- **BO3 map:** 8,808 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths reach every area, house, and spawn point. Not playtested yet.
+
 ## 0.14: Torches on the walls, and steady light
 
 *31 December 2026, 11:20 PM*
