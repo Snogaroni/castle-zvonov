@@ -17,7 +17,7 @@ You start inside the castle, buy your way out to the yards, and turn on the powe
 | Area | What's there |
 |---|---|
 | **Great Chapel Hall** (floor 1) | Start. Benches and a painted altar, a fireplace and a high table, and six small furnished rooms around it. Twin staircases, Quick Revive |
-| **Triforium Gallery** (floor 2) | Open view down into the hall, a balcony around the whole castle, two covered walks out to the wall, Juggernog |
+| **Triforium Gallery** (floor 2) | Lord Slavomil's own rooms: bedchamber, library, sitting room, and eight small rooms in the towers and wings. Open view down into the hall, a balcony around the whole castle, two covered walks out to the wall, Juggernog |
 | **Belfry Crown** (floor 3) | Rooftop battlements, six tower tops, a bell tower you can climb, Deadshot |
 | **Crypt** (basement) | Pack-a-Punch, behind two power-locked gates |
 | **South Gate Yard** | The main gate with its drawbridge, and a tight stair up to the wall |
@@ -41,6 +41,8 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall, with a red carpet between benches, a painted altar, banners and candle wheels](docs/images/great-chapel-hall.jpg) |
 | **High table** | **Bell founder's corner** |
 | ![The high table, with the lord's chair, an unfinished meal and a tapestry of the castle](docs/images/high-table.jpg) | ![The clay mould of the bell, with small trial bells and a drawing on a bench](docs/images/bell-founder.jpg) |
+| **Lord's bedchamber** | **Library** |
+| ![The lord's four-poster bed, with a window seat and a chest](docs/images/lords-bedchamber.jpg) | ![The library, with tall bookcases, a ladder and a reading table by candlelight](docs/images/library.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
 

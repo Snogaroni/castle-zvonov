@@ -20,8 +20,8 @@ ALTAR = (-112, 384, 112, 464)   # the same block as "High Chapel Altar" in tools
 TAG = "Hall"
 
 
-def at(x, y, out, tag=TAG):
-    return At(x, y, out, FLOOR, tag)
+def at(x, y, out, tag=TAG, floor=FLOOR):
+    return At(x, y, out, floor, tag)
 
 
 # --- Small things -----------------------------------------------------------------------------
@@ -195,6 +195,15 @@ def _benches():
                 pew(at(s * 120, y, N), -52, 52)
 
 
+def lectern(b):
+    b.round("PLINTH", 0, 0, 10, 0, 5, 8)
+    b.box("DOOR_WOOD", -3, 3, -3, 3, 5, 40)
+    b.side("DOOR_WOOD", [(-9, 38), (10, 46), (10, 48.4), (-9, 40.4)], -12, 12)
+    b.box("DOOR_WOOD", -10, -8.4, -12, 12, 38, 43)
+    b.model("p7_book_vintage_open_01", 0, 0, 44.6, (-22, 0, 0), .95)
+    b.block("stand", -10, 10, -12, 12, 50)
+
+
 def _altar():
     x1, y1, x2, y2 = ALTAR
     a = at(0, y1, S)  # d is towards the nave from the altar's front, so most of this is at d below 0
@@ -260,13 +269,7 @@ def _altar():
     for s in (-1, 1):
         tall_candle(a, 12, s * 136)
     # A stand for the big book, beside the altar
-    b = at(-166, 372, N, "Lectern")
-    b.round("PLINTH", 0, 0, 10, 0, 5, 8)
-    b.box("DOOR_WOOD", -3, 3, -3, 3, 5, 40)
-    b.side("DOOR_WOOD", [(-9, 38), (10, 46), (10, 48.4), (-9, 40.4)], -12, 12)
-    b.box("DOOR_WOOD", -10, -8.4, -12, 12, 38, 43)
-    b.model("p7_book_vintage_open_01", 0, 0, 44.6, (-22, 0, 0), .95)
-    b.block("stand", -10, 10, -12, 12, 50)
+    lectern(at(-166, 372, N, "Lectern"))
 
 
 def _tomb():
@@ -326,33 +329,55 @@ def _banners():
 
 # --- The feast hall, in the north-west -----------------------------------------------------------
 
-def _fireplace():
-    a = at(-736, 442, E, "Hall fireplace")
+def fireplace(a, h=60, crest="RED"):
+    """A stone fireplace with a tapering hood, against the wall behind a. h is half its width."""
     for s in (-1, 1):
-        a.box("STONE", 0, 34, *sorted((s * 40, s * 56)), 0, 62)
-        a.round("PLINTH", 34, s * 48, 6, 0, 8, 5)
-        a.round("PLINTH", 34, s * 48, 4.4, 8, 52, 4.4)
-        a.round("PLINTH", 34, s * 48, 4.4, 52, 62, 8)
-    a.box("CRYPT", 0, 4, -40, 40, 0, 62)  # black with soot
-    a.box("STONE", 0, 46, -60, 60, 0, 5)
-    a.box("PLINTH", 0, 42, -60, 60, 62, 72)
-    a.loft("LIME", (0, 36, -56, 56), (0, 15, -30, 30), 72, 166)
-    a.loft("PLINTH", (0, 38, -58, 58), (0, 36, -56, 56), 72, 75)
-    shield(a, 30, 0, 88, "RED", "bell")
+        a.box("STONE", 0, 34, *sorted((s * (h - 20), s * (h - 4))), 0, 62)
+        a.round("PLINTH", 34, s * (h - 12), 6, 0, 8, 5)
+        a.round("PLINTH", 34, s * (h - 12), 4.4, 8, 52, 4.4)
+        a.round("PLINTH", 34, s * (h - 12), 4.4, 52, 62, 8)
+    a.box("CRYPT", 0, 4, 20 - h, h - 20, 0, 62)  # black with soot
+    a.box("STONE", 0, 46, -h, h, 0, 5)
+    a.box("PLINTH", 0, 42, -h, h, 62, 72)
+    a.loft("LIME", (0, 36, 4 - h, h - 4), (0, 15, -h / 2, h / 2), 72, 166)
+    a.loft("PLINTH", (0, 38, 2 - h, h - 2), (0, 36, 4 - h, h - 4), 72, 75)
+    shield(a, 30, 0, 88, crest, "bell")
     for w in (-22, 22):
         a.rod("IRON", (9, w, 9), (28, w, 9), 1.2)
         a.rod("IRON", (28, w, 5), (28, w, 19), 1.2)
     for d, w, z, yaw in ((16, -9, 10.5, 12), (20, 9, 10.5, 348), (18, 1, 18, 70)):
         a.model("p7_log_wood_small_01", d, w, z, yaw + 90)
-    FIRES.append(("Hall fireplace", *a.spot(18, 0), FLOOR + 17, a.yaw))
-    for w in (-46, 46):
+    FIRES.append((a.tag, *a.spot(18, 0), a.z + 17, a.yaw))
+    for w in (14 - h, h - 14):
         a.model("p7_candle_med_on", 36, w, 72, w)
-    jug(a, 36, -24, 72)
+    jug(a, 36, 36 - h, 72)
+
+
+def pelt(a, d, w, size=1.0):
+    """A bear's skin on the floor."""
+    PARTS.append(("prism", "FUR", [a.spot(d + p * size, w + q * size) for p, q in ((-33, -30), (-11, -40), (23, -26), (33, 0), (21, 30), (-15, 38), (-35, 24))], a.z, a.z + 1.6, (1, 0)))
+
+
+def _fireplace():
+    a = at(-736, 442, E, "Hall fireplace")
+    fireplace(a)
     a.block("fire", 0, 46, -60, 76, 84)
-    # Firewood, and a pelt on the floor in front
-    for k, (d, z) in enumerate(((7, 4), (17, 4), (12, 12))):
+    for k, (d, z) in enumerate(((7, 4), (17, 4), (12, 12))):  # firewood
         a.model("p7_log_wood_small_01", d, 70, z, 90 + 4 * k)
-    PARTS.append(("prism", "FUR", [a.spot(d, w) for d, w in ((62, -30), (84, -40), (118, -26), (128, 0), (116, 30), (80, 38), (60, 24))], FLOOR, FLOOR + 1.6, (1, 0)))
+    pelt(a, 95, 0)
+
+
+def throne(a, d, w=0):
+    """The lord's chair: a high back with a pointed top, and arms. Its back is at d."""
+    a.box("DOOR_WOOD", d + 2, d + 24, w - 15, w + 15, 15, 19)
+    a.box("RED", d + 4, d + 23, w - 12, w + 12, 19, 21.5)
+    a.front("DOOR_WOOD", [(w - 15, 19), (w + 15, 19), (w + 15, 68), (w, 82), (w - 15, 68)], d, d + 3)
+    a.front("RED", [(w - 11, 24), (w + 11, 24), (w + 11, 54), (w - 11, 54)], d + 3, d + 3.8)
+    bell_sign(a, d + 3, w, 56, .7)
+    for s in (-1, 1):
+        a.box("DOOR_WOOD", d, d + 24, *sorted((w + s * 15, w + s * 18)), 0, 22)
+        a.box("DOOR_WOOD", d + 3, d + 24, *sorted((w + s * 15, w + s * 18.5)), 31, 34)
+        a.box("DOOR_WOOD", d + 21, d + 24, *sorted((w + s * 15, w + s * 18)), 22, 31)
 
 
 def _high_table():
@@ -362,16 +387,7 @@ def _high_table():
     for d in (70.4, 106.6):
         a.box("LINEN", d, d + 1, -84, 84, 20, 31.8)
     a.box("RED", 71, 107.8, -9, 9, 31.8, 32.3)
-    # The lord's chair: a high back with a pointed top, and arms
-    a.box("DOOR_WOOD", 40, 62, -15, 15, 15, 19)
-    a.box("RED", 42, 61, -12, 12, 19, 21.5)
-    a.front("DOOR_WOOD", [(-15, 19), (15, 19), (15, 68), (0, 82), (-15, 68)], 38, 41)
-    a.front("RED", [(-11, 24), (11, 24), (11, 54), (-11, 54)], 41, 41.8)
-    bell_sign(a, 41, 0, 56, .7)
-    for s in (-1, 1):
-        a.box("DOOR_WOOD", 38, 62, *sorted((s * 15, s * 18)), 0, 22)
-        a.box("DOOR_WOOD", 41, 62, *sorted((s * 15, s * 18.5)), 31, 34)
-        a.box("DOOR_WOOD", 59, 62, *sorted((s * 15, s * 18)), 22, 31)
+    throne(a, 38)
     for w in (-84, -46, 46, 84):
         chair(a, 54, w, -1)
     for w in (-86, -46, 0, 46, 84):  # a meal nobody finished
@@ -385,34 +401,43 @@ def _high_table():
     for w in (-34, 34):
         candles(a, 97, w, 32)
     a.block("table", 0, 110, -114, 114)
-    _tapestry(a, -78, 78, 56, 150)
+    castle_tapestry(a, -78, 78, 56, 150)
 
 
-def _tapestry(a, w1, w2, z1, z2):
-    """The castle on its hill, with the bell over it."""
+def woven(a, w1, w2, z1, z2, field):
+    """An empty tapestry on a pole. Gives back face, which draws on it in layers from 1 up, and rect, for its corners."""
     face = lambda stuff, shape, k: a.front(stuff, shape, 1 + k * .6, 1.6 + k * .6)
     rect = lambda lo, hi, low, high: [(lo, low), (hi, low), (hi, high), (lo, high)]
     a.rod("BEAM", (2, w1 - 6, z2 + 1), (2, w2 + 6, z2 + 1), 1.7)
-    face("RED", rect(w1, w2, z1, z2), 0)
+    face(field, rect(w1, w2, z1, z2), 0)
     for s in (w1 + 3, w2 - 7):
         face("LINEN", rect(s, s + 4, z1 + 3, z2 - 3), 1)
     for z in (z1 + 3, z2 - 7):
         face("LINEN", rect(w1 + 7, w2 - 7, z, z + 4), 1)
+    return face, rect
+
+
+def castle_tapestry(a, w1, w2, z1, z2):
+    """The castle on its hill, with the bell over it."""
+    face, rect = woven(a, w1, w2, z1, z2, "RED")
+    k = (w2 - w1) / 156  # everything gets narrower along with it
     low = z1 + 9
-    face("GREEN", [(w1 + 9, low), (w2 - 9, low), (w2 - 9, low + 8), (22, low + 24), (-22, low + 24), (w1 + 9, low + 8)], 1)
+    face("GREEN", [(w1 + 9, low), (w2 - 9, low), (w2 - 9, low + 8), (22 * k, low + 24), (-22 * k, low + 24), (w1 + 9, low + 8)], 1)
     ground = low + 22
     for w, half, high in ((0, 19, 16), (-23, 6, 27), (23, 6, 27), (0, 7, 33)):
-        face("LINEN", rect(w - half, w + half, ground, ground + high), 2 if half > 7 else 3)
+        w, wide = w * k, half * k
+        face("LINEN", rect(w - wide, w + wide, ground, ground + high), 2 if half > 7 else 3)
         if half < 8:
-            face("DOOR_WOOD", [(w - half - 1.5, ground + high), (w + half + 1.5, ground + high), (w, ground + high + 11)], 3)
-    face("DOOR_WOOD", [(-4, ground), (4, ground), (4, ground + 7), (0, ground + 11), (-4, ground + 7)], 4)
+            face("DOOR_WOOD", [(w - wide - 1.5, ground + high), (w + wide + 1.5, ground + high), (w, ground + high + 11)], 3)
+    face("DOOR_WOOD", [(-4 * k, ground), (4 * k, ground), (4 * k, ground + 7), (0, ground + 11), (-4 * k, ground + 7)], 4)
     for s in (-1, 1):
-        bell_sign(a, 1.6, s * 52, z2 - 42, 1.05)
-        for k in range(3):
-            w, z = s * (18 + 11 * k), z2 - 15 - (k % 2) * 7
+        bell_sign(a, 1.6, s * 52 * k, z2 - 42, 1.05 * k)
+        for n in range(3):
+            w, z = s * (18 + 11 * n) * k, z2 - 15 - (n % 2) * 7
             face("LINEN", [(w, z - 2.4), (w + 2.4, z), (w, z + 2.4), (w - 2.4, z)], 1)
-        face("DOOR_WOOD", rect(s * 50 - 1, s * 50 + 1, low + 4, low + 15), 2)
-        face("HERB", [(s * 50 - 7, low + 14), (s * 50 + 7, low + 14), (s * 50, low + 29)], 2)
+        tree = s * 50 * k
+        face("DOOR_WOOD", rect(tree - 1, tree + 1, low + 4, low + 15), 2)
+        face("HERB", [(tree - 7 * k, low + 14), (tree + 7 * k, low + 14), (tree, low + 29)], 2)
 
 
 def _sideboard():
@@ -498,7 +523,7 @@ def _study():
         a.rod("LINEN", (d, w - 6, 32.3), (d + 2, w + 6, 32.3), 1.3)
     a.block("desk", 4, 66, -32, 32)
     b = at(-768, -637, N, "Study")
-    _books(b, -29, 29, 3, 15, 88)
+    books(b, -29, 29, 3, 15, 88)
     PARTS.append(("picture", "rug", [(*p, FLOOR + 1.9) for p in C.rect(-806, -545, -726, -495)]))
     c = at(-768, -387, S, "Study")
     chest(c, 4, 24, -26, 22)
@@ -506,13 +531,14 @@ def _study():
     shield(c, 0, 0, 78, "GREEN", "bell")
 
 
-def _books(a, w1, w2, d1, d2, high):
-    rng = random.Random(1388)
+def books(a, w1, w2, d1, d2, high, seed=1388, block=True):
+    """A full bookcase."""
+    rng = random.Random(seed)
     for w in (w1, w2 - 3):
         a.box("DOOR_WOOD", d1, d2, w, w + 3, 0, high)
     a.box("DOOR_WOOD", d1, d1 + 1.5, w1 + 3, w2 - 3, 0, high)
     a.box("DOOR_WOOD", d1 - 1, d2 + 1, w1 - 1.5, w2 + 1.5, high, high + 3)
-    for z in (5, 26, 46, 66):
+    for z in range(5, int(high) - 14, 20):
         a.box("PLANK", d1 + 1.5, d2, w1 + 3, w2 - 3, z, z + 2)
         w = w1 + 4
         while w < w2 - 9:
@@ -522,7 +548,8 @@ def _books(a, w1, w2, d1, d2, high):
             thick, tall = rng.uniform(2.6, 5), rng.uniform(10, 15)
             a.box(rng.choice(("RED", "GREEN", "RIDGE", "DOOR_WOOD", "FUR")), d1 + 2, d2 - rng.uniform(1, 3), round(w, 1), round(w + thick, 1), z + 2, round(z + 2 + tall, 1))
             w += thick + .3
-    a.block("books", 0, d2 + 1, w1 - 1, w2 + 1, 84)
+    if block:
+        a.block("books", 0, d2 + 1, w1 - 1, w2 + 1, 84)
 
 
 def _founder():

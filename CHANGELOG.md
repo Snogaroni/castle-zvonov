@@ -6,6 +6,23 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.18: The gallery is furnished
+
+*1 January 2027, 11:35 AM*
+
+- **Lord Slavomil's own floor:** The open floor above the Great Chapel Hall is now where the lord of the castle lived. Carved screens and bookcases divide it into rooms, and a red runner goes all the way around the middle.
+- **Bedchamber:** A four-poster bed, a fireplace, a window seat, and his supper, still on the floor outside.
+- **Library:** Tall bookcases with a ladder, a reading table, and books on the floor.
+- **Solar (the lady's sitting room):** A loom with a tapestry of the bell that stops halfway up, a spinning wheel, a harp, and a cradle.
+- **Council table:** The whole valley in miniature, with a flag on every village that ought to hear the bell.
+- **8 small rooms in the towers and wings:** A bath, a star room, the children's room, a games room, a wardrobe, the watchmen's room, an armoury, and a trophy room around Juggernog.
+- **Portraits:** The lord was a vain man, so his face hangs everywhere, even by the bath. The dead have crossed out a few.
+- **Windows:** Leaded panes and curtains in the main rooms.
+- **Hanging up:** Four tapestries over the stairs, and candle wheels in most of the rooms.
+- **Room to fight:** The loop around the open middle is as wide as before, and the bedchamber and library both lead out to the balcony.
+- **Moved:** Two zombie spawn points, out of the way of the furniture. The plain banquet table is gone.
+- **BO3 map:** 14,885 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths still reach every area, house, stair, and spawn point. Not playtested yet.
+
 ## 0.17: The Great Chapel Hall is furnished
 
 *1 January 2027, 9:01 AM*

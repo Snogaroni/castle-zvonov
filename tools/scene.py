@@ -603,11 +603,6 @@ def scene():
         elif b.kind == "post":
             world.box(b.x1, b.y1, b.z1, b.x2, b.y2, b.z2, DARK_OAK, PLANKS)
 
-        elif b.kind == "table":
-            world.box(b.x1, b.y1, b.z1 + 32, b.x2, b.y2, b.z2, OAK, PLANKS)
-            for tx in (b.x1 + 36, (b.x1 + b.x2) / 2, b.x2 - 36):
-                world.box(tx - 8, b.y1 + 12, b.z1, tx + 8, b.y2 - 12, b.z1 + 32, DARK_OAK)
-
     # Piers between the balcony's arches, and the barrels and crates in the Crypt
     for x, y, ground in L.ARCADE[2]:
         world.tube(x, y, ground, 322, 17, 17, LIMESTONE, STONE, 8)

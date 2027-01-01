@@ -25,6 +25,7 @@ import castle as C
 import village as V
 import walks as W
 import belltower as B
+import gallery as GA
 import hall as H
 import ground as G
 
@@ -79,6 +80,7 @@ V.make(OVAL_IN, OVAL_OUT)
 W.make(OVAL_IN)
 B.make()
 H.make()
+GA.make()
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide
@@ -867,7 +869,6 @@ STRUCTURES = [
     Box("Gallery Column SE",   "keep_f2_zone",  336, -224,  400, -160,  256, 432, "pillar"),
     Box("Gallery Column NW",   "keep_f2_zone", -400,  224, -336,  288,  256, 432, "pillar"),
     Box("Gallery Column NE",   "keep_f2_zone",  336,  224,  400,  288,  256, 432, "pillar"),
-    Box("Royal Banquet Table", "keep_f2_zone", -176,  416,  176,  480,  256, 296, "table"),
 
     # Posts under the open tower tops
     *(Box(f"{name} Post {k}", "keep_f3_zone", x - 12, y - 12, x + 12, y + 12, 448, C.TOWERS[name][0], "post")
@@ -982,8 +983,8 @@ SPAWNS = {
     "keep_f2_zone": [
         Spot("F2_1", "keep_f2_zone", -384,  -384,  256),
         Spot("F2_2", "keep_f2_zone",  384,  -384,  256),
-        Spot("F2_3", "keep_f2_zone", -384,   480,  256),
-        Spot("F2_4", "keep_f2_zone",  384,   480,  256),
+        Spot("F2_3", "keep_f2_zone", -446,   540,  256),
+        Spot("F2_4", "keep_f2_zone",  440,   480,  256),
     ],
     "keep_f3_zone": [
         Spot("F3_1", "keep_f3_zone", -512,  -352,  448),

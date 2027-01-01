@@ -2,6 +2,18 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 11:35 AM: v0.18 the gallery is furnished
+
+- **Asked for:** "Furnish the gallery": the second area of furnishing the castle one at a time.
+- **Changed:** New `tools/gallery.py`. Carved screens and a double bookcase divide the open floor into a bedchamber, a library, and a solar, with a council table in the middle. 8 small rooms: bath, star room, children's room, games room, wardrobe, watchmen's room, armoury, and trophy room. `tools/hall.py` shares its fireplace, lord's chair, bookcase, reading stand, and tapestry with it.
+- **Story:** Lord Slavomil's "vain portraits everywhere" from `START.md`. The dead have crossed out some of them, and the children drew what they saw.
+- **Moved:** Spawns F2_3 and F2_4, clear of the furniture. The plain Royal Banquet Table is gone.
+- **Found:** A bookcase narrowed the gallery's training loop to 96, a reading stand closed a gap, and there were two strips behind furniture that nobody could reach. All fixed: the loop is 112 wide, the same as before.
+- **Checked:** Layout checks, 14,885 brushes with 0 problems, a robot walk of 49 paths in the browser castle (12 new ones in the gallery), and pictures from about 35 spots. `tools/paths.py` read the built map: zombies can reach every place it looks at.
+- **Built:** List 6 s, Compile 50 s, Light 427 s, Link 132 s, with no errors. Copied into the game.
+- **Version:** `0.18` (1 January 2027, 11:35 AM).
+- **Left over:** Playtest. Next is the area the user picks.
+
 ## 1 January 2027, 9:01 AM: v0.17 the Great Chapel Hall is furnished
 
 - **Asked for:** "Start with the hall": the first area of furnishing the castle one at a time.

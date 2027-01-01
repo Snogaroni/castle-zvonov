@@ -660,7 +660,6 @@ def build():
             "crypt_pillar": DARK_STONE,
             "pillar": AGED_STONE,
             "post": BEAM,
-            "table": WOOD,
         }.get(b.kind, CURTAIN_STONE)
         if b.kind in ("pillar", "crypt_pillar"):
             add_solid_poly(b.name, L.pillar_poly(b), b.z1, b.z2, paint, paint)
