@@ -10,7 +10,7 @@ import random
 from math import atan2, cos, hypot, pi, radians, sin
 
 import ground as G
-from forge import tun
+from forge import board, tun
 from gallery import flat
 from gateyard import cabbage, cart_wheel, on, up, words
 from hall import E, N, S, W, bell_sign
@@ -104,7 +104,7 @@ def outhouse(a, d, w, lines=(), turn=0, size=6.0):
     if lines:
         high = len(lines) * size * 1.5 + 4
         b.box("PLANK", deep + 2, deep + 3.4, -half + 1, half - 1, 81.5, 81.5 + high)
-        b.box("LINEN", deep + 3.4, deep + 4, -half + 2.2, half - 2.2, 82.5, 80.5 + high)
+        board(b, deep + 3.4, -half + 2.2, half - 2.2, 82.5, 80.5 + high)
         for k, line in enumerate(lines):
             words(b, line, 0, 80 + high - size * 1.5 * (k + 1) + size * .3, size, deep + 4, "RED", 30 + k)
     b.block("outhouse", -2, deep + 4, -half - 3, half + 3, 110)
@@ -318,7 +318,7 @@ def _herb_garden():
         b = up(a, d, w, 0)
         b.rod("BEAM", (0, 0, 0), (0, 0, 24), 1.1)
         b.box("PLANK", 1, 2.2, -19, 19, 18, 28)
-        b.box("LINEN", 2.2, 2.7, -18, 18, 19, 27)
+        board(b, 2.2, -18, 18, 19, 27)
         words(b, line, 0, 20.6, 5, 2.7, "RED", 70 + len(line))
     a = on(-1696, -512, N, "Beehives")
     for w in (-52, 0, 52):
@@ -376,7 +376,7 @@ def _abbey():
     b = up(a, 0, 112, 0, 90)
     b.rod("BEAM", (0, 0, 0), (0, 0, 26), 1.1)
     b.box("PLANK", 1, 2.2, -24, 24, 16, 34)
-    b.box("LINEN", 2.2, 2.7, -23, 23, 17, 33)
+    board(b, 2.2, -23, 23, 17, 33)
     words(b, "GOD IS", 0, 26, 5, 2.7, "RED", 84)
     words(b, "COUNTING", 0, 18.6, 5, 2.7, "RED", 85)
     a = on(195, 1776, S, "Monks' outhouse")

@@ -6,6 +6,16 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.26: Signs painted by hand
+
+*Being made*
+
+- **Every sign in the castle is repainted:** All 88 used to be made of little sticks. Now the letters are real brushwork: curved strokes, dry streaks, and red paint that ran. They're on worn whitewashed boards, torn bed sheets, old parchment, and a tarnished brass plate for Lord Snogomir's name.
+- **You can read HELP from behind:** The paint soaked through the bed sheet on the roof, so it's backwards from that side.
+- **The white puff by the statue is gone:** It was rain splashing sideways in mid-air. The rain lands flat in the puddles now, there and in five other spots.
+- **BO3 map:** 23,173 brushes, 0 problems. That's 2,672 fewer, because the letters aren't blocks anymore. Not built yet.
+- **Still coming:** better practice dummies, toll-keeper, bells, and market stalls.
+
 ## 0.25: The Mad King in the round, oil portraits, and a cold foggy dusk
 
 *1 January 2027, 8:27 PM*

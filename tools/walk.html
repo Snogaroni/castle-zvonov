@@ -920,6 +920,20 @@ function setUpDrawing() {
       float groundFog = (1. - smoothstep(10., 180., vPos.z)) * (1. - exp(-d / 1600.)) * .32;
       colour = vec4(mix(hazy(c, d), HAZE, groundFog), 1.);
     }`);
+  const inked = program(`
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv; layout(location=3) in vec2 aHow;
+    uniform mat4 uView, uSun; out vec3 vPos, vNor; out vec2 vUv, vHow; out vec4 vSun;
+    void main() { vPos = aPos; vNor = aNor; vUv = aUv; vHow = aHow; vSun = uSun * vec4(aPos + aNor * 3., 1.); gl_Position = uView * vec4(aPos, 1.); }`,
+    COMMON + SHADE + `in vec3 vPos, vNor; in vec2 vUv, vHow; in vec4 vSun; uniform sampler2D uLook; uniform vec3 uEye; uniform float uCut; out vec4 colour;
+    void main() {  // the signs. Sheets, paper, and brass are cut out. You can see what's behind the others through the worn parts
+      if (abs(vHow.x - uCut) > .5) discard;
+      vec4 t = texture(uLook, vUv); if (uCut > .5) { if (t.a < .5) discard; t /= t.a; } else if (t.a < .01) discard;
+      vec3 n = normalize(vNor), e = normalize(uEye - vPos); float d = distance(vPos, uEye); if (dot(n, e) < 0.) { if (uCut < .5) discard; n = -n; }
+      vec3 light = vHow.y > .5 ? vec3(.86, .72, .56) * (.76 + .24 * n.z) + vec3(1., .80, .50) * .32 * max(dot(n, e), 0.) * pow(clamp(1. - d / 680., 0., 1.), 1.3)
+                               : vec3(.36, .44, .58) * (.80 + .30 * n.z) + vec3(.62, .68, .80) * max(dot(n, SUN), 0.) * sunlit(vSun);
+      float haze = clamp(1. - exp(-pow(d / 7400., 1.6)), 0., 1.); if (vHow.y < .5) haze = mix(haze, 1., (1. - smoothstep(10., 180., vPos.z)) * (1. - exp(-d / 1600.)) * .32);
+      colour = vec4(mix(t.rgb * light, HAZE * t.a, haze), t.a);
+    }`);
   const blot = program(`layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec4 uAt; out vec2 vUv; void main() { vUv = aPos * 2.; gl_Position = uView * vec4(uAt.xy + aPos * uAt.w, uAt.z, 1.); }`,
     `in vec2 vUv; out vec4 colour; void main() { colour = vec4(0., 0., 0., .42 * (1. - smoothstep(.35, 1., length(vUv)))); }`);
 
@@ -975,6 +989,15 @@ function setUpDrawing() {
     const at = new Int16Array(raw(o.at)), way = new Int8Array(raw(o.way)), pic = new Uint16Array(raw(o.pic)), c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), turn = (a, k, by) => [(a[k] * c - a[k + 1] * s) / by, (a[k] * s + a[k + 1] * c) / by, a[k + 2] / by];
     for (const v of new Uint16Array(raw(o.tri))) { const q = turn(at, v * 3, 250); corners.push(q[0] + x, q[1] + y, q[2] + z, ...turn(way, v * 3, 127), pic[v * 2] / 65535, pic[v * 2 + 1] / 65535, stuff === 'stone' ? 0 : 1); }
   }
+  const writing = [];  // every sign: where, which way it faces, where in the picture, if it's cut out, and if it's indoors
+  for (const s of D.signs.at) {
+    const q = [0, 1, 2, 3].map(k => s.slice(k * 3, k * 3 + 3)), [l, t, r, b, cut] = s.slice(12), long = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), face = [(q[1][1] - q[0][1]) / long, (q[0][0] - q[1][0]) / long, 0];
+    const m = [0, 1, 2].map(k => (q[0][k] + q[2][k]) / 2), inside = D.inside.some(([x, y, w, h, z1, z2, c, d]) => Math.abs((m[0] - x) * c + (m[1] - y) * d) < w - 2 && Math.abs((m[1] - y) * c - (m[0] - x) * d) < h - 2 && m[2] >= z1 && m[2] < z2) ? 1 : 0, uv = [[l, b], [r, b], [r, t], [l, t]];
+    for (const k of [0, 1, 2, 0, 2, 3]) writing.push(...q[k], ...face, ...uv[k], cut, inside);
+  }
+  const lettering = buffer(new Float32Array(writing), [[3, 0], [3, 3], [2, 6], [2, 8]], 10), signPic = texture(paper(4, 4)), signImage = new Image();
+  signImage.onload = () => { gl.bindTexture(gl.TEXTURE_2D, signPic); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signImage); gl.generateMipmap(gl.TEXTURE_2D); };
+  signImage.src = D.signs.look;
   const statue = buffer(new Float32Array(corners), [[3, 0], [3, 3], [2, 6], [1, 8]], 9), statuePics = ['look', 'shape'].map(k => {
     const t = texture(paper(4, 4)), im = new Image();
     im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
@@ -1074,6 +1097,8 @@ function setUpDrawing() {
     gl.uniform1i(carved.u.uLook, 0); gl.uniform1i(carved.u.uShape, 2); gl.uniform3fv(carved.u.uLamp, D.statue.lamp);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, statuePics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, statuePics[0]);
     gl.bindVertexArray(statue.vao); gl.drawArrays(gl.TRIANGLES, 0, statue.n);
+    const write = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, signPic); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.bindVertexArray(lettering.vao); gl.drawArrays(gl.TRIANGLES, 0, lettering.n); gl.disable(gl.POLYGON_OFFSET_FILL); };
+    write(1);
     common(lawn, cam, e, time);
     gl.bindVertexArray(grass.vao); gl.drawArrays(gl.TRIANGLES, 0, grass.n);
     gl.depthFunc(gl.LEQUAL);
@@ -1083,6 +1108,7 @@ function setUpDrawing() {
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
+    write(0);
     gl.bindVertexArray(square.vao);
     common(blot, cam, e, time);
     for (const z of zombies) if (z.z > z.baseZ - 30) { gl.uniform4f(blot.u.uAt, z.x, z.y, z.z + 1, 52); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }

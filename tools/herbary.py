@@ -9,7 +9,7 @@ over Speed Cola are in tools/yards.py, and the inside of his house is in tools/v
 import random
 from math import cos, pi, radians, sin
 
-from forge import bellows, tun
+from forge import bellows, board, tun
 from gallery import cot, flat, hoop
 from gateyard import cabbage, on, words
 from hall import E, N, S, W, goblet, jug, plate
@@ -61,7 +61,7 @@ def label(a, lines, w, z, size, d=2.0, seed=1, half=None):
     half = half or max(sum(.7 if c in "I.! " else .9 for c in line) for line in lines) * size / 2 + 3
     high = len(lines) * size * 1.4 + 3.4
     a.box("PLANK", d, d + 1.3, w - half, w + half, z, z + high)
-    a.box("LINEN", d + 1.3, d + 1.9, w - half + 1.1, w + half - 1.1, z + 1, z + high - 1)
+    board(a, d + 1.3, w - half + 1.1, w + half - 1.1, z + 1, z + high - 1)
     for k, line in enumerate(lines):
         words(a, line, w, z + high - 2.4 - size - k * size * 1.4, size, d + 1.9, "RED", seed + k)
 
@@ -294,7 +294,8 @@ def _leeches():
     a = LEECHES
     for w, line in ((24, "NEW"), (-24, "USED")):
         tun(a, 0, w, 14, 21, "WATER" if line == "NEW" else "RED")
-        flat(a, "LINEN", [(w - 9.6, 8), (w + 9.6, 8), (w + 9.6, 16), (w - 9.6, 16)], 13.4, 15.4)
+        flat(a, "PLANK", [(w - 9.6, 8), (w + 9.6, 8), (w + 9.6, 16), (w - 9.6, 16)], 13.4, 15)
+        board(a, 15, w - 9.2, w + 9.2, 8.4, 15.6)
         words(a, line, w, 9.7, 4.4, 15.4, "SOOT", 120 + len(line))
         for k in range(5 if line == "NEW" else 3):
             t, fat = 1.3 * k + w, .8 if line == "NEW" else 1.8
@@ -313,7 +314,7 @@ def _signpost():
     for z, line, way in ((95, "PATIENTS", -1), (78, "CURED", -1), (61, "TONICS", 1)):
         end = [(-30, z), (26, z), (37, z + 6.5), (26, z + 13), (-30, z + 13)]
         flat(a, "PLANK", [(w * way, h) for w, h in end], 3, 4.6)
-        flat(a, "LINEN", [(w * way * .95, z + 1 + (h - z) * .85) for w, h in end], 4.6, 5.2)
+        board(a, 4.6, *((-29, 27) if way > 0 else (-27, 29)), z + .8, z + 12.2)
         words(a, line, 1 * way, z + 3, 6.6, 5.2, "RED", 130 + z)
     a.block("post", -8, 8, -8, 8, 118)
     a.model("p7_sweep_broom_rustic", -7, 5, 0, 200)

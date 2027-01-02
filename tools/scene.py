@@ -852,6 +852,8 @@ def scene():
         "boards": boards,
         "paintings": {name: _picture(name.replace("_", "-")) for name in V.PAINTINGS},
         "statue": {"at": statues, "lamp": light.STATUE_LAMP, "parts": json.loads((L.ROOT / "tools" / "statue" / "king-statue.json").read_text()), "look": _picture("king-statue"), "shape": _picture("king-statue-shape")},
+        "signs": {"at": [[*[v for spot in s["at"] for v in spot], *V.sign_picture(s), int(s["back"] not in (None, "whitewash"))] for s in V.SIGNS],
+                  "look": "data:image/webp;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / "signs-small.webp").read_bytes()).decode()},
         "labels": labels,
         "doors": doors,
         "spawns": spawns,

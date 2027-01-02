@@ -56,6 +56,7 @@ Public GitHub repo: `Snogaroni/castle-zvonov` (branch `master`). `sync.ps1` move
 | `tools/rooftop.py` | The top of the castle: the feast, flags, great crossbow, crane, beacon, what's in the six tower tops, and everything around the bell |
 | `tools/gateyard.py` | The South Gate Yard: the statue, the toll booth and its prices, the carts, the market stalls, the pillory, and the guards' training corner |
 | `tools/statue/` | The King's statue: our own sculptor, run in the browser with `py tools/statue/serve.py`. It writes the shape and its pictures, which `tools/art.py` and `tools/scene.py` use |
+| `tools/props/` | Paints every sign in the castle into one picture, in the browser with `py tools/props/serve.py`. Do it again after changing any sign. `props.js` is an unused draft of better props |
 | `tools/stables.py` | The East Stables Yard: Turnip's pen, the hay wagon, the golden carriage, what's in front of the five houses, the mule sign, and the hole in the wall |
 | `tools/herbary.py` | The West Herbary Yard: Brother Havel's still, the testers' table, the barrels and the goat, the giant cabbage, and what's under the balcony there. His herb beds are in `tools/yards.py` |
 | `tools/yards.py` | Grass, flowers, weeds, and yard clutter: the herb garden, outhouses, washing lines, beehives, henhouse, and the roof over Speed Cola |

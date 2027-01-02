@@ -10,7 +10,7 @@ import random
 from math import cos, hypot, pi, radians, sin
 
 import castle as C
-from forge import disc, paper, tun, write
+from forge import board, disc, paper, rule, tun, write
 from gallery import flat, hoop
 from hall import E, N, S, W, at, banner, bell_sign, goblet, jug, little_bell, loaf, plate, shield, spears
 from rooftop import pigeon, pillow, sign, slab
@@ -117,11 +117,12 @@ def _statue():
     for half, z1, z2 in ((36, 16, 22), (31, 22, 68), (36, 68, 74)):
         a.box("STONE" if half == 31 else "PLINTH", -half, half, -half, half, z1, z2)
     flat(a, "BRASS", [(-27, 44), (27, 44), (27, 66), (-27, 66)], 31, 31.8)
-    words(a, "LORD", 0, 56.5, 7.5, 31.8, "SOOT", 1)
-    words(a, "SNOGOMIR", 0, 46, 7.5, 31.8, "SOOT", 2)
-    flat(a, "LINEN", [(-29, 21), (28, 20), (29, 42), (-28, 43)], 31, 31.6)  # an old sheet, nailed up
-    words(a, "HE WOKE", 0, 33, 7.5, 31.6, "RED", 3)
-    words(a, "THEM", 0, 23, 7.5, 31.6, "RED", 4)
+    board(a, 31.8, -26.8, 26.8, 44.2, 65.8, "brass")
+    words(a, "LORD", 0, 56, 6.8, 31.8, "CUT", 1)
+    words(a, "SNOGOMIR", 0, 46.6, 6.8, 31.8, "CUT", 2)
+    board(a, 31, -29.5, 29.5, 19.5, 43.5, "sheet", .5)  # an old sheet, nailed up
+    words(a, "HE WOKE", 0, 34.2, 7.2, 31.6, "RED", 3)
+    words(a, "THEM", 0, 25, 7.2, 31.6, "RED", 4)
     a.model("zvonov_king_statue", 6, 2, 74)  # leaning on his sword. The paint was new once
     sign(up(a, 0, 0, 8, 50), 57, 0, ("HIS", "IDEA"), 6.5, 16, 17)
     # Eggs, and one cabbage
@@ -146,7 +147,7 @@ def _statue():
         t = 2 * pi * k / 5
         b.round("GOLD", 72 + cos(t) * 4.6, 12 + sin(t) * 4.6, 1.1, 2.4, 6, .3, 4)
     b.box("PLANK", 31, 32.2, -28, 28, 24, 62)
-    b.box("LINEN", 32.2, 32.8, -26.6, 26.6, 25.4, 60.6)
+    board(b, 32.2, -26.6, 26.6, 25.4, 60.6)
     words(b, "TAKE IT", 0, 49, 9, 32.8, "RED", 7)
     words(b, "BACK", 0, 38.5, 9, 32.8, "RED", 8)
     words(b, "PLEASE", 0, 28, 7, 32.8, "RED", 9)
@@ -202,7 +203,7 @@ def _toll():
     flared_roof(a, 0, 102, -64, 64, 108, 44, over=15, back=4)
     # His board hangs from the edge of the roof
     a.box("PLANK", 106, 107.6, -34, 34, 78, 98)
-    a.box("LINEN", 107.6, 108.2, -32.4, 32.4, 79.6, 96.4)
+    board(a, 107.6, -32.4, 32.4, 79.6, 96.4)
     words(a, "TOLL", 0, 82, 12, 108.2, "SOOT", 10)
     for s in (-1, 1):
         a.rod("IRON", (107, s * 30, 98), (107, s * 30, 108), .8)
@@ -269,9 +270,9 @@ def _prices():
     for s in (-1, 1):
         a.box("BEAM", -4, 0, *sorted((s * 42, s * 47)), 0, 100)
     a.box("PLANK", 0, 1.6, -50, 50, 26, 97)
-    a.box("LINEN", 1.6, 2.2, -47.5, 47.5, 28.5, 94.5)
+    board(a, 1.6, -47.5, 47.5, 28.5, 94.5)
     words(a, "PAY HERE", 0, 81, 10, 2.2, "RED", 11)
-    a.box("SOOT", 2.2, 2.8, -42, 42, 76.6, 77.6)
+    rule(a, -42, 42, 77, 2.2)
     for j, (what, cost) in enumerate((("CASTLE", "750"), ("YARDS", "1000"), ("LEAVING", "1250"))):
         z = 65 - 11.5 * j
         write(a, what, 43, z, 7.5, 2.2, "SOOT", 1, 12 + j)
@@ -344,7 +345,7 @@ def _pillory():
         disc(a, "SOOT", w, 57.8, r, 80, 80.6, 10)
     a.box("IRON", 80, 81, 24, 29, 52, 64)
     a.box("PLANK", 78, 79.4, -36, 36, 78, 101)
-    a.box("LINEN", 79.4, 80, -34.6, 34.6, 79.4, 99.6)
+    board(a, 79.4, -34.6, 34.6, 79.4, 99.6)
     words(a, "HE SAID IT", 0, 90.5, 7, 80, "RED", 19)
     words(a, "WAS LOUD", 0, 81, 7, 80, "RED", 20)
     for j, (d, w) in enumerate(((118, 20), (114, -22), (124, -4))):
@@ -484,7 +485,8 @@ def _stall(a, cloth):
         flat(a, stuff, [(w, 84), (w + 15, 84), (w + 12, 75), (w + 7.5, 73), (w + 3, 75)], 91.6, 92.4)
     a.box("PLANK", 50, 82, -52, 52, 32, 35)
     a.box("PLANK", 52, 54, -50, 50, 3, 32)
-    a.box("LINEN", 82, 82.8, -52, 52, 5, 35.4)
+    a.box("PLANK", 80.8, 82.2, -52, 52, 5, 35)
+    board(a, 82.2, -51, 51, 6, 34.4)
     for w in (-50, 46):
         a.box("BEAM", 76, 80, w, w + 4, 0, 32)
     a.block("stall", 0, 86, -60, 60, 88)

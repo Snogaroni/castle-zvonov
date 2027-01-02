@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Signs for Castle Zvonov</title>
+<body style="background:#222;color:#ccc;font:16px sans-serif"><button id="a" style="font:inherit;padding:8px 14px">Paint every sign</button><pre id="say">It writes over the old ones in tools/props and tools/pictures.</pre>
+<script src="/statue/clay.js"></script><script src="/statue/bake.js"></script><script src="letters.js"></script>
+<script>
+const post = (n, d) => fetch('/' + n, { method: 'POST', body: d }).then(r => r.text()), say = t => document.getElementById('say').textContent = t;
+async function makeSigns() {
+  const t = performance.now(), list = await fetch('/signs-to-paint').then(r => r.json()), { sheet, solid, see, where, k } = paintSigns(list), half = document.createElement('canvas'); half.width = sheet.width / 2; half.height = sheet.height / 2; const g = half.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sheet, 0, 0, half.width, half.height); window.SHEET = sheet;
+  await Promise.all([post('signs.json', 'x,' + btoa(JSON.stringify(where))), post('signs.png', solid.toDataURL('image/png')), post('signs-see.png', see.toDataURL('image/png')), post('signs-small.webp', half.toDataURL('image/webp', .84))]);
+  return `${list.length} signs, ${k.toFixed(1)} dots to an inch, ${Math.round(performance.now() - t)} ms`;
+}
+document.getElementById('a').onclick = async () => { say('Painting...'); try { say(await makeSigns()); } catch (e) { say(e.stack); } };
+</script></body>

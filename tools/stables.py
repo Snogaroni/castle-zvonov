@@ -9,7 +9,7 @@ It works like tools/gateyard.py. tools/layout.py calls make() once. Everything i
 import random
 from math import cos, pi, sin
 
-from forge import disc, horseshoe, tun
+from forge import board, disc, horseshoe, tun
 from gallery import flat, hoop, portrait
 from gateyard import cart_wheel, fire_basket, on, up, words
 from hall import E, W, bell_sign, little_bell, shield, spears
@@ -166,7 +166,7 @@ def _wagon():
         a.rod("DOOR_WOOD", (s * 6, -77, 48), (s * 6.4, -87, 46.6), 3.5)
         a.rod("DOOR_WOOD", (s * 6.4, -86, 46), (s * 9, -87.6, 57), 2.7)
     a.box("PLANK", 34, 35.4, -31, 31, 32, 61)
-    a.box("LINEN", 35.4, 36, -29.6, 29.6, 33.4, 59.6)
+    board(a, 35.4, -29.6, 29.6, 33.4, 59.6)
     words(a, "NOBODY", 0, 48.5, 8, 36, "RED", 31)
     words(a, "IN HERE", 0, 36.5, 8, 36, "RED", 32)
     # What's left of the horse's end of it
@@ -187,7 +187,7 @@ def _barn():
         for s in (-1, 1):
             a.box("BEAM", 3, 8, *sorted((w + s * 26, w + s * 31)), 0, 86)
         a.box("BEAM", 3, 8, w - 26, w + 26, 78, 90)
-        a.box("LINEN", 8, 8.6, w - 23, w + 23, 79.5, 88.5)
+        board(a, 8, w - 23, w + 23, 79.5, 88.5)
         words(a, name, w, 81.2, 5.6, 8.6, "SOOT", seed)
         straw(a, 26, w, 20, 15)
     # Thunder kicked until it only hung by one hinge
@@ -227,7 +227,7 @@ def _loft():
     cat(b, 1, 6, 21.6, 20)
     for d, w, turn in ((4, -9, 80), (-4, -12, 200), (3, -16, 10)):
         cat(b, d, w, 21.6, turn, .5, ("FUR", "SOOT", "LIME")[abs(w) % 3])
-    b.box("LINEN", 13, 13.6, -22, 22, 2, 17.4)
+    board(b, 13, -22, 22, 2, 17.4)
     words(b, "SHE WORKS", 0, 10.4, 5, 13.6, "RED", 35)
     words(b, "NIGHTS", 0, 3.6, 5, 13.6, "RED", 36)
     for w in (40, 98):  # saddles nobody needs
@@ -280,14 +280,14 @@ def _farrier():
     """The first place anybody noticed that the silver was gone."""
     a = FARRIER
     a.box("PLANK", 4, 5.4, -94, -34, 80, 120)
-    a.box("LINEN", 5.4, 6, -92.4, -35.6, 81.6, 118.4)
+    board(a, 5.4, -92.4, -35.6, 81.6, 118.4)
     words(a, "SHOES", -64, 100, 11, 6, "RED", 37)
     words(a, "NO SILVER", -64, 86, 6, 6, "SOOT", 38)
     a.box("DOOR_WOOD", 4, 6.4, -98, -34, 66, 71)
     for k in range(5):
         horseshoe(a, 7.4, -92 + 13 * k, 60, 4)
     a.box("PLANK", 4, 5.4, 35, 99, 50, 90)
-    a.box("LINEN", 5.4, 6, 36.4, 97.6, 51.4, 88.6)
+    board(a, 5.4, 36.4, 97.6, 51.4, 88.6)
     words(a, "DAYS WITHOUT", 67, 80.5, 5.4, 6, "SOOT", 39)
     words(a, "A KICK", 67, 71.5, 5.4, 6, "SOOT", 40)
     words(a, "0", 67, 54, 13, 6, "RED", 41)
@@ -385,7 +385,7 @@ def _hole():
         b.loft("PLINTH", (-3, 4, -7, 7), (-2, 3, -5, 5), 30 + sin(t) * 40 - 6 if 0 < k < 8 else 0, 30 + sin(t) * 40 + 5 if 0 < k < 8 else 26)
     rubble(a, 8, 34, -38, 38, 9, 7)
     a.box("PLANK", 2, 3.4, -38, 38, 78, 106)
-    a.box("LINEN", 3.4, 4, -36.4, 36.4, 79.4, 104.6)
+    board(a, 3.4, -36.4, 36.4, 79.4, 104.6)
     words(a, "THEY WENT", 0, 93.5, 8, 4, "RED", 42)
     words(a, "THIS WAY", 0, 82, 8, 4, "RED", 43)
 
@@ -427,7 +427,7 @@ def _boys():
         a.loft(stuff, (22, 65, w - 13.6, w + 13.6), (24, 63, w - 11.6, w + 11.6), 4, 9)
         pillow(a, 13, w, 7, 0, .7)
     a.box("PLANK", 2, 3.4, -32, 32, 33, 62)  # under the torch, and over the foot of the wall
-    a.box("LINEN", 3.4, 4, -30.8, 30.8, 34.2, 60.8)
+    board(a, 3.4, -30.8, 30.8, 34.2, 60.8)
     words(a, "HORSES  0", 0, 53.4, 5.2, 4, "SOOT", 44)
     words(a, "MULES  1", 2, 45.2, 5.2, 4, "SOOT", 45)
     words(a, "BOYS  3", 4, 37, 5.2, 4, "SOOT", 46)

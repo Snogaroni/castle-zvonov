@@ -18,7 +18,7 @@ made = []
 SWELLS = []       # (name, poly, z1, z2, stuff) — gentle 4-9 unit walk-over rises so flat runs undulate subtly
 DECALS = []       # (name, material, x, y, z, wide, high, yaw) — puddles, scorch marks, moss, muddy tracks, blood trails
 PUDDLES = []      # [x, y, radius] for the browser ground shader
-AMBIENT_FX = []   # (name, fxdef, x, y, z, yaw) — 10 verified stock BO3 FX
+AMBIENT_FX = []   # (name, fxdef, x, y, z, yaw, pitch: -90 is straight up) — 10 verified stock BO3 FX
 
 FX_FILES = (
     "dlc0/factory/fx_fog_ground_light_md_factory",
@@ -87,8 +87,8 @@ def _decal(name, tex, x, y, z, w, h, yaw=0):
     DECALS.append((name, tex, round(x, 1), round(y, 1), z, round(w, 1), round(h, 1), round(yaw, 1)))
 
 
-def _fx(name, fx, x, y, z, yaw=0):
-    AMBIENT_FX.append((name, fx, round(x, 1), round(y, 1), round(z, 1), round(yaw, 1)))
+def _fx(name, fx, x, y, z, yaw=0, pitch=0):
+    AMBIENT_FX.append((name, fx, round(x, 1), round(y, 1), round(z, 1), round(yaw, 1), pitch))
 
 
 def _cloister_ruin(name, x, y, z, yaw, seed):
@@ -271,10 +271,10 @@ def make(oval_mid_in, oval_mid_out):
     )):
         _fx(f"fog roll {k}", fog_roll, x, y, z)
     for k, (x, y, z) in enumerate((
-        (0, -1080, 66), (1380, -120, 66), (-1380, -120, 66), (0, 1180, 66),
-        (0, 320, 450), (0, -2640, 2),
+        (-180, -1100, 66), (1270, -60, 66), (-1310, -40, 66), (180, 1410, 66),
+        (0, 310, 450), (-140, -2460, 2),
     )):
-        _fx(f"rain {k}", rain, x, y, z)
+        _fx(f"rain {k}", rain, x, y, z, 0, -90)  # splashes in six of the puddles. This one sprays out of a wall unless it's tipped over to face the sky
     for k, (x, y, z, yaw) in enumerate((
         (0, 1910, 212, 0), (0, -1790, 212, 0), (2130, 64, 212, 90), (-2130, 64, 212, 90),
     )):

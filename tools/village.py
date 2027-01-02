@@ -14,8 +14,11 @@ the browser castle, so nothing here knows about textures: a part only names what
   DECKS    solid timber you walk on or under that isn't a floor of its own
   MODELS   stock props: (model, x, y, z, turn, size)
 """
+import hashlib
+import json
 import random
 from math import atan2, cos, degrees, hypot, pi, radians, sin
+from pathlib import Path
 from typing import NamedTuple
 
 import castle as C
@@ -56,6 +59,7 @@ def r2(p):
     return round(p[0], 2), round(p[1], 2)
 
 
+SIGNS = []      # painted boards, sheets, and words. tools/props paints them all into one picture. See board() and write() in forge.py
 PAINTINGS = ("king", "king_saint", "king_torn", "king_full")   # in tools/pictures: a big one for the game and a small one for the browser
 
 
@@ -115,6 +119,21 @@ class At:
         """The same on a wall, facing the door. name is a rug, or a painting from tools/pictures."""
         a, b = self.spot(d, w1), self.spot(d, w2)
         PARTS.append(("picture", name, [(*b, self.z + z1), (*a, self.z + z1), (*a, self.z + z2), (*b, self.z + z2)]))
+
+
+def sign_key(sign):
+    """The same size, board, and words always give the same key, which is how a sign finds its picture in tools/props/signs.json."""
+    return hashlib.sha1(json.dumps([sign["size"], sign["back"], sign["lines"]]).encode()).hexdigest()[:12]
+
+
+def sign_picture(sign, _found={}):
+    """Where a sign is in the big picture of all of them: (left, top, right, bottom), from 0 to 1."""
+    if not _found:
+        _found.update(json.loads((Path(__file__).parent / "props" / "signs.json").read_text()))
+    key = sign_key(sign)
+    if key not in _found:
+        raise SystemExit(f"A sign hasn't been painted yet: {[line[0] for line in sign['lines']]}. Run py tools/props/serve.py, open http://127.0.0.1:8796 and press the button")
+    return _found[key]
 
 
 # --- Roofs ----------------------------------------------------------------------------------

@@ -77,6 +77,7 @@ TEXTURES = {
     "ROUND_COBBLE": ("t7_rock_cobblestone_round", 96),                # inside the main gate. The same stones as the paths
     "PATH": ("zvonov_cobble_path", 96),                               # ours: the paths, which fade out into the dirt
 }
+SIGN_PAINT = {"whitewash": "zvonov_signs", None: "zvonov_signs"}  # what's behind shows through the worn parts. Sheets, paper, and brass are cut out: tools/art.py
 PICTURES = {"rug": "t7_cloth_cai_rug", **{name: f"zvonov_{name}" for name in V.PAINTINGS}}   # the paintings are ours: tools/art.py
 SWAPS = L.ROOT / "tools" / "textures.json"
 if SWAPS.exists():
@@ -634,6 +635,10 @@ def build():
     # The main gate, the village and the walk-in houses
     for idx, part in enumerate(V.PARTS):
         world += _parts(f"village {idx}", part)
+    for idx, sign in enumerate(V.SIGNS):
+        left, top, right, bottom = V.sign_picture(sign)
+        a, b, c, d = sign["at"]
+        world.append(M.sheet(f"sign {idx}", SIGN_PAINT.get(sign["back"], "zvonov_signs_cut"), M.whole([[(*a, 255, left, bottom), (*d, 255, left, top)], [(*b, 255, right, bottom), (*c, 255, right, top)]])))
     for name, poly, z1, z2, stuff in V.DECKS:
         if stuff == "CLIP":  # only there for the zombies' path finding, and so nobody falls in the ditch
             world.append(_poly_prism(name, poly, z1, z2, CLIP, CLIP, CLIP))

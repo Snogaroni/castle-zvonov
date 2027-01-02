@@ -14,7 +14,7 @@ import castle as C
 from gallery import flat, hoop, ring
 from hall import S, W, at, goblet, jug, little_bell, plate
 from tombs import rubble, turned
-from village import FIRES, PARTS, ROOMS, SKINS, TORCHES, WALLS, candles, flared_roof, r2, table
+from village import FIRES, PARTS, ROOMS, SIGNS, SKINS, TORCHES, WALLS, candles, flared_roof, r2, table
 from walks import _lantern
 
 FLOOR = 32
@@ -45,35 +45,46 @@ def cut_yard(piece):
 
 # --- Small things -----------------------------------------------------------------------------
 
-LETTERS = {  # strokes on a grid of 4 by 6
-    "A": "00-26 26-40 12-32", "B": "00-06 06-35 35-03 03-41 41-00", "C": "46-06 06-00 00-40", "D": "00-06 06-44 44-42 42-00", "E": "40-00 00-06 06-46 03-33", "F": "00-06 06-46 03-33", "G": "46-06 06-00 00-40 40-43 43-23",
-    "H": "00-06 40-46 03-43", "I": "20-26", "K": "00-06 03-46 03-40", "L": "06-00 00-40", "M": "00-06 06-23 23-46 46-40", "N": "00-06 06-40 40-46", "O": "00-06 06-46 46-40 40-00",
-    "P": "00-06 06-46 46-43 43-03", "R": "00-06 06-46 46-43 43-03 13-40", "S": "46-06 06-03 03-43 43-40 40-00", "T": "20-26 06-46", "U": "06-00 00-40 40-46", "V": "06-20 20-46", "W": "06-10 10-23 23-30 30-46",
-    "Y": "06-23 46-23 23-20", "J": "46-40 40-00 00-02", "X": "00-46 06-40", "Z": "06-46 46-00 00-40",
-    "0": "00-06 06-46 46-40 40-00", "1": "20-26 26-04", "2": "06-46 46-43 43-03 03-00 00-40", "3": "06-46 46-40 40-00 13-43", "4": "06-03 03-43 46-40", "5": "46-06 06-03 03-43 43-40 40-00",
-    "6": "46-06 06-00 00-40 40-43 43-03", "7": "06-46 46-10", "8": "00-06 06-46 46-40 40-00 03-43", "9": "43-03 03-06 06-46 46-40 40-00", ".": "00-01", "?": "06-46 46-43 43-23 23-22 20-21", "!": "26-22 20-21",
-}
+def board(a, d, w1, w2, z1, z2, back="whitewash", lean=0.0):
+    """Something to write on, as a picture: worn whitewash, a torn bed sheet, a piece of parchment, or a brass plate. What's under it
+    shows through where the edges have worn away. lean is how much higher its left end is."""
+    left, right = a.spot(d + .25, w2), a.spot(d + .25, w1)
+    SIGNS.append({"on": (a.nx, a.ny, left, right, d), "at": [(*left, a.z + z1 + lean), (*right, a.z + z1 - lean), (*right, a.z + z2 - lean), (*left, a.z + z2 + lean)],
+                  "size": [round(w2 - w1, 1), round(z2 - z1, 1)], "back": back, "lines": []})
+    return SIGNS[-1]
+
+
+def _sign_under(a, w, z, d):
+    """The board these words go on, if there is one: [the board, how far in from its left end, how far up it]."""
+    x, y = a.spot(d + .25, w)
+    for sign in reversed(SIGNS):
+        nx, ny, left, right, _ = sign["on"]
+        if nx * a.nx + ny * a.ny > .9999 and abs((x - left[0]) * nx + (y - left[1]) * ny) < 1:
+            across, up = ((x - left[0]) * (right[0] - left[0]) + (y - left[1]) * (right[1] - left[1])) / sign["size"][0], a.z + z - sign["at"][0][2]
+            if -2 < across < sign["size"][0] and -2 < up < sign["size"][1]:
+                return sign, across, up
+    return None
 
 
 def write(a, text, w, z, size, d, stuff="RED", thick=.85, seed=1):
-    """Painted by hand on a wall. w is where the first letter starts, on the left as you look at it. size is how tall it is."""
-    rng, k = random.Random(seed), size / 6
-    for letter in text:
-        if letter != " ":
-            tip, lift = rng.uniform(-.25, .25), rng.uniform(-.35, .35)
-            for stroke in LETTERS[letter].split():
-                (x1, z1), (x2, z2) = ((int(p[0]) - .6 * (letter in "I.!"), int(p[1])) for p in stroke.split("-"))  # narrow letters stand in the middle
-                x1, x2 = x1 + tip * z1 / 6, x2 + tip * z2 / 6
-                long = hypot(x2 - x1, z2 - z1)
-                u, v = (x2 - x1) / long, (z2 - z1) / long
-                t = thick / k / 2
-                x1, z1, x2, z2 = x1 - u * t, z1 - v * t, x2 + u * t, z2 + v * t
-                flat(a, stuff, [(w - (x + s * -v * t) * k, z + (q + s * u * t + lift) * k) for x, q, s in ((x1, z1, 1), (x2, z2, 1), (x2, z2, -1), (x1, z1, -1))], d, d + .5)
-        w -= (5.4 if letter not in "I.!" else 4.2) * k
+    """Painted by hand with a brush. w is where the first letter starts, on the left as you look at it. size is how tall it is."""
+    under = _sign_under(a, w, z, d)
+    if not under:  # straight onto the wall: a see-through picture, just big enough for the words and the drips
+        wide = sum(.9 if c not in "I.!" else .7 for c in text) * size
+        board(a, d, w - wide - size * .2, w + size * .3, z - size * .75, z + size * 1.25, None)
+        under = _sign_under(a, w, z, d)
+    sign, across, up = under
+    sign["lines"].append([text, round(across, 1), round(up, 1), size, stuff, round(thick, 2), seed])
 
 
-def paper(a, w1, w2, z1, z2, d, lean=0.0, stuff="LIME"):
-    flat(a, stuff, [(w1, z1 + lean), (w2, z1 - lean), (w2, z2 - lean), (w1, z2 + lean)], d, d + .5)
+def rule(a, w1, w2, z, d, stuff="SOOT"):
+    """A line painted across a board."""
+    sign, across, up = _sign_under(a, w2, z, d)
+    sign["lines"].append(["", round(across, 1), round(up, 1), round(w2 - w1, 1), stuff, 1, 1])
+
+
+def paper(a, w1, w2, z1, z2, d, lean=0.0, stuff=None):
+    board(a, d, w1, w2, z1, z2, "paper", lean)
 
 
 def tun(a, d, w, r, high, water=None):
@@ -492,7 +503,7 @@ def _notes():
         for k in range(3):
             a.box("SOOT", 2.5, 3.1, w - wide / 2 + 2.5, w + wide / 2 - 2.5 - 3 * (k == 2), z + high - 4.4 - 3.6 * k, z + high - 3.5 - 3.6 * k)
         a.round("IRON", 2.9, w, .7, z + high - 1.6, z + high - .6, .7, 6)
-    flat(a, "LINEN", [(-84, 42), (12, 44), (13, 87), (-82, 86)], 2, 2.6)  # and one for everybody, on a bed sheet
+    board(a, 2, -84, 13, 42, 87, "sheet", -.8)  # and one for everybody, on a bed sheet
     write(a, "DO NOT", 2, 68, 14, 2.6, "RED", 2, 11)
     write(a, "RING IT", 2, 48, 14, 2.6, "RED", 2, 12)
     # A little roof over it

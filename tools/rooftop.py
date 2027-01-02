@@ -11,7 +11,7 @@ from math import cos, hypot, pi, radians, sin
 
 import belltower as B
 import castle as C
-from forge import disc, paper, tun, write
+from forge import board, disc, paper, tun, write
 from gallery import carpet, cot, flat, hoop, portrait, ring
 from hall import E, N, S, W, at, banner, bell_sign, goblet, jug, lectern, loaf, plate, spears, throne
 from tombs import rubble, turned
@@ -102,7 +102,7 @@ def sign(a, d, w, lines, size, z=46, half=34, stuff="RED"):
     for s in (-1, 1):
         a.box("BEAM", d - 3, d, *sorted((w + s * (half - 7), w + s * (half - 3))), 0, z + high - 3)
     a.box("PLANK", d, d + 1.4, w - half, w + half, z, z + high)
-    a.box("LINEN", d + 1.4, d + 2, w - half + 1.5, w + half - 1.5, z + 1.2, z + high - 1.2)  # whitewash
+    board(a, d + 1.4, w - half + 1.5, w + half - 1.5, z + 1.2, z + high - 1.2)  # whitewash
     for k, line in enumerate(lines):
         wide = sum(.72 if c in "I.! " else .9 for c in line) * size - size * .23
         write(a, line, w + wide / 2, z + high - 3.5 - size - k * size * 1.45, size, d + 2, stuff, size * .14, 20 + k)
@@ -383,7 +383,7 @@ def _beacon():
     for w in (52, 138):
         a.rod("BEAM", (9, w, 0), (9, w, 118), 2)
     a.rod("BEAM", (9, 48, 114), (9, 142, 114), 1.5)
-    flat(a, "LINEN", [(54, 62), (136, 60), (137, 113), (53, 113)], 8.7, 9.4)
+    board(a, 9.4, 54, 136, 62, 113, "sheet")
     write(a, "HELP", 132, 76, 22, 9.4, "RED", 3.2, 41)
     sign(a, 14, 95, ("NOBODY CAME",), 7, 34, 42, "SOOT")
     a.block("sheet", 0, 20, 48, 142, 116)

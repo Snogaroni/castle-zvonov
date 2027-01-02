@@ -5,7 +5,7 @@
 sync.ps1 to-game runs this. It writes new files of ours next to Treyarch's, and never touches theirs:
   source_data/zm_zvonov.gdt            the list of everything below, which is how the Mod Tools find it
   model_export/zm_zvonov/              the torch, modelled here from scratch, and the King's statue, from tools/statue
-  texture_assets/zm_zvonov/            the paintings of the Mad King, and the statue's colours and shape, from tools/pictures
+  texture_assets/zm_zvonov/            the paintings of the Mad King, every sign, and the statue's colours and shape, from tools/pictures
   share/raw/fx/zm_zvonov/torch.efx     its flame: Treyarch's barrel fire made torch-sized, with embers and a light that flickers
 The flame and the settings are made from the Mod Tools' own files on this PC, so nothing of Treyarch's is in this project.
 """
@@ -63,6 +63,11 @@ GROUND = {
 PAINTINGS = {f"zvonov_{name}": name.replace("_", "-") for name in V.PAINTINGS}
 PAINTED = "t7_cloth_canvas_dirty_01"
 PAINTED_IMG = "i_mtl_p7_picture_frame_art_modern_01_c"
+# Every sign in the castle, in one picture made by tools/props: paint you can see the wood or stone through, and cloth, paper, and brass with cut-out edges
+SIGNS = {
+    "zvonov_signs": ("t7_decal_signage_54i_graffiti_01", dict(glossRangeMin=1, glossRangeMax=3, surfaceType="wood")),
+    "zvonov_signs_cut": ("t7_decal_signage_letters_upper_stencil", dict(glossRangeMin=1, glossRangeMax=3, surfaceType="cloth")),
+}
 # The King's statue: what each part of it shines like. Stone with faded paint, worn gold, and a rusty blade all share one picture
 STATUE = "zvonov_king_statue"
 STATUE_LOOK = {
@@ -370,8 +375,8 @@ def flame(tools):
 
 # --- The paintings ------------------------------------------------------------------------
 
-def tiff(png):
-    """A PNG (8 bits, no see-through parts needed) as the plain kind of TIFF the Mod Tools read."""
+def unpacked(png):
+    """A PNG (8 bits) as (wide, high, its red, green, and blue). See-through parts are left out."""
     data, at, packed = png.read_bytes(), 8, b""
     while at < len(data):
         long, kind = struct.unpack(">I4s", data[at:at + 8])
@@ -405,8 +410,26 @@ def tiff(png):
             line = bytearray(line)
             del line[3::4]
         out += line
-    tags = ((254, 4, 1, 0), (256, 4, 1, wide), (257, 4, 1, high), (258, 3, 3, 134), (259, 3, 1, 1), (262, 3, 1, 2), (273, 4, 1, 140), (277, 3, 1, 3), (278, 4, 1, high), (279, 4, 1, len(out)))
-    return b"II*\0" + struct.pack("<IH", 8, len(tags)) + b"".join(struct.pack("<HHII", *t) for t in tags) + bytes(4) + struct.pack("<3H", 8, 8, 8) + out
+    return wide, high, out
+
+
+def tiff(png):
+    """A PNG as the plain kind of TIFF the Mod Tools read. If there's a second picture with -see after its name, that says how solid
+    each dot is: white is solid, and black can't be seen."""
+    wide, high, out = unpacked(png)
+    see, n = png.with_name(f"{png.stem}-see.png"), 3
+    if see.exists():
+        *size, solid = unpacked(see)
+        if size != [wide, high]:
+            sys.exit(f"{see.name} isn't the same size as {png.name}")
+        rgb, out, n = out, bytearray(wide * high * 4), 4
+        for k in range(3):
+            out[k::4] = rgb[k::3]
+        out[3::4] = solid[::3]
+    tags = [(254, 4, 1, 0), (256, 4, 1, wide), (257, 4, 1, high), (258, 3, n, 0), (259, 3, 1, 1), (262, 3, 1, 2), (273, 4, 1, 0), (277, 3, 1, n), (278, 4, 1, high), (279, 4, 1, len(out))] + [(338, 3, 1, 2)] * (n == 4)
+    bits = 14 + 12 * len(tags)
+    tags[3], tags[6] = (258, 3, n, bits), (273, 4, 1, bits + 2 * n)
+    return b"II*\0" + struct.pack("<IH", 8, len(tags)) + b"".join(struct.pack("<HHII", *t) for t in tags) + bytes(4) + struct.pack(f"<{n}H", *[8] * n) + out
 
 
 # --- The list the Mod Tools read ----------------------------------------------------------
@@ -456,6 +479,9 @@ def listing(tools, wears, statue_wears):
         autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))
     for kind, base in (("c", PAINTED_IMG), ("n", SHAPE_IMG)):
         entry_for(f"i_{STATUE}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{STATUE_PICTURES[kind]}.tif", clampU=1, clampV=1))
+    entry_for("i_zvonov_signs", "image", "i_t7_decal_signage_letters_upper_c", dict(baseImage=rf"texture_assets\\{NAME}\\signs.tif", clampU=1, clampV=1))
+    for name, (base, changes) in SIGNS.items():
+        entry_for(name, "material", base, dict(colorMap="i_zvonov_signs", colorTint="1 1 1 1", cosinePowerMap="$white_gloss", glossSurfaceType="<custom>", **changes))
     for name, shine in STATUE_LOOK.values():
         entry_for(name, "material", STATUE_STONE, dict(
             colorMap=f"i_{STATUE}_c", normalMap=f"i_{STATUE}_n", cosinePowerMap="$white_gloss", colorTint="1 1 1 1", glossSurfaceType="<custom>", usage="<not in editor>", **shine))
@@ -479,11 +505,11 @@ def main():
     convert(tools, STATUE, text, shapes)
     (lists / f"{NAME}.gdt").write_text(listing(tools, wears, statue_wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    files = [*STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
+    files = ["signs", *STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
     with ProcessPoolExecutor(4) as hands:
         for file, data in zip(files, hands.map(tiff, [Path(__file__).parent / "pictures" / f"{file}.png" for file in files])):
             (pictures / f"{file}.tif").write_bytes(data)
-    print(f"Our own art: {len(PAINTINGS)} paintings, the King's statue ({len(king)} triangles), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(STATUE_LOOK) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    print(f"Our own art: {len(PAINTINGS)} paintings, the signs, the King's statue ({len(king)} triangles), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(SIGNS) + len(STATUE_LOOK) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,14 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027, 9:00 PM: for 0.26, painted signs and flat rain. The props go to Antigravity
+
+- **Asked for (playing 0.25, pictures):** a strange particle effect in front of the statue; the practice dummies, toll booth, and stalls "look out of place ... the textures, the square edges, they look unfinished". Later: hold off on the dummies, sack, toll-keeper, bells, and stalls, because Antigravity will do those. Finish up and hand over.
+- **Rain:** `fx_rain_impacts_lite_lg` sprays out of a surface, and stood on its edge. All six are tipped flat (pitch -90) and sit on puddles. `AMBIENT_FX` in `tools/atmosphere.py` has a pitch now, and `tools/light.py` writes it.
+- **Signs:** New `tools/props/` (`letters.js`, `serve.py`, `index.html`, `signs.json`) paints all 88 signs into one 4096 x 2048 picture with our own alphabet. `board()`, `write()`, `rule()`, and `paper()` in `tools/forge.py` fill the list `SIGNS` in `tools/village.py`. `greybox.py` hangs them as flat pictures with two new materials from `tools/art.py`, and `scene.py` and `walk.html` draw the same picture.
+- **Checked:** layout, holes, light, scripts, and art checks pass; 23,173 brushes, 0 problems; 108 of 108 robot walks; jump test from 371 spots finds only the known pitch barrel. Pictures from 16 spots looked at.
+- **Left over:** Not built, so the signs' see-through edges are untested in BO3. README pictures still show the old lettering. The props: see Handoff in `docs/STATUS.md`. `tools/props/props.js` is a draft that has never been run.
+
 ## 1 January 2027, 8:27 PM: v0.25 the sculpted statue, the crown in the portraits, and the build
 
 - **Asked for:** "Add the statue first." Then, on the drafts: it must look like him, keep his beard, ears, and earrings apart, no bell badge on the robe, bigger, higher, finished ears, and no arm through the robe. "Use faded paint." Also: the crown floats on his head in the portraits.

@@ -416,8 +416,8 @@ def things():
     )
     for name, x, y, z, col, stops, radius in accents:
         out.append(M.entity(name, {**LAMP, "PRIMARY_NOSHADOWMAP": 1, "_color": col, "stops": stops, "radius": radius, "origin": say((x, y, z))}))
-    for name, fxdef, x, y, z, yaw in ATM.AMBIENT_FX:
-        out.append(M.entity(f"fx {name}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 193), "fxdef": fxdef, "origin": say((x, y, z)),
+    for name, fxdef, x, y, z, yaw, pitch in ATM.AMBIENT_FX:
+        out.append(M.entity(f"fx {name}", {"classname": "fx", "angles": f"{pitch:g} {yaw:g} 0", "delay": -(1000 + len(out) * 193), "fxdef": fxdef, "origin": say((x, y, z)),
                                           **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
     for name, eye, low, high, fade, more in probes():
         out.append(M.entity(f"probe {name}", {**PROBE, **more, "origin": say(eye), "size_min": say(e - c for e, c in zip(eye, low)), "size_max": say(c - e for e, c in zip(eye, high)),
