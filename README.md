@@ -38,7 +38,7 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | **Main gate and drawbridge** | **Bell Tavern** |
 | ![The drawbridge down over the ditch, seen from the village](docs/images/main-gate.jpg) | ![Inside the Bell Tavern, with its bar, barrels and candles](docs/images/bell-tavern.jpg) |
 | **South Gate Yard** | **Great Chapel Hall** |
-| ![Stone arches and round towers seen from the South Gate Yard](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall, with a red carpet between benches, a painted altar, banners and candle wheels](docs/images/great-chapel-hall.jpg) |
+| ![Stone arches and round towers at dusk in the South Gate Yard, with the King's statue seen from behind](docs/images/south-gate-yard.jpg) | ![The Great Chapel Hall, with a red carpet between benches, a painted altar, banners and candle wheels](docs/images/great-chapel-hall.jpg) |
 | **High table** | **Bell founder's corner** |
 | ![The high table, with the lord's chair, an unfinished meal and a tapestry of the castle](docs/images/high-table.jpg) | ![The clay mould of the bell, with small trial bells and a drawing on a bench](docs/images/bell-founder.jpg) |
 | **Lord's bedchamber** | **Library** |
@@ -49,8 +49,8 @@ There are 25 gates (23 to buy, 2 opened by the power), 4 houses with doors to bu
 | ![A clay bell mould hanging over a stone pit in the Forge, beside a tall stone furnace](docs/images/bell-foundry.jpg) | ![A drawing of the bell marked too big, and a bed sheet that says do not ring it](docs/images/founders-notes.jpg) |
 | **The feast on the roof** | **The beacon** |
 | ![A red cloth roof over the lord's chair, with long tables, a red carpet and strings of little flags](docs/images/rooftop-feast.jpg) | ![A fire in an iron basket, beside a bed sheet that says help and a sign that says nobody came](docs/images/beacon.jpg) |
-| **Lord Snogomir, in stone** | **The toll-keeper** |
-| ![A statue holding up a golden bell, with red pillows tied over its ears and a sign that says his idea](docs/images/statue.jpg) | ![A skeleton in a red hat behind the counter of a wooden toll booth, beside a price board](docs/images/toll-booth.jpg) |
+| **King Snogomir, in faded paint** | **The toll-keeper** |
+| ![A painted stone statue of a grinning king in a crown and fur cape, leaning on his sword, over a sheet that says he woke them](docs/images/statue.jpg) | ![A skeleton in a red hat behind the counter of a wooden toll booth, beside a price board](docs/images/toll-booth.jpg) |
 
 *All pictures are from the browser version. The game version has the same layout but uses Black Ops III's own textures and lighting.*
 

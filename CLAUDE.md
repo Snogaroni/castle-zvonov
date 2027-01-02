@@ -59,6 +59,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/forge.py` | The Forge: the bell furnace, the casting pit (a real hole in the yard), the open smithy, the waterwheel, the clay shed, and the bell founder's notes |
 | `tools/rooftop.py` | The top of the castle: the feast, flags, great crossbow, crane, beacon, what's in the six tower tops, and everything around the bell |
 | `tools/gateyard.py` | The South Gate Yard: the statue, the toll booth and its prices, the carts, the market stalls, the pillory, and the guards' training corner |
+| `tools/statue/` | The King's statue: our own sculptor, run in the browser with `py tools/statue/serve.py`. It writes the shape and its pictures, which `tools/art.py` and `tools/scene.py` use |
 | `tools/stables.py` | The East Stables Yard: Turnip's pen, the hay wagon, the golden carriage, what's in front of the five houses, the mule sign, and the hole in the wall |
 | `tools/herbary.py` | The West Herbary Yard: Brother Havel's still, the testers' table, the barrels and the goat, the giant cabbage, and what's under the balcony there. His herb beds are in `tools/yards.py` |
 | `tools/yards.py` | Grass, flowers, weeds, and yard clutter: the herb garden, outhouses, washing lines, beehives, henhouse, and the roof over Speed Cola |
@@ -67,7 +68,7 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/holes.py` | Finds faces the game doesn't draw that a player could see. `greybox.py` runs it on every map it makes |
 | `tools/paths.py` | After a build, checks that zombies can reach every area, house, and spawn point (`py tools/paths.py "<Mod Tools folder>"`) |
 | `tools/atmosphere.py` | Cold foggy dusk atmosphere & flow-breakers: gentle walk-over cobbled swells, Wall Walk & balcony duckboards, North Abbey ruins, rain puddles, scorch/moss/Crypt blood decals, and 51 looping weather/mist FX |
-| `tools/light.py`, `tools/art.py` | Light: twilight sun/sky, `volume_worldfog` dusk & Crypt fog volumes, per-area torch moods, focal accents, ambient FX, and light probes. Art: makes the torch model, flame, matte oil paintings, wet ground materials, and sun/fog GDTs (run by `sync.ps1 to-game`) |
+| `tools/light.py`, `tools/art.py` | Light: twilight sun/sky, `volume_worldfog` dusk & Crypt fog volumes, per-area torch moods, focal accents, ambient FX, and light probes. Art: makes the torch model, flame, the King's statue, matte oil paintings, wet ground materials, and sun/fog GDTs (run by `sync.ps1 to-game`) |
 | `tools/find_textures.py`, `tools/textures.json` | Lists castle textures in the Mod Tools (`docs/TEXTURES.md`), and swaps the ones the map uses |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
 | `map/` | Copy of Radiant `.map` and generated `prefabs/blocks.map` |

@@ -2,7 +2,7 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 0.25 foggy dusk, lighting moods, swells, and oil-on-canvas portraits in browser castle (not built yet)
+**Last changed:** 1 January 2027, 0.25: the sculpted statue of King Snogomir, and his crown fixed in the portraits (not built for the game yet)
 
 ## What works now (Version 0.24: built and in the game)
 
@@ -13,7 +13,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - **F3 Belfry Crown (`keep_f3_zone`, Z 448):** battlements, 6 open tower tops, and the bell tower (`tools/belltower.py`): two stairs inside, an open bell room, and a gallery around it. Furnished (`tools/rooftop.py`): the feast for the bell's first ringing, flags, a great crossbow, a crane, a beacon, and something in every tower top. The bell has no clapper now; it hangs in the Forge.
 - **Outside:** 5 yards of dirt with curved cobblestone paths (`tools/ground.py`), 22 solid wall buildings, 360° Wall Walk. 25 doors between areas, 20 stairs, 56 spawns, 18 loops (`All checks passed.`).
 - **Forge (`tools/forge.py`, `forge_zone`, Z 32):** power switch, Double Tap by the waterwheel. Furnished: the bell furnace and a real casting pit in the middle (the loop goes around them), an open smithy with the bell's clapper, the bell founder's notes, a stopped waterwheel, and a clay shed.
-- **South Gate Yard (`tools/gateyard.py`, `south_bailey`, Z 64):** furnished. Lord Snogomir's statue and a crashed cart in the middle (the loop goes around them), the toll booth with Matous in it, goods taken for toll, two loaded carts, two market stalls, a pillory, and the guards' training corner.
+- **South Gate Yard (`tools/gateyard.py`, `south_bailey`, Z 64):** furnished. King Snogomir's statue (sculpted by `tools/statue`, faded paint) and a crashed cart in the middle (the loop goes around them), the toll booth with Matous in it, goods taken for toll, two loaded carts, two market stalls, a pillory, and the guards' training corner.
 - **West Herbary Yard (`tools/herbary.py`, `west_bailey`, Z 64):** furnished in 0.24. Brother Havel's copper still and the testers' table in the middle (the loop goes around them), labelled barrels with a goat on top, a giant cabbage, leeches, a signpost, and a waiting room, two beds, and a desk under the balcony.
 - **Ways up (`tools/walks.py`):** the Charnel Tower stair (Door 26), two covered walks from the balcony to the Wall Walk (Doors 27, 28), and the Forge corner stair (Door 29). Walls beside the stairs are low and slope with the steps.
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
@@ -25,7 +25,8 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 
 ## Not tried yet
 
-- **0.25 (not built yet) & rest of 0.24:** User playtested 0.24 (liked the yard concepts & portraits, asked for matte oil portraits + full-body portrait + 3D statue + refined props + foggy dusk); still awaiting feedback on Crypt gate holes, bell tower braces, round tower entrances, stair archways, and 0.25's dusk/fog/swells/matte paintings once built.
+- **The statue, in the game:** its paint, its shine, and how dark his face is at dusk. The model converts with the Mod Tools' own program and reads back right, but nobody has seen it in BO3.
+- **0.25 (not built yet) & rest of 0.24:** User playtested 0.24 (liked the yard concepts & portraits, asked for matte oil portraits + full-body portrait + refined props + foggy dusk); still awaiting feedback on Crypt gate holes, bell tower braces, round tower entrances, stair archways, and 0.25's dusk/fog/swells/matte paintings once built.
 - **Everything in 0.23, in the game:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
 - **The furnished top (0.21) and South Gate Yard (0.22), in the game:** the frame rate (the roof is the busiest view in the castle), the flags against the sky, zombies getting around the feast tables, crane, and crossbow, the new loop around the statue, and how dark the corners by the stalls and the toll booth are.
 - **The furnished Crypt (0.19) and Forge (0.20), in the game:** how dark the Crypt is, our own soot black, Pack-a-Punch under its hood, zombies between the tombs, and the loop around the furnace and pit.
@@ -42,11 +43,11 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - the power switch working in its new spot, and all the gates opening, including the 2 Crypt gates once the power is on
 
 ## Made, not built for the game yet
-- **0.25, in the browser castle (ready to build or expand):** Matte oil-on-canvas portraits + `king_full` + matte BO3 canvas material, cold wet foggy dusk (`mobile_safehouse_twilight`, `zvonov_fog` + `zvonov_fog_crypt` `volume_worldfog` volumes calibrated to EV 8.8, 51 weather/mist/drip/ember FX, wet cobble/dirt/flagstone sheen, puddles & dark Crypt trails), per-area lighting moods, and gentle walk-over swells + Wall Walk duckboards + North Abbey ruins (`tools/atmosphere.py`). 25,901 brushes, 0 problems, all layout/script/art/walk/jump checks pass.
+- **0.25, in the browser castle (ready to build):** The sculpted statue, the crown seated in all four portraits, matte oil-on-canvas portraits + `king_full` + matte BO3 canvas material, cold wet foggy dusk (`mobile_safehouse_twilight`, `zvonov_fog` + `zvonov_fog_crypt` `volume_worldfog` volumes calibrated to EV 8.8, 51 weather/mist/drip/ember FX, wet cobble/dirt/flagstone sheen, puddles & dark Crypt trails), per-area lighting moods, and gentle walk-over swells + Wall Walk duckboards + North Abbey ruins (`tools/atmosphere.py`). 25,845 brushes, 0 problems, all layout/script/art/walk/jump checks pass.
 
 ## Next
 
-1. **Ask the user which comes first:** (a) close Radiant/BO3 and build `0.25` for the game now (to test matte oil portraits, `king_full`, foggy dusk, Crypt fog volume, area lighting, 51 FX, and swells in BO3), or (b) add the 3D King Snogomir statue (South Gate Yard, matching `king_full` sword-as-cane stance) and/or refine prototype props/paintings (`docs/PLAN.md`) before building `0.25`.
+1. **Build `0.25` for the game** once the user says so (Radiant and BO3 closed), then the user playtests it. If that goes well: story, harder progression, and sound (`docs/PLAN.md`). Still waiting: refining the other prototype props and paintings.
 2. Build order (Radiant & BO3 closed): `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `py tools/paths.py "<Mod Tools>"`, stamp `0.25` in `CHANGELOG.md`, push, and `sync.ps1 release`. Note: `from-game` + `setup` + `map-to-game` send `skyboxmodel`/`ssi`/`fsi` in `zm_zvonov.map`, which `to-game` doesn't.
 3. Tune in-game light/fog after playtesting `0.25`: torches (`LAMP`/`_mood` in `tools/light.py`), exposure (`EYES` `evmin`/`evmax`), fog (`FOG` `zvonov_fog`/`zvonov_fog_crypt`), or textures (`tools/textures.json` + `docs/TEXTURES.md`).
 4. Furnish the last two story yards (North Abbey and Graveyard — gardens/clutter/ruins exist, no story yet) and replace the temporary Forge power switch with the waterwheel power quest.

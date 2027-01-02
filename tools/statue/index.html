@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>Sculpting Snogomir</title>
+<body style="background:#222;color:#ccc;font:16px sans-serif"><button id="go" style="font:inherit;padding:8px 14px">Sculpt and paint the King's statue</button><pre id="say">About a minute and a half. It writes over the statue in tools/statue and tools/pictures.</pre><img id="look" style="max-width:100%">
+<script src="clay.js"></script><script src="head.js"></script><script src="king.js"></script><script src="bake.js"></script><script src="ref.js"></script><script src="show.js"></script>
+<script>document.getElementById('go').onclick = async () => { const say = document.getElementById('say'); say.textContent = 'Sculpting...'; try { say.textContent = JSON.stringify(await make(), null, 1); document.getElementById('look').src = 'out/every-side.jpg?' + Date.now(); } catch (e) { say.textContent = e.stack; } };</script></body>

@@ -380,6 +380,9 @@ def probes():
 
 # --- On the map ---------------------------------------------------------------------------
 
+STATUE_LAMP = (0, -1010, 200)  # cold light on the King's face, from in front and a little below
+
+
 def things():
     """The torches, their flames and light, area mood accents, ambient weather FX, and probes, ready for the map."""
     say = lambda v: " ".join(f"{c:g}" for c in v)
@@ -409,7 +412,7 @@ def things():
         ("accent herbary still", -1500, -150, 118, "0.58 0.96 0.28", 11.4, 440),
         ("accent graveyard moon", -1050, 960, 160, "0.54 0.72 0.98", 10.8, 440),
         ("accent charnel moon", -640, 1460, 190, "0.54 0.72 0.98", 10.8, 440),
-        ("accent statue dusk", 0, -1040, 165, "0.58 0.74 0.98", 10.7, 380),
+        ("accent statue dusk", *STATUE_LAMP, "0.58 0.74 0.98", 11.2, 380),
     )
     for name, x, y, z, col, stops, radius in accents:
         out.append(M.entity(name, {**LAMP, "PRIMARY_NOSHADOWMAP": 1, "_color": col, "stops": stops, "radius": radius, "origin": say((x, y, z))}))

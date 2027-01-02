@@ -107,6 +107,12 @@ class Shapes(list):
 
 
 MODELS, FOOT = {}, {}
+STATUE = "zvonov_king_statue"  # made by tools/statue. tools/art.py makes the same one for the game
+
+
+def _picture(name):
+    """A small copy of one of our pictures, to go inside the page."""
+    return "data:image/jpeg;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / f"{name}-small.jpg").read_bytes()).decode()
 
 
 def model(name, foot=None):
@@ -430,7 +436,7 @@ def _perk_barrel(world, boards, labels, name, x, y, z, yaw):
 
 def scene():
     rng = random.Random(1388)
-    world, solids, place, boards, labels = Shapes(), [], [], [], []
+    world, solids, place, boards, labels, statues = Shapes(), [], [], [], [], []
     poly_floors, poly_walls = [], []
     make_props()
     make_village_props()
@@ -575,6 +581,9 @@ def scene():
     for k in V.DITCH_WALLS:
         world.slab(2, V.BED - 16, -32, [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]], LIMESTONE, STONE)
     for name, x, y, z, turn, size in V.MODELS:
+        if name == STATUE:
+            statues.append([x, y, z, turn])  # the real thing, drawn with its own pictures
+            continue
         what, k = _village_prop(name)
         tilt, yaw = (turn[0], turn[1]) if isinstance(turn, tuple) else (0, turn)
         if what == "v_bone" and isinstance(turn, tuple) and turn[2]:
@@ -841,7 +850,8 @@ def scene():
         "ovalMidIn": L.OVAL_MID_IN,
         "ovalOut": L.OVAL_OUT,
         "boards": boards,
-        "paintings": {name: "data:image/jpeg;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / f"{name.replace('_', '-')}-small.jpg").read_bytes()).decode() for name in V.PAINTINGS},
+        "paintings": {name: _picture(name.replace("_", "-")) for name in V.PAINTINGS},
+        "statue": {"at": statues, "lamp": light.STATUE_LAMP, "parts": json.loads((L.ROOT / "tools" / "statue" / "king-statue.json").read_text()), "look": _picture("king-statue"), "shape": _picture("king-statue-shape")},
         "labels": labels,
         "doors": doors,
         "spawns": spawns,

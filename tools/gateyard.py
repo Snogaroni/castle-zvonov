@@ -1,6 +1,6 @@
 """The South Gate Yard: the night everybody tried to leave at once, and the toll-keeper still wanted his money.
 
-Lord Snogomir had himself put up in stone in the middle of the yard. When the bell rang and the dead came up, people loaded
+Lord Snogomir had himself put up in painted stone in the middle of the yard. When the bell rang and the dead came up, people loaded
 their carts and ran for the gate. Matous the toll-keeper has been dead for years. He opened his booth anyway. Nobody could
 pay, so the carts are still here, and so is everything he took instead.
 
@@ -110,7 +110,7 @@ def fire_basket(a, d, w, tag):
 # --- The middle -------------------------------------------------------------------------------
 
 def _statue():
-    """Lord Snogomir, twice as big as he was. Somebody has tied pillows over his ears."""
+    """Snogomir, the Mad King, half as big again as he was and very pleased about it. tools/statue sculpted him from his portrait."""
     a = STATUE
     a.round("PLINTH", 0, 0, 66, 0, 8, 65, 12)
     a.round("PLINTH", 0, 0, 53, 8, 16, 52, 12)
@@ -122,49 +122,8 @@ def _statue():
     flat(a, "LINEN", [(-29, 21), (28, 20), (29, 42), (-28, 43)], 31, 31.6)  # an old sheet, nailed up
     words(a, "HE WOKE", 0, 33, 7.5, 31.6, "RED", 3)
     words(a, "THEM", 0, 23, 7.5, 31.6, "RED", 4)
-    z = 74  # his feet
-    lime = lambda low, high, z1, z2, stuff="LIME": a.loft(stuff, low, high, z + z1, z + z2)
-    lime((-14, 15, -19, 19), (-10, 10, -12, 12), 0, 46)          # his robe
-    for w in (-12, -4, 4, 12):                                    # its folds
-        a.rod("LIME", (15.5, w * 1.3, z + 1), (9.6, w * .8, z + 46), 1.6)
-    lime((-10, 10, -12, 12), (-9, 9, -16, 16), 46, 70)
-    a.box("GOLD", -10.6, 10.6, -12.6, 12.6, z + 44, z + 48)      # his belt
-    lime((-9, 9, -16, 16), (-4, 4, -6, 6), 70, 77)
-    lime((-18, -9, -22, 22), (-12, -7, -15, 15), 0, 72)           # his cloak
-    for w in (-14, -5, 5, 14):
-        a.rod("LIME", (-18, w * 1.2, z + 1), (-12, w * .85, z + 71), 1.7)
-    a.round("LIME", 0, 0, 4.4, z + 76, z + 81, 4.4, 8)
-    for r1, r2_, z1, z2 in ((5.4, 7.6, 79, 84), (7.6, 7.6, 84, 91), (7.6, 4.6, 91, 96)):
-        a.round("LIME", 0, 0, r1, z + z1, z + z2, r2_, 10)
-    slab(a, "LIME", [(6.8, z + 85), (10.4, z + 84), (6.8, z + 90)], -1.3, 1.3)  # his nose
-    for s in (-1, 1):  # the moustache
-        a.rod("LIME", (8, s * .6, z + 83.4), (7.4, s * 7.4, z + 81.6), 1.3)
-        a.box("SOOT", 7, 7.8, *sorted((s * 1.9, s * 4)), z + 87, z + 88.4)
-    a.round("GOLD", 0, 0, 7.6, z + 94, z + 97, 8, 10)             # a crown he had no right to
-    for k in range(6):
-        t = pi / 3 * k
-        a.round("GOLD", cos(t) * 6.8, sin(t) * 6.8, 1.7, z + 97, z + 103, .3, 4)
-    # One hand holds up a golden bell. The other is on his hip
-    a.rod("LIME", (1, 14, z + 69), (10, 26, z + 66), 3.8)
-    a.rod("LIME", (10, 26, z + 66), (13, 28, z + 92), 3.2)
-    a.round("LIME", 13, 28, 3.6, z + 91, z + 97, 3, 7)
-    little_bell(a, 21, 28, z + 72, 1.15, "GOLD")
-    a.rod("LIME", (13, 28, z + 95), (21, 28, z + 95), 2)
-    a.rod("LIME", (1, -14, z + 69), (5, -26, z + 56), 3.8)
-    a.rod("LIME", (5, -26, z + 56), (8, -13, z + 47), 3.2)
-    # Two pillows and a rope
-    for s in (-1, 1):
-        lo = lambda p, q: sorted((s * p, s * q))
-        a.loft("RED", (-5, 5, *lo(7, 11)), (-8, 8, *lo(6.5, 15)), z + 77, z + 86)
-        a.loft("RED", (-8, 8, *lo(6.5, 15)), (-5, 5, *lo(7, 11)), z + 86, z + 96)
-    hoop(a, "FUR", (0, 0, z + 86), (1, 0, 0), (0, 1, 0), 14.6, 1.1, 12)
-    # What he wears round his neck now
-    a.box("PLANK", 12.4, 13.6, -17, 17, z + 48, z + 69)
-    a.box("LINEN", 13.6, 14.2, -15.8, 15.8, z + 49.2, z + 67.8)
-    words(a, "HIS", 0, z + 59, 7, 14.2, "RED", 5)
-    words(a, "IDEA", 0, z + 50.5, 7, 14.2, "RED", 6)
-    for s in (-1, 1):
-        a.rod("FUR", (13, s * 15, z + 69), (4, s * 5, z + 77), .7)
+    a.model("zvonov_king_statue", 6, 2, 74)  # leaning on his sword. The paint was new once
+    sign(up(a, 0, 0, 8, 50), 57, 0, ("HIS", "IDEA"), 6.5, 16, 17)
     # Eggs, and one cabbage
     for w, zz, r in ((-22, 61, 3), (23, 25, 2.6), (22, 62, 2.4), (-23, 26, 2.2)):
         disc(a, "LIME", w, zz, r * 1.5, 32.3, 32.8, 9)
@@ -191,7 +150,7 @@ def _statue():
     words(b, "TAKE IT", 0, 49, 9, 32.8, "RED", 7)
     words(b, "BACK", 0, 38.5, 9, 32.8, "RED", 8)
     words(b, "PLEASE", 0, 28, 7, 32.8, "RED", 9)
-    WALLS.append(("Statue", [(round(66 * cos(pi / 6 * (k + .5)), 2), round(-1120 + 66 * sin(pi / 6 * (k + .5)), 2)) for k in range(12)], FLOOR, FLOOR + 176, "unseen"))
+    WALLS.append(("Statue", [(round(66 * cos(pi / 6 * (k + .5)), 2), round(-1120 + 66 * sin(pi / 6 * (k + .5)), 2)) for k in range(12)], FLOOR, FLOOR + 188, "unseen"))
 
 
 def _crash():

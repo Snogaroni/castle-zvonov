@@ -1,14 +1,16 @@
-"""Our own art: the wall torch and its flame, and our sun and sky settings.
+"""Our own art: the wall torch and its flame, the King's statue, his portraits, and our sun and sky settings.
 
   py tools/art.py <Mod Tools folder> [folder to write in]
 
 sync.ps1 to-game runs this. It writes new files of ours next to Treyarch's, and never touches theirs:
   source_data/zm_zvonov.gdt            the list of everything below, which is how the Mod Tools find it
-  model_export/zm_zvonov/              the torch, modelled here from scratch
-  texture_assets/zm_zvonov/            the paintings of the Mad King, from tools/pictures
+  model_export/zm_zvonov/              the torch, modelled here from scratch, and the King's statue, from tools/statue
+  texture_assets/zm_zvonov/            the paintings of the Mad King, and the statue's colours and shape, from tools/pictures
   share/raw/fx/zm_zvonov/torch.efx     its flame: Treyarch's barrel fire made torch-sized, with embers and a light that flickers
 The flame and the settings are made from the Mod Tools' own files on this PC, so nothing of Treyarch's is in this project.
 """
+import base64
+import json
 import re
 import shutil
 import struct
@@ -16,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from concurrent.futures import ProcessPoolExecutor
 from math import cos, hypot, pi, sin
 from pathlib import Path
 
@@ -60,6 +63,15 @@ GROUND = {
 PAINTINGS = {f"zvonov_{name}": name.replace("_", "-") for name in V.PAINTINGS}
 PAINTED = "t7_cloth_canvas_dirty_01"
 PAINTED_IMG = "i_mtl_p7_picture_frame_art_modern_01_c"
+# The King's statue: what each part of it shines like. Stone with faded paint, worn gold, and a rusty blade all share one picture
+STATUE = "zvonov_king_statue"
+STATUE_LOOK = {
+    "stone": ("zvonov_statue_stone", dict(glossRangeMin=3, glossRangeMax=3)),
+    "gilt": ("zvonov_statue_gilt", dict(glossRangeMin=8, glossRangeMax=8, specColorTint="0.80 0.62 0.34 1")),
+    "iron": ("zvonov_statue_iron", dict(glossRangeMin=8, glossRangeMax=8)),
+}
+STATUE_STONE, SHAPE_IMG = "t7_brick_stone_wall_deco_01", "i_t7_cloth_canvas_dirty_01_n"
+STATUE_PICTURES = {"c": "king-statue", "n": "king-statue-shape"}
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
 
@@ -239,6 +251,16 @@ def torch():
     return m.tris
 
 
+def statue():
+    """Snogomir himself, as he was sculpted and painted by tools/statue (see serve.py there)."""
+    tris = []
+    for stuff, part in json.loads((Path(__file__).parent / "statue" / "king-statue.json").read_text()).items():
+        get = lambda key, kind, n, size: [tuple(v / size for v in p) for p in struct.iter_unpack(f"<{n}{kind}", base64.b64decode(part[key]))]
+        at, way, pic = get("at", "h", 3, 250), [unit(v) for v in get("way", "b", 3, 127)], get("pic", "H", 2, 65535)
+        tris += [(STATUE_LOOK[stuff][0], tuple((at[k], way[k], pic[k]) for k in tri)) for tri in struct.iter_unpack("<3H", base64.b64decode(part["tri"]))]
+    return tris
+
+
 def fix(tris):
     """Turn around every triangle whose corners run the wrong way for the side it faces, and leave out the slivers."""
     out = []
@@ -414,7 +436,7 @@ def stock(tools):
     return every
 
 
-def listing(tools, wears):
+def listing(tools, wears, statue_wears):
     entry, out = stock(tools), []
 
     def entry_for(name, kind, base, changes):
@@ -432,6 +454,14 @@ def listing(tools, wears):
     entry_for(light.TORCH, "xmodel", "nt_2020_cardboardbox", dict(
         filename=rf"{NAME}\\{light.TORCH}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in wears), physicsPreset="", BulletCollisionLOD="None",
         autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))
+    for kind, base in (("c", PAINTED_IMG), ("n", SHAPE_IMG)):
+        entry_for(f"i_{STATUE}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{STATUE_PICTURES[kind]}.tif", clampU=1, clampV=1))
+    for name, shine in STATUE_LOOK.values():
+        entry_for(name, "material", STATUE_STONE, dict(
+            colorMap=f"i_{STATUE}_c", normalMap=f"i_{STATUE}_n", cosinePowerMap="$white_gloss", colorTint="1 1 1 1", glossSurfaceType="<custom>", usage="<not in editor>", **shine))
+    entry_for(STATUE, "xmodel", "nt_2020_cardboardbox", dict(
+        filename=rf"{NAME}\\{STATUE}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in statue_wears), physicsPreset="", BulletCollisionLOD="None",
+        autogenMediumLod=1, autogenMediumLodPercent=40, autogenLowLod=1, autogenLowLodPercent=12, highLodDist=650, mediumLodDist=1500, lowLodDist=0))
     return "{\n" + "".join(out) + "}\n"
 
 
@@ -444,11 +474,16 @@ def main():
     tris = fix(torch())
     text, wears = export(light.TORCH, tris)
     convert(tools, light.TORCH, text, shapes)
-    (lists / f"{NAME}.gdt").write_text(listing(tools, wears), encoding="latin-1", newline="\r\n")
+    king = statue()  # not through fix(): his triangles already face the right way, and a few are there twice to be seen from both sides
+    text, statue_wears = export(STATUE, king)
+    convert(tools, STATUE, text, shapes)
+    (lists / f"{NAME}.gdt").write_text(listing(tools, wears, statue_wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    for file in PAINTINGS.values():
-        (pictures / f"{file}.tif").write_bytes(tiff(Path(__file__).parent / "pictures" / f"{file}.png"))
-    print(f"Our own art: {len(PAINTINGS)} paintings, the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    files = [*STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
+    with ProcessPoolExecutor(4) as hands:
+        for file, data in zip(files, hands.map(tiff, [Path(__file__).parent / "pictures" / f"{file}.png" for file in files])):
+            (pictures / f"{file}.tif").write_bytes(data)
+    print(f"Our own art: {len(PAINTINGS)} paintings, the King's statue ({len(king)} triangles), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(STATUE_LOOK) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

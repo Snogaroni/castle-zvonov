@@ -6,10 +6,13 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
-## 0.25: Matte oil-on-canvas portraits, and the full-body Mad King
+## 0.25: The Mad King in the round, oil portraits, and a cold foggy dusk
 
 *Being made*
 
+- **A real statue of King Snogomir:** The blocky figure in the South Gate Yard is gone. He's sculpted now, from his own portrait: shaved sides, big beard, huge grin, crown, fur cape, chains, and his hand on his greatsword like a cane. The stone was painted once, and two hundred winters have worn it off.
+- **What people think of him:** HE WOKE THEM is still nailed under his name, and somebody put up a board that says HIS IDEA. The eggs and the cabbage are still there too.
+- **His crown fits:** In all four portraits it sits on his head now, instead of floating over it.
 - **Old oil-on-canvas paintings:** Repainted all three bust portraits (regular, haloed saint, and ripped claw-slash) with thick visible brushstrokes, fine age cracks, coarse woven linen texture, and warm aged varnish.
 - **No more glossy sheen in the game:** Switched the portrait material from Treyarch's glass-finished picture setting to matte dirty canvas (`t7_cloth_canvas_dirty_01`), with low gloss and a woven cloth bump map.
 - **Full-body portrait:** Painted a proud crown-to-boots portrait of King Snogomir resting his hand on his greatsword like a cane, hung in the four largest gallery spots (East Stair wall, Armoury, Library, and South Gallery).
@@ -17,7 +20,7 @@ Every version of Castle Zvonov, newest first.
 - **Area-by-area lighting moods:** Each doorway now shifts color and contrast — warm golden candlelight in the Great Chapel Hall and Gallery, fiery orange Forge and rooftop beacon, alchemical green around Brother Havel's still, moodier South Gate market lanterns, cold moonlit blue Graveyard and Charnel Tower, golden Bell Tower landmark glow, and deep Crypt shadows lit by cold spectral blue-violet around Pack-a-Punch.
 - **Dark storytelling decals:** Added scorch marks under furnaces and fires, damp moss and muddy footprints, and dragged blood trails from the Crypt tombs toward Pack-a-Punch and the Bone Tunnel.
 - **Subtle elevation changes and broken straight runs:** Added `tools/atmosphere.py` with gentle walk-over cobbled crowns across the yards, Crypt flagstone heaves, wet timber duckboards on the Wall Walk and balcony, and two off-axis mossy cloister ruin clusters in the wide North Abbey lawn (loop widths kept `>= 112`).
-- **BO3 map:** 25,901 brushes, 0 problems. Not built for the game yet.
+- **BO3 map:** 25,845 brushes, 0 problems. Not built for the game yet.
 
 ## 0.24: The West Herbary Yard, and Brother Havel's testers
 

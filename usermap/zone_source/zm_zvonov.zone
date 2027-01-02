@@ -4,6 +4,7 @@
 xmodel,skybox_default_day
 xmodel,zvonov_skybox
 xmodel,zvonov_torch
+xmodel,zvonov_king_statue
 fx,zm_zvonov/torch
 fx,dlc0/factory/fx_fog_ground_light_md_factory
 fx,fog/fx_fog_ground_rolling_300x300

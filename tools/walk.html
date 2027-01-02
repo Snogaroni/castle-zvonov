@@ -904,6 +904,22 @@ function setUpDrawing() {
     void main() { vUv = vec2(aPos.x + .5, .5 - aPos.y); vPos = uAt + uSide * aPos.x + uUp * aPos.y; vSun = uSun * vec4(vPos + normalize(cross(uSide, uUp)) * 3., 1.); gl_Position = uView * vec4(vPos, 1.); }`,
     COMMON + SHADE + `in vec2 vUv; in vec4 vSun; in vec3 vPos; uniform sampler2D uTex; uniform float uFade, uLit; uniform vec3 uEye; out vec4 colour;
     void main() { vec4 t = texture(uTex, vUv); if (uLit > .5) { t.rgb *= .68 + .42 * sunlit(vSun); t.rgb = mix(t.rgb, HAZE * t.a, 1. - exp(-pow(distance(vPos, uEye) / 7400., 1.6))); } colour = t * uFade; }`);
+  const carved = program(`
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv; layout(location=3) in float aGilt;
+    uniform mat4 uView, uSun; out vec3 vPos, vNor; out vec2 vUv; out float vGilt; out vec4 vSun;
+    void main() { vPos = aPos; vNor = aNor; vUv = aUv; vGilt = aGilt; vSun = uSun * vec4(aPos + aNor * 1.5, 1.); gl_Position = uView * vec4(aPos, 1.); }`,
+    COMMON + SHADE + `in vec3 vPos, vNor; in vec2 vUv; in float vGilt; in vec4 vSun; uniform sampler2D uLook, uShape; uniform vec3 uEye, uLamp; out vec4 colour;
+    void main() {
+      vec3 n = normalize(vNor), a = dFdx(vPos), b = dFdy(vPos), m = texture(uShape, vUv).xyz * 2. - 1., c = pow(texture(uLook, vUv).rgb, vec3(1.12)), e = normalize(uEye - vPos);
+      vec2 s = dFdx(vUv), t = dFdy(vUv); float D = s.x * t.y - t.x * s.y, d = distance(vPos, uEye);
+      if (abs(D) > 1e-14) { vec3 T = (a * t.y - b * s.y) / D, B = (b * s.x - a * t.x) / D; n = normalize(normalize(T - n * dot(n, T)) * m.x + normalize(B - n * dot(n, B)) * m.y + n * m.z); }
+      float sun = sunlit(vSun); vec3 to = uLamp - vPos, l = normalize(to); float lamp = pow(clamp(1. - length(to) / 380., 0., 1.), 1.3);
+      vec3 light = vec3(.36, .44, .58) * (.70 + .30 * n.z) + vec3(.62, .68, .80) * max(dot(n, SUN), 0.) * sun + vec3(.95, 1.16, 1.48) * max(dot(n, l), 0.) * lamp;
+      float shine = pow(max(dot(normalize(SUN + e), n), 0.), mix(12., 30., vGilt)) * sun + pow(max(dot(normalize(l + e), n), 0.), mix(12., 30., vGilt)) * lamp;
+      c = c * light + mix(vec3(.05), c, vGilt) * shine * vec3(.66, .76, .92);
+      float groundFog = (1. - smoothstep(10., 180., vPos.z)) * (1. - exp(-d / 1600.)) * .32;
+      colour = vec4(mix(hazy(c, d), HAZE, groundFog), 1.);
+    }`);
   const blot = program(`layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec4 uAt; out vec2 vUv; void main() { vUv = aPos * 2.; gl_Position = uView * vec4(uAt.xy + aPos * uAt.w, uAt.z, 1.); }`,
     `in vec2 vUv; out vec4 colour; void main() { colour = vec4(0., 0., 0., .42 * (1. - smoothstep(.35, 1., length(vUv)))); }`);
 
@@ -954,6 +970,17 @@ function setUpDrawing() {
     const a = yaw * Math.PI / 180;
     return { at: [x, y, z], side: [-Math.sin(a) * wide, Math.cos(a) * wide, 0], up: [0, 0, high], face: [Math.cos(a), Math.sin(a)], tex: pictures.get(D.paintings[art] ? art : id) };
   });
+  const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, corners = [];  // the King's statue: every corner is where, which way, where in the picture, and if it's metal
+  for (const [x, y, z, yaw] of D.statue.at) for (const [stuff, o] of Object.entries(D.statue.parts)) {
+    const at = new Int16Array(raw(o.at)), way = new Int8Array(raw(o.way)), pic = new Uint16Array(raw(o.pic)), c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), turn = (a, k, by) => [(a[k] * c - a[k + 1] * s) / by, (a[k] * s + a[k + 1] * c) / by, a[k + 2] / by];
+    for (const v of new Uint16Array(raw(o.tri))) { const q = turn(at, v * 3, 250); corners.push(q[0] + x, q[1] + y, q[2] + z, ...turn(way, v * 3, 127), pic[v * 2] / 65535, pic[v * 2 + 1] / 65535, stuff === 'stone' ? 0 : 1); }
+  }
+  const statue = buffer(new Float32Array(corners), [[3, 0], [3, 3], [2, 6], [1, 8]], 9), statuePics = ['look', 'shape'].map(k => {
+    const t = texture(paper(4, 4)), im = new Image();
+    im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+    im.src = D.statue[k];
+    return t;
+  });
   const tag = (text, x, y, z, size, colour, extra = {}) => {
     const c = paper(10, 10), g = c.getContext('2d'), font = `600 52px ${PLAIN}`;
     g.font = font; c.width = Math.ceil(g.measureText(text).width) + 36; c.height = 76;
@@ -987,7 +1014,7 @@ function setUpDrawing() {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
     gl.useProgram(depth.pr);
     gl.uniformMatrix4fv(depth.u.uSun, false, sunView);
-    gl.bindVertexArray(world.vao); gl.drawArrays(gl.TRIANGLES, 0, world.n);
+    for (const m of [world, statue]) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     drawDoors();
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1043,6 +1070,10 @@ function setUpDrawing() {
         part(arm, pose(z.x - q * 12.5 * k + c * ax, z.y + c * 12.5 * k + q * ax, base + 56, z.yaw - k * 0.12, lift));
       }
     }
+    common(carved, cam, e, time);
+    gl.uniform1i(carved.u.uLook, 0); gl.uniform1i(carved.u.uShape, 2); gl.uniform3fv(carved.u.uLamp, D.statue.lamp);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, statuePics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, statuePics[0]);
+    gl.bindVertexArray(statue.vao); gl.drawArrays(gl.TRIANGLES, 0, statue.n);
     common(lawn, cam, e, time);
     gl.bindVertexArray(grass.vao); gl.drawArrays(gl.TRIANGLES, 0, grass.n);
     gl.depthFunc(gl.LEQUAL);
