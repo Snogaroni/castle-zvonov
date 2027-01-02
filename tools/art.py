@@ -120,7 +120,7 @@ PROP_ATLASES = [
         "matte": (f"zvonov_prop{n}_matte", dict(glossRangeMin=1, glossRangeMax=3)),
         "brass": (f"zvonov_prop{n}_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
         "iron": (f"zvonov_prop{n}_iron", dict(glossRangeMin=6, glossRangeMax=8)),
-    }) for n in (7, 8)],
+    }) for n in (7, 8, 9, 10, 11)],
 ]
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 

@@ -227,22 +227,9 @@ def shelf(a, d, w1, w2, z, way=1, deep=11):
 
 
 def four_poster(a, d1, d2, w1, w2, cloth):
-    """A bed with a roof and curtains. Its head is at d1."""
-    for d in (d1, d2 - 4):
-        for w in (w1, w2 - 4):
-            a.box("BEAM", d, d + 4, w, w + 4, 0, 88)
-    a.box("PLANK", d1 + 1, d2 - 1, w1 + 1, w2 - 1, 10, 18, "d")
-    a.box("LINEN", d1 + 4, d2 - 4, w1 + 3, w2 - 3, 18, 25)
-    a.box(cloth, d1 + 26, d2 - 3, w1 + 2, w2 - 2, 20, 27.5)
-    a.box("FUR", d2 - 34, d2 - 3.5, w1 + 1.5, w2 - 1.5, 21, 28.5)
-    a.loft("LINEN", (d1 + 5, d1 + 21, w1 + 8, w2 - 8), (d1 + 7, d1 + 19, w1 + 11, w2 - 11), 25, 32)
-    a.box("DOOR_WOOD", d1 + .5, d1 + 2.5, w1 + 4, w2 - 4, 18, 54)
-    a.box("DOOR_WOOD", d2 - 2.5, d2 - .5, w1 + 4, w2 - 4, 12, 32)
-    a.box(cloth, d1 - 1, d2 + 1, w1 - 1, w2 + 1, 88, 90)
-    for lo, hi in ((w1 - 1, w1), (w2, w2 + 1)):  # a short curtain all round the top, and long ones tied at the head
-        a.box(cloth, d1, d2, lo, hi, 78, 88)
-        a.loft(cloth, (d1 + 1, d1 + 15, lo - .6, hi + .6), (d1, d1 + 26, lo - .1, hi + .1), 16, 78)
-    a.box(cloth, d2, d2 + 1, w1, w2, 78, 88)
+    """A sculpted four-poster bed with draped curtains. Its head is at d1."""
+    sc = round(min((d2 - d1) / 100, (w2 - w1) / 84), 3)
+    a.model("zvonov_fourposter", (d1 + d2) / 2, (w1 + w2) / 2, 0, 0, sc)
 
 
 def curtains(a, face, c, wide, z0, z1, cloth):
@@ -258,19 +245,19 @@ def candles(a, d, w, z):
     a.model("p7_candle_med_on", d + 4, w - 3, z, 40, .8)
 
 
-def candle_wheel(a, d, w, z=104, r=24):
-    """A cartwheel of candles hanging from the beams. It lights the room."""
+def candle_wheel(a, d, w, z=104, r=24, ceil=148):
+    """A sculpted cartwheel of candles hanging from the beams. It lights the room."""
     x, y = a.spot(d, w)
-    inner, outer = C.ngon(x, y, r - 3, 10), C.ngon(x, y, r, 10)
-    for k in range(10):
-        n = (k + 1) % 10
-        PARTS.append(("prism", "BEAM", [r2(p) for p in (inner[k], outer[k], outer[n], inner[n])], a.z + z, a.z + z + 4, (1, 0)))
+    sc = round(r / 24, 3)
+    a.model("zvonov_candlewheel", d, w, z, 0, sc)
+    cz = z + 30 * sc
+    while cz < ceil - 2:
+        a.model("zvonov_chain", d, w, round(cz, 2))
+        cz += 22
     for k in range(4):
         t = radians(45 + 90 * k)
-        px, py = x + cos(t) * (r - 1.5), y + sin(t) * (r - 1.5)
-        PARTS.append(("rod", "BEAM", (round(x, 2), round(y, 2), a.z + z + 2), (round(px, 2), round(py, 2), a.z + z + 2), 1.2))
-        PARTS.append(("rod", "IRON", (round(px, 2), round(py, 2), a.z + z + 4), (round(x, 2), round(y, 2), a.z + 133), .5))
-        MODELS.append(("p7_candle_med_on", round(px, 2), round(py, 2), a.z + z + 4, 90 * k, .9))
+        px, py = x + cos(t) * (22 * sc), y + sin(t) * (22 * sc)
+        MODELS.append(("p7_candle_med_on", round(px, 2), round(py, 2), round(a.z + z + 4.8 * sc, 2), 90 * k, round(.85 * sc, 3)))
     LAMPS.append((f"{a.tag} candles", x, y, a.z + z - 8))
 
 
@@ -338,16 +325,18 @@ SILL, HEAD = 58, 104            # a window's bottom and top
 
 
 def door_leaves(a, D, wide, high, angle=86):
-    """Two plank leaves for a doorway whose front is D out, and how they open: (parts, hinge, how far each one turns)."""
+    """Two sculpted plank leaves for a doorway whose front is D out: model name, hinge spot, floor z, shut yaw, and open yaw."""
     leaves, half = [], wide / 2
+    walk = wide > 118
     for s in (-1, 1):
-        edge = s * half
-        span = lambda p, q: sorted((edge - s * p, edge - s * q))
-        bits = [("DOOR_WOOD", a.quad(D - 10, D - 6, *span(.5, half - .5)), 1.8, high - 1)]
-        bits += [("PLANK", a.quad(D - 12, D - 10, *span(4, half - 4)), z, z + 7) for z in (16, 58, high - 16)]
-        bits += [("IRON", a.quad(D - 6, D - 5, *span(1, half - 14)), z, z + 4) for z in (17, high - 15)]
-        bits += [("IRON", a.quad(D - 6, D - 4, *span(half - 8, half - 4)), 56, 64)]
-        leaves.append(([(stuff, p, a.z + z1, a.z + z2) for stuff, p, z1, z2 in bits], a.spot(D - 8, edge), s * angle))
+        name = ("zvonov_walkleafl" if walk else "zvonov_doorleafl") if s > 0 else ("zvonov_walkleafr" if walk else "zvonov_doorleafr")
+        leaves.append({
+            "model": name,
+            "at": a.spot(D - 8, s * half),
+            "z": a.z,
+            "yaw": a.yaw,
+            "open": round((a.yaw + s * angle) % 360, 2),
+        })
     return leaves
 
 
@@ -421,32 +410,22 @@ def house(h):
                     e = {"front": lambda s, z: (D + 1, s, z), "left": lambda s, z: (s, -W - 1, z), "right": lambda s, z: (s, W + 1, z)}[side]
                     a.rod("BEAM", e(end, LINE + 8), e(end + way * 34, HIGH - 13), 3)
         for left, right, bottom, top in holes:
-            if bottom:  # a window: frame, leaded panes, sill, and shutters standing open
+            if bottom:  # a sculpted open window frame, leaded casement bars, sill, and shutters standing open
                 mid = (left + right) / 2
                 CLIPS.append((f"{h.name} window", a.quad(D - T, D, left, right) if side == "front" else a.quad(0, T, left, right) if side == "back" else
                               a.quad(left, right, -W, -W + T) if side == "left" else a.quad(left, right, W - T, W), h.z + bottom, h.z + top))
-                for lo, hi in ((left, left + 3), (right - 3, right), (mid - 1.5, mid + 1.5)):
-                    draw("BEAM", lo, hi, -11, -6, bottom, top)
-                for lo, hi in ((bottom, bottom + 3), (top - 3, top)):
-                    draw("BEAM", left, right, -11, -6, lo, hi)
-                n = max(1, round((mid - left) / 9))
-                for half in (left + 1, mid + 1):
-                    for k in range(1, n):
-                        s = half + (mid - left - 1) * k / n
-                        draw("LEAD", s - .4, s + .4, -9, -8, bottom + 3, top - 3)
-                for k in range(1, 5):
-                    z = bottom + (top - bottom) * k / 5
-                    draw("LEAD", left + 3, right - 3, -9, -8, z - .4, z + .4)
-                draw("BEAM", left - 5, right + 5, -16.6, 3.4, top, top + 7)
-                draw("PLANK", left - 5, right + 5, -19, 5, bottom - 4, bottom)
+                sc = round((right - left) / 44, 3)
+                at_side = lambda s: {"front": (D, s, 0), "back": (0, s, 180), "left": (s, -W, 90), "right": (s, W, 270)}[side]
+                d0, w0, turn = at_side(mid)
+                a.model("zvonov_winframe", d0, w0, (bottom + top) / 2, turn, sc)
                 if seen:
                     half = (right - left) / 2
-                    for lo, hi in ((left - half - 1, left - 1), (right + 1, right + half + 1)):
+                    for k, (lo, hi) in enumerate(((left - half - 1, left - 1), (right + 1, right + half + 1))):
                         if side == "front" and min(abs(lo), abs(hi)) < abs(mid) - half:
                             continue  # the torches hang between the door and its windows
-                        draw("DOOR_WOOD", lo, hi, 2.7, 4.6, bottom, top)
-                        for z in (bottom + 7, top - 11):
-                            draw("IRON", lo + 1, hi - 1, 4.6, 5.4, z, z + 3)
+                        sd, sw, st = at_side((lo + hi) / 2)
+                        # On right side (k==1), roll 180° around outward normal so hinge edge meets the window jamb
+                        a.model("zvonov_shutter", sd, sw, (bottom + top) / 2, (0, st, 180) if k else st, sc)
 
     # Doorway posts and lintel
     draw = face_of("front")
@@ -489,7 +468,7 @@ def furnish_tavern(a, W, D, roof, face_of):
     candles(a, 95, -70, 42)
     a.model("p7_barrel_vintage_wood_sml", 95, 26, 42, 20, .8)
     for k, w in enumerate((-78, -30, 18)):
-        a.model("p7_stool_round_wood", 122, w, 0, 30 * k)
+        a.model("zvonov_stool", 122, w, 0, 30 * k)
     shelf(a, T, -96, 44, 82)
     for k, w in enumerate((-84, -58, -20, 10, 32)):
         a.model(("p7_cai_basket_reed_c", "p7_ven_old_wood_bucket_01", "p7_barrel_vintage_wood_sml")[k % 3], 22, w, 84, 25 * k, .62)
@@ -738,31 +717,20 @@ def shell(h):
                     if all(max(end, end + way * 36) < lo - 4 or min(end, end + way * 36) > hi + 4 for lo, hi, *_ in taken):
                         e = {"front": lambda q, z: (D + 1, q, z), "left": lambda q, z: (q, -W - 1, z), "right": lambda q, z: (q, W + 1, z)}[side]
                         a.rod("BEAM", e(end, LINE + 8), e(end + way * 36, top - 13), 3)
-        for lo, hi, bottom, above in holes:  # shutters, shut
-            frame = "BEAM" if wood else "PLINTH"
-            draw(frame, lo - 6, hi + 6, -2, 3.4, above, above + 7)
-            draw(frame, lo - 6, hi + 6, -2, 5, bottom - 5, bottom)
-            for q1, q2 in ((lo - 5, lo), (hi, hi + 5)):
-                draw(frame, q1, q2, -2, 3, bottom, above)
+        for lo, hi, bottom, above in holes:  # sculpted shuttered windows (or Gothic chapel lancets)
             mid = (lo + hi) / 2
-            for q1, q2 in ((lo, mid - .6), (mid + .6, hi)):
-                draw("DOOR_WOOD", q1, q2, -1, 1.8, bottom, above)
-                for z in (bottom + 6, above - 9):
-                    draw("IRON", q1 + 1, q2 - 1, 1.8, 2.6, z, z + 3)
+            d0, w0, turn = {"front": (D, mid, 0), "back": (0, mid, 180), "left": (mid, -W, 90), "right": (mid, W, 270)}[side]
+            if h.name.startswith("Wayside"):
+                a.model("zvonov_chapelwin", d0, w0, (bottom + above) / 2, turn)
+            else:
+                a.model("zvonov_shellwin", d0, w0, (bottom + above) / 2, turn, round((hi - lo) / 40, 3))
 
-    # The door: planks, straps and a ring
-    draw, half = _face(a, W, D, "front"), h.wide_door / 2
-    tall = min(112, top - 30) if h.wide_door < 100 else min(126, top - 26)
-    draw("DOOR_WOOD", h.door - half, h.door - .6, -1, 2, 1, tall)
-    draw("DOOR_WOOD", h.door + .6, h.door + half, -1, 2, 1, tall)
-    for z in (18, tall - 22):
-        draw("IRON", h.door - half + 2, h.door - 4, 2, 3, z, z + 4)
-        draw("IRON", h.door + 4, h.door + half - 2, 2, 3, z, z + 4)
-    draw("IRON", h.door + 4, h.door + 8, 2, 3.6, 50, 58)
-    for q in (-half - 7, half):
-        draw("BEAM", h.door + q, h.door + q + 7, -2, 4, 0, tall)
-    draw("BEAM", h.door - half - 11, h.door + half + 11, -2, 5, tall, tall + 9)
-    draw("PLINTH", h.door - half - 6, h.door + half + 6, 0, 16, -2, 2)
+    # The sculpted oak door (Z-braced barn doors for Tithe Barn, framed double plank door for the rest)
+    draw = _face(a, W, D, "front")
+    if h.wide_door >= 100:
+        a.model("zvonov_barndoor", D, h.door, 64)
+    else:
+        a.model("zvonov_housedoor", D, h.door, 0, 0, round(min(1.10, h.wide_door / 72), 3))
 
     if room:  # a beam round the boarded window, and what's behind it
         c = h.boarded
@@ -830,7 +798,7 @@ def _details(a, h):
         a.model("p7_farm_feed_trough_wood", D + 24, 20, 0, 90, .8)
         a.block("trough", D, D + 40, -10, 100, 28)
     elif h.name.startswith("Wayside"):  # a cross over the door and one on the roof, and a small bell in its own arch
-        for w1, w2, z1, z2 in ((-3, 3, 132, 168), (-12, 12, 150, 156)):
+        for w1, w2, z1, z2 in ((-3, 3, 138, 172), (-12, 12, 155, 161)):
             face("IRON", w1, w2, 0, 2, z1, z2)
         ridge = h.high + 21 + h.rise
         d = D - 40
@@ -1181,14 +1149,10 @@ def _around_the_well():
     bench(a, 308, 321, 68, 156)
     a.block("bench outside", 304, 340, 68, 174, 24)
 
-    for s in (-1, 1):  # a fire basket each side of the bridge
+    for s in (-1, 1):  # a sculpted forged-iron fire brazier each side of the bridge
         x, y = s * 150, -2192
-        for k in range(3):
-            t = radians(90 + 120 * k)
-            PARTS.append(("rod", "IRON", (round(x + cos(t) * 13, 2), round(y + sin(t) * 13, 2), 0), (round(x + cos(t) * 7, 2), round(y + sin(t) * 7, 2), 40), 1.1))
-        PARTS.append(("loft", "IRON", [r2(p) for p in C.ngon(x, y, 9, 8)], [r2(p) for p in C.ngon(x, y, 14, 8)], 34, 46))
-        MODELS.extend([("p7_log_wood_small_02", x, y, 42, 20, .7), ("p7_log_wood_small_01", x, y, 46, 110, .7)])
-        FIRES.append((f"fire basket {s}", x, y, 50, 270))
+        MODELS.append(("zvonov_firebasket", x, y, 0, 45 * s, 1))
+        FIRES.append((f"fire basket {s}", x, y, 48, 270))
         WALLS.append((f"Fire basket {s}", [r2(p) for p in C.ngon(x, y, 17, 8)], 0, 56, "unseen"))
 
 
@@ -1229,10 +1193,30 @@ def _gardens():
         WALLS.append((f"Tree {x}", [r2(p) for p in C.ngon(x, y, 15, 8)], 0, SKY, "unseen"))
 
 
+MEADOW = (-2880, -3840, 2880, 2688)  # the flat fields around the castle and village
+WORLD = (-4096, -4864, 4096, 3840)   # the inside of the sky (distant rolling hills rise to meet it)
+HILL_FOOT = (-2760, -3720, 2760, 2568)
+
+
+def horizon_z(x, y):
+    """Height of the distant rolling Bohemian hills rising beyond the fields so upper floors never see the black bottom of the skybox."""
+    fx0, fy0, fx1, fy1 = HILL_FOOT
+    wx0, wy0, wx1, wy1 = WORLD
+    tx = max((fx0 - x) / (fx0 - wx0), (x - fx1) / (wx1 - fx1), 0.0)
+    ty = max((fy0 - y) / (fy0 - wy0), (y - fy1) / (wy1 - fy1), 0.0)
+    t = min(1.0, hypot(tx, ty))
+    if t <= 0.0:
+        return -12.0
+    s = t * t * (3.0 - 2.0 * t)
+    ang = atan2(y + 400.0, x)
+    ridge = 0.50 + 0.22 * sin(ang * 3.0 + 0.7) + 0.16 * cos(ang * 5.0 - 1.2) + 0.10 * sin(ang * 9.0 + 2.1) + 0.08 * sin(x * 0.0022 + y * 0.0017)
+    return round(-12.0 + (540.0 + 280.0 * ridge) * (s ** 1.15), 1)
+
+
 def _outside(outer):
-    """Fields outside the walls, and the forest around them. You only see these from the wall walk."""
+    """Fields outside the walls, and the forested rolling hills around them."""
     rng = random.Random(1403)
-    x1, y1, x2, y2 = WORLD
+    x1, y1, x2, y2 = MEADOW
     for p in C.tidy(C.join(C.minus([C.rect(x1, y1, x2, y2)], outer, *_whole([r2(p) for p in C.offset(PALISADE, 16)]), *_quads(_ditch_line(outer)[0]), *_quads(_ditch_line(outer)[2])))):
         PARTS.append(("prism", "GRASS", p, -40, -8, (1, 0)))
     kinds = [("p7_foliage_tree_ponderosa_pine_tall", 1), ("p7_foliage_tree_elm_english_autumn_tall", 1), ("p7_foliage_tree_birch_sml_green", .9), ("p7_foliage_tree_elm_english_autumn_medium", 1.2)]
@@ -1244,9 +1228,22 @@ def _outside(outer):
             continue
         kind, size = kinds[rng.choice((0, 0, 1, 2, 3))]
         TREES.append((kind, round(x), round(y), -10, rng.randrange(360), round(size * rng.uniform(.85, 1.15), 2)))
-
-
-WORLD = (-2880, -3840, 2880, 2688)  # the inside of the sky
+    # Distant silhouette forest climbing the rolling Bohemian hills beyond the flat meadow
+    wx0, wy0, wx1, wy1 = WORLD
+    fx0, fy0, fx1, fy1 = HILL_FOOT
+    hill_tries = 0
+    while len(TREES) < 126 and hill_tries < 5000:
+        hill_tries += 1
+        x, y = rng.uniform(wx0 + 220, wx1 - 220), rng.uniform(wy0 + 220, wy1 - 220)
+        if fx0 - 120 < x < fx1 + 120 and fy0 - 120 < y < fy1 + 120:
+            continue
+        if any(hypot(x - t[1], y - t[2]) < 260 for t in TREES):
+            continue
+        hz = horizon_z(x, y)
+        if hz < 15 or hz > 540:
+            continue
+        kind, size = kinds[rng.choice((0, 0, 0, 1, 3))]
+        TREES.append((kind, round(x), round(y), round(hz - 12, 1), rng.randrange(360), round(size * rng.uniform(1.15, 1.55), 2)))
 
 
 def make(inner, outer):

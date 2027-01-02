@@ -6,7 +6,7 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 - **Buttons / triggers:** Players can only use a trigger if they can see its center from close by (~40 units above floor, never buried inside solid geometry).
 - **Zone file & packing:** Asking for a script or asset not listed in `usermap/zone_source/zm_zvonov.zone` stops the map with `Error linking script`.
-- **Model names:** Two models with the same name cause the game to draw one in both places.
+- **Model names:** Two models with the same name cause the game to draw one in both places. All GDT asset names must be **all lowercase** (`a-z0-9_`): uppercase letters like `zvonov_doorleafL` fail `List` with `Invalid asset name`.
 - **Mystery box:** Each spot needs its own unique name plus `<name>_zbarrier`; the box starts at the first spot with `start_chest` in its name.
 - **Zones & doors:** Outside every zone volume, players die quickly. Every door needs `zm_zonemgr::add_adjacent_zone` with its door flag or zombies won't cross it.
 - **Dog rounds:** `level.dog_rounds_allowed = false;` must sit ABOVE `zm_usermap::main()` in `zm_zvonov.gsc`, or the template turns dog rounds on.
@@ -47,7 +47,8 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 
 ## Doors that swing
 
-- **Hinge:** A moving part (`script_brushmodel`) turns around a small block with the `origin` texture inside it. Every moving part we turn has one.
+- **Hinge:** A moving brush (`script_brushmodel`) turns around a small block with the `origin` texture inside it. A sculpted `script_model` door leaf puts its model origin on the vertical hinge pin (`x=0, y=0`), and keeps a separate `script_brushmodel` clip (`script_noteworthy = "clip"`).
+- **Absolute `script_angles` on `script_model` doors:** Stock `_zm_blockers.gsc` calls `self RotateTo( rot_angle, time, 0, 0 )` using **absolute world angles**. A `script_brushmodel` starts at `0 0 0` (so `script_angles` looks like a delta), but a `script_model` placed with `angles = "0 <yaw> 0"` MUST set `script_angles = "0 <(yaw + s * angle) % 360> 0"`.
 - **The game does the rest:** A `zombie_door` trigger turns every part that has `script_angles`, in `script_transition_time` seconds. A part with `script_noteworthy` `clip` just stops blocking.
 - **Ground under a bridge:** Zombies' paths are worked out when the map is compiled, so the drawbridge lands on a fixed timber bed that's always there.
 
@@ -104,3 +105,5 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Props can't reach past 130:** A model's numbers stop at 130 inches from its origin. Put a tall one's origin in its middle, like `bathtent`.
 - **One name, one file:** The scripts on the props page share their names. `rooms.js` had a second `along`, so the whole file silently didn't load. Read the console first.
 - **List an atlas in `tools/art.py` only once its pictures exist:** `to-game` reads them all.
+- **Hide the skybox's black bottom from upper floors:** `skybox_mobile_safehouse_twilight`'s lower hemisphere (below 0°) is solid black. From Floor 2/3 windows, sightlines over a flat meadow edge hit the sky wall below 0° and show a black horizon strip. Wrap the outer meadow with rising non-colliding `M.sheet` rolling hills (`horizon_sheets()` in `tools/hills.py`) reaching `z = +580..820` at an expanded `V.WORLD` sky wall (and remember `sync.ps1 map-to-game` after `greybox.py setup`!).
+- **Keep `scene.py` wall-building front faces aligned with `greybox.py`:** `_make_wall_building_model()` is placed at `(bl + br) / 2` (which is already at `d0 = 2` inner / `-4` outer), so its front face must sit at `b.depth - d0`, matching `g["poly"]` so flush door/window models align identically in both BO3 and the browser.

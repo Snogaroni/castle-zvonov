@@ -156,10 +156,7 @@ def _benches():
 
 
 def lectern(b):
-    b.round("PLINTH", 0, 0, 10, 0, 5, 8)
-    b.box("DOOR_WOOD", -3, 3, -3, 3, 5, 40)
-    b.side("DOOR_WOOD", [(-9, 38), (10, 46), (10, 48.4), (-9, 40.4)], -12, 12)
-    b.box("DOOR_WOOD", -10, -8.4, -12, 12, 38, 43)
+    b.model("zvonov_lectern", 0, 0, 0)
     b.model("p7_book_vintage_open_01", 0, 0, 44.6, (-22, 0, 0), .95)
     b.block("stand", -10, 10, -12, 12, 50)
 
@@ -184,19 +181,13 @@ def _altar():
     for s in (-1, 1):
         for w, high in ((54, 15), (82, 11)):
             z = top if w < 66 else 54.5
-            a.round("BRASS", -14, s * w, 4.5, z, z + 2, 2)
-            a.round("BRASS", -14, s * w, 1.3, z + 2, z + high, 1.3, 6)
-            a.round("BRASS", -14, s * w, 1.5, z + high, z + high + 2, 4)
-            a.model("p7_candle_tall_on", -14, s * w, z + high + 2, 50 * w)
+            a.model("zvonov_altarcandle", -14, s * w, z, 50 * w, round((high + 2) / 17, 3))
+            a.model("p7_candle_tall_on", -14, s * w, z + high + 1.4, 50 * w)
     a.model("p7_book_vintage_open_01", -12, 22, top, 180)
     goblet(a, -12, -14, top)
-    # A little casket shaped like a house, for a holy bone
-    a.box("BRASS", -26, -14, -42, -24, top, top + 8)
-    a.side("RED", [(-27, top + 8), (-13, top + 8), (-20, top + 15)], -43, -23)
-    # A cross in the middle
-    a.round("BRASS", -24, 0, 5, top, top + 3, 2)
-    a.box("BRASS", -25, -23, -1.2, 1.2, top + 3, top + 31)
-    a.box("BRASS", -25, -23, -8, 8, top + 20, top + 22.6)
+    # A gilded Gothic casket shaped like a house, for a holy bone, and a cast-brass altar cross
+    a.model("zvonov_reliquary", -20, -33, top)
+    a.model("zvonov_altarcross", -24, 0, top)
 
     # The altarpiece: a painted panel with two wings, and the bell in the middle of it
     back = -deep + 14
@@ -308,8 +299,8 @@ def fireplace(a, h=60, crest="RED"):
 
 
 def pelt(a, d, w, size=1.0):
-    """A bear's skin on the floor."""
-    PARTS.append(("prism", "FUR", [a.spot(d + p * size, w + q * size) for p, q in ((-33, -30), (-11, -40), (23, -26), (33, 0), (21, 30), (-15, 38), (-35, 24))], a.z, a.z + 1.6, (1, 0)))
+    """A sculpted bearskin rug on the floor."""
+    a.model("zvonov_pelt", d, w, 0, 0, size)
 
 
 def _fireplace():
@@ -445,8 +436,8 @@ def _guards():
     goblet(b, 17, -8, 35, "SILVER")
     b.model("p7_candle_med_on", 27, -3, 35)
     b.block("barrel", 6, 46, -20, 20)
-    b.model("p7_stool_round_wood", 30, 34, 0, 20)
-    b.model("p7_stool_round_wood", 52, -24, 0, 70)
+    b.model("zvonov_stool", 30, 34, 0, 20)
+    b.model("zvonov_stool", 52, -24, 0, 70)
     a = at(349, -560, W, "Cloak room")
     pegs(a, -26, 26, ["GREEN", None, "RED", "LINEN"])
     b = at(147, -560, E, "Cloak room")
@@ -478,22 +469,19 @@ def _study():
 
 
 def books(a, w1, w2, d1, d2, high, seed=1388, block=True):
-    """A full bookcase."""
+    """Sculpted oak bookcase(s) packed with leather-bound medieval books."""
     rng = random.Random(seed)
-    for w in (w1, w2 - 3):
-        a.box("DOOR_WOOD", d1, d2, w, w + 3, 0, high)
-    a.box("DOOR_WOOD", d1, d1 + 1.5, w1 + 3, w2 - 3, 0, high)
-    a.box("DOOR_WOOD", d1 - 1, d2 + 1, w1 - 1.5, w2 + 1.5, high, high + 3)
-    for z in range(5, int(high) - 14, 20):
-        a.box("PLANK", d1 + 1.5, d2, w1 + 3, w2 - 3, z, z + 2)
-        w = w1 + 4
-        while w < w2 - 9:
-            if rng.random() < .22:
-                w += rng.uniform(4, 9)
-                continue
-            thick, tall = rng.uniform(2.6, 5), rng.uniform(10, 15)
-            a.box(rng.choice(("RED", "GREEN", "RIDGE", "DOOR_WOOD", "FUR")), d1 + 2, d2 - rng.uniform(1, 3), round(w, 1), round(w + thick, 1), z + 2, round(z + 2 + tall, 1))
-            w += thick + .3
+    span, tall = w2 - w1, high >= 98
+    count = 2 if span > 74 else 1
+    case, shelves = ("zvonov_bookcase", 5) if tall else ("zvonov_bookcaselow", 4)
+    sc = round(min(1.0, (span / count) / 58), 3)
+    for k in range(count):
+        mw = (w1 + w2) / 2 if count == 1 else w1 + span * (k + .5) / count
+        a.model(case, d1, mw, 0, 0, sc)
+        for s in range(shelves):
+            z = round((7 + 20 * s) * sc, 2)
+            for off in (-17, 0, 17):
+                a.model(f"zvonov_books{rng.randint(1, 5)}", round(d1 + 1.6 * sc, 2), round(mw + off * sc, 2), z, 0, sc)
     if block:
         a.block("books", 0, d2 + 1, w1 - 1, w2 + 1, 84)
 

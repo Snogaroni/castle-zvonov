@@ -1,5 +1,5 @@
 // Parallel worker for sculpting, unwrapping, and baking Castle Zvonov's props.
-importScripts('/statue/clay.js', '/statue/bake.js', 'props.js', 'skin.js', 'rooms.js');
+importScripts('/statue/clay.js', '/statue/bake.js', 'props.js', 'skin.js', 'rooms.js', 'rooms2.js', 'doors.js', 'yard2.js');
 
 const CACHE = new Map();
 function getLumps(prop) {

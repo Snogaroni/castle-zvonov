@@ -260,6 +260,34 @@ def drift(x, y, z, long, wide, yaw, high, seed, n=14, m=8):
     return [list(line) for line in zip(*rows)]
 
 
+@lru_cache(maxsize=None)
+def horizon_sheets():
+    """Water-tight rolling Bohemian hillside patches wrapping the outer meadow up to the skybox walls."""
+    wx0, wy0, wx1, wy1 = V.WORLD
+    fx0, fy0, fx1, fy1 = V.HILL_FOOT
+    span = lambda a, b, n: [round(a + (b - a) * k / n, 1) for k in range(n + 1)]
+    xs = span(wx0, fx0, 8) + span(fx0, fx1, 28)[1:] + span(fx1, wx1, 8)[1:]
+    ys = span(wy0, fy0, 8) + span(fy0, fy1, 32)[1:] + span(fy1, wy1, 8)[1:]
+    # Tile the 4 outer strips on this single shared grid so corners meet with zero seams
+    strips = [
+        ("hill W", range(0, 8), range(0, len(ys) - 1)),
+        ("hill E", range(len(xs) - 9, len(xs) - 1), range(0, len(ys) - 1)),
+        ("hill S", range(8, len(xs) - 9), range(0, 8)),
+        ("hill N", range(8, len(xs) - 9), range(len(ys) - 9, len(ys) - 1)),
+    ]
+    out, step = [], 10
+    for tag, ir, jr in strips:
+        i0, i1, j0, j1 = ir.start, ir.stop, jr.start, jr.stop
+        for ci, a in enumerate(range(i0, i1, step)):
+            b = min(i1, a + step)
+            for cj, c in enumerate(range(j0, j1, step)):
+                d = min(j1, c + step)
+                # Outer index increasing in x, inner increasing in y -> faces UP (+z) in BO3 & walk.html
+                rows = [[(xs[i], ys[j], V.horizon_z(xs[i], ys[j])) for j in range(c, d + 1)] for i in range(a, b + 1)]
+                out.append((f"{tag} {ci}_{cj}", rows))
+    return out
+
+
 def laid():
     """Every sheet with one of our own pictures on it, with the stains laid over the ground."""
     return [(name, picture, over(rows) if picture == "stains" else rows) for name, picture, rows in V.SHEETS]

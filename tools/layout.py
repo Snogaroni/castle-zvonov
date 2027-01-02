@@ -1170,6 +1170,33 @@ def door_arch(d):
 RF.make(OVAL_OUT, INNER_BUILDINGS + OUTER_BUILDINGS, building_geom, [(d, door_arch(d)[1]) for d in DOORS if d.z == 208])
 
 
+def _wall_building_doors(_done=[]):
+    """Sculpted oak doors, shuttered windows, and warm candlelit leaded windows for all 22 wall buildings."""
+    if _done or any(m[0] == "zvonov_walldoor" for m in V.MODELS):
+        return
+    _done.append(1)
+    for b in ALL_WALL_BUILDINGS:
+        g = building_geom(b)
+        bl, br = g["bl"], g["br"]
+        (nx, ny), (tx, ty) = g["n"], g["t"]
+        back = 2 if b.side == "in" else -4
+        front, hw, zb = b.depth, b.width / 2, b.base_z
+        h, yaw = zb + b.h_wall, g["yaw"]
+        ox, oy = (bl[0] + br[0]) / 2, (bl[1] + br[1]) / 2
+        at = lambda w: (round(ox + nx * (front - back) + tx * w, 2), round(oy + ny * (front - back) + ty * w, 2))
+        if b.h_wall >= 164:
+            V.MODELS.append(("zvonov_walldoor", *at(0), zb, yaw, 1))
+        wz = min(h - 42, zb + 112)
+        win = "zvonov_winopen" if b.glow else "zvonov_winshutter"
+        sides = (-1, 1) if b.width >= 210 else (1,)
+        frac = .66 if (b.glow and b.width < 210) else .6
+        for side in sides:
+            V.MODELS.append((win, *at(round(side * hw * frac)), wz, yaw, 1))
+
+
+_wall_building_doors()
+
+
 def _arches():
     out = C.wall_arches()
     for d in DOORS:

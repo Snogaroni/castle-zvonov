@@ -367,7 +367,7 @@ def _make_wall_building_model(tag, b):
     """One house against the wall, without its roof: that's in tools/roofs.py (X = depth away from wall)."""
     m = model(tag)
     hw = b.width * 0.5
-    d = b.depth
+    d = b.depth - (2 if b.side == "in" else -4)
     h = b.h_wall
     wall_col = {
         "stone": LIMESTONE,
@@ -379,28 +379,17 @@ def _make_wall_building_model(tag, b):
     wall_pat = PLANKS if b.wall_mat == "wood" else STONE
     plinth_col = CRYPT_GRANITE if b.wall_mat == "dark_stone" else MOSS_STONE
 
-    m.box(-4, -hw, -32, d, hw, 52, plinth_col, STONE)
-    m.box(-4, -hw, 52, d, hw, h, wall_col, wall_pat)
+    m.box(0, -hw, -32, d, hw, 52, plinth_col, STONE)
+    m.box(0, -hw, 52, d, hw, h, wall_col, wall_pat)
 
     if b.wall_mat in ("plaster", "wood"):
         beam = DARK_OAK
         m.box(d - 2, -hw - 2, 50, d + 4, hw + 2, 60, beam)
         m.box(d - 2, -hw - 2, h - 10, d + 4, hw + 2, h + 2, beam)
-        for py in (-hw - 2, 0, hw - 6):
+        for py in (-hw - 2, hw - 6):
             m.box(d - 2, py, 52, d + 4, py + 8, h, beam)
         for sy in (-hw - 3, hw - 5):
-            m.box(-4, sy, h - 10, d + 3, sy + 8, h, beam)
-
-    if b.glow:
-        win_z = min(h - 36, max(84, h * 0.56))
-        win_ys = (-hw * 0.42, hw * 0.42) if b.width >= 210 else (0,)
-        for wy in win_ys:
-            m.box(d - 1, wy - 14, win_z - 16, d + 4, wy + 14, win_z + 16, DARK_OAK)
-            m.box(d + 1, wy - 9, win_z - 11, d + 5, wy + 9, win_z + 11, TORCH_GLOW, GLOW)
-
-    if h >= 164:
-        m.box(d - 1, -22, 0, d + 4, 22, 86, DARK_OAK, PLANKS)
-        m.box(d - 2, -26, 84, d + 6, 26, 94, STONE_DARK, STONE)
+            m.box(0, sy, h - 10, d + 3, sy + 8, h, beam)
 
 
 def _round_tower(world, cx, cy, z1, z2, r=92, col=LIMESTONE):
@@ -441,7 +430,7 @@ def scene():
     rng = random.Random(1388)
     world, solids, place, boards, labels, statues = Shapes(), [], [], [], [], []
     prop_atlases = []
-    for atlas in ("props", "props2", "props3", "props4", "props5", "props6", "props7", "props8"):
+    for atlas in ("props", "props2", "props3", "props4", "props5", "props6", "props7", "props8", "props9", "props10", "props11"):
         pfile = L.ROOT / "tools" / "props" / f"{atlas}.json"
         if pfile.exists():
             prop_atlases.append((atlas, json.loads(pfile.read_text()), []))
@@ -728,9 +717,10 @@ def scene():
     for i in range(60):
         a = i / 60 * 2 * pi
         rx, ry = 2900 + (i * 197) % 1000, 2600 + (i * 163) % 900
-        if V.near_village(cos(a) * rx, 64 + sin(a) * ry, 220):
+        tx, ty = cos(a) * rx, 64 + sin(a) * ry
+        if V.near_village(tx, ty, 220):
             continue
-        put("pine" if i % 3 else "oak_tree", cos(a) * rx, 64 + sin(a) * ry, -8, yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
+        put("pine" if i % 3 else "oak_tree", tx, ty, max(-8, V.horizon_z(tx, ty) - 4), yaw=i * 37, bump=False, size=1.1 + (i % 4) * 0.25)
 
     for kind, x, y, z, yaw, size in V.TREES:
         put("pine" if "pine" in kind else "oak_tree", x, y, z + 2, yaw=yaw, bump=False, size=round(size * (1.9 if "pine" in kind else 1.1), 2))
@@ -786,24 +776,20 @@ def scene():
         down.rod(a, b, r * 2, IRON)
     doors.append({"n": d.n, "zones": [d.a, d.b], "to": [zone_names[d.a], zone_names[d.b]], "cost": d.cost, "z": d.z, "rect": [d.x1, V.BANK, d.x2, d.y2], "at": [0, V.OUT - 20, 0],
                   "shapes": shut, "open": down, "solid": [d.x1, V.BANK, 0, d.x2, d.y2, V.LEAF]})
-    def swing(leaves):
-        shut, ajar = Shapes(), Shapes()
-        for bits, hinge, angle in leaves:
-            for stuff, poly, z1, z2 in bits:
-                colour, pattern = STUFF[stuff]
-                shut.slab(2, z1, z2, poly, colour, pattern)
-                ajar.slab(2, z1, z2, V.turned(poly, hinge, angle), colour, pattern)
+    def swing_models(leaves):
+        shut = [[l["model"][7:], *l["at"], l["z"], l["yaw"], 1] for l in leaves]
+        ajar = [[l["model"][7:], *l["at"], l["z"], l["open"], 1] for l in leaves]
         return shut, ajar
     for n, h in W.SWINGS.items():
         d = L.DOOR_BY_NUM[n]
-        shut, ajar = swing(h["leaves"])
+        shut, ajar = swing_models(h["leaves"])
         doors.append({"n": n, "zones": [d.a, d.b], "to": [zone_names[d.a], zone_names[d.b]], "cost": d.cost, "z": d.z, "rect": [d.x1, d.y1, d.x2, d.y2], "at": [(d.x1 + d.x2) / 2, (d.y1 + d.y2) / 2, 0],
-                      "shapes": shut, "open": ajar, "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 188]})
+                      "shapes": [], "models": shut, "openModels": ajar, "solid": [d.x1, d.y1, d.z, d.x2, d.y2, d.z + 188]})
     for h in V.HOUSE_DOORS:
-        shut, ajar = swing(h["leaves"])
+        shut, ajar = swing_models(h["leaves"])
         x1, y1, x2, y2 = L.poly_bbox(h["poly"])
         doors.append({"n": h["n"], "zones": [h["zone"], h["name"]], "to": [zone_names[h["zone"]], "the " + h["name"]], "cost": h["cost"], "z": h["z"], "rect": [x1, y1, x2, y2],
-                      "at": [*h["middle"], 0], "shapes": shut, "open": ajar, "solid": [x1, y1, h["z"], x2, y2, h["z"] + h["high"], h["poly"]]})
+                      "at": [*h["middle"], 0], "shapes": [], "models": shut, "openModels": ajar, "solid": [x1, y1, h["z"], x2, y2, h["z"] + h["high"], h["poly"]]})
 
     spawns = [
         {"n": s.name, "x": s.x, "y": s.y, "z": s.z, "zone": zkey}
@@ -864,13 +850,13 @@ def scene():
         "ovalIn": L.OVAL_IN,
         "outside": V._whole(V.PALISADE),
         "fields": fields,
-        "world_": list(V.WORLD),
+        "world_": list(V.MEADOW),
         "ovalMidIn": L.OVAL_MID_IN,
         "ovalOut": L.OVAL_OUT,
         "boards": boards,
         "paintings": {name: _picture(name.replace("_", "-")) for name in V.PAINTINGS},
         "statue": {"at": statues, "lamp": light.STATUE_LAMP, "parts": json.loads((L.ROOT / "tools" / "statue" / "king-statue.json").read_text()), "look": _picture("king-statue"), "shape": _picture("king-statue-shape")},
-        "props": [{"at": at_list, "parts": parts, "look": _picture(atlas), "shape": _picture(f"{atlas}-shape")} for atlas, parts, at_list in prop_atlases if at_list],
+        "props": [{"name": atlas, "at": at_list, "parts": parts, "look": _picture(atlas), "shape": _picture(f"{atlas}-shape")} for atlas, parts, at_list in prop_atlases if at_list or atlas == "props10"],
         "signs": {"at": [[*[v for spot in s["at"] for v in spot], *V.sign_picture(s), int(s["back"] not in (None, "whitewash"))] for s in V.SIGNS],
                   "look": "data:image/webp;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / "signs-small.webp").read_bytes()).decode()},
         "labels": labels,
@@ -917,7 +903,7 @@ def _hills(colours):
         x, y = next((p[0], p[1]) for row in rows for p in row if p[2] > z)
         zone = next(fs.zone for fs in L.FLOOR_SLABS if fs.z == z and fs.zone in HL.YARDS and L.point_in_poly(x, y, fs.poly))
         out.append([z, (rows[0][0][0] - HL.X0) // HL.CELL, (rows[0][0][1] - HL.Y0) // HL.CELL, len(rows) - 1, len(rows[0]) - 1, colours[zone]])
-    earth = [[rows, "#6a5a45"] for _, rows in V.EARTH] + [[HL.drift(*drift, 40 + k), "#6a5b46" if drift[2] == 0 else "#6f5f4b"] for k, (_, *drift) in enumerate(ATM.DRIFTS)]
+    earth = [[rows, "#6a5a45"] for _, rows in V.EARTH] + [[HL.drift(*drift, 40 + k), "#6a5b46" if drift[2] == 0 else "#6f5f4b"] for k, (_, *drift) in enumerate(ATM.DRIFTS)] + [[rows, "#3c4b2b"] for _, rows in HL.horizon_sheets()]
     return {"at": [HL.X0, HL.Y0, HL.CELL, nx, ny], "high": base64.b64encode(high).decode(), "sunk": HL.SUNK, "sheets": out, "earth": earth}
 
 

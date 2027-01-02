@@ -593,5 +593,60 @@ async function makeProps(side = 4096, say = () => {}, only = null) {
     ], 4, 520, 520);
   }
 
+  if (want('props9')) {
+    const a9 = await buildAtlas('props9', PROPS9, side, say);
+    stats.props9 = a9.stats; say('Taking pictures of atlas 9...'); initPreview(a9.look, a9.bend);
+    await renderSheet(a9.modelMap, 'preview-rooms2.jpg', [
+      ['Orrery (Star Room)', [['orrery']], [120, -68, 72], [0, 0, 44], 106],
+      ['Celestial Star Chart', [['starchart']], [64, -22, 8], [1, 0, 0], 52],
+      ['Carved Toy Horse', [['toyhorse']], [38, -28, 22], [2, 0, 15], 34],
+      ['Toy Castle & Lead Knights', [['toysoldiers']], [44, -28, 28], [-2, 0, 8], 38],
+      ['Snogomir Game Table & Chess', [['gametable']], [96, -54, 62], [0, 0, 20], 80],
+      ['Medieval War Crossbow', [['crossbow']], [30, -22, 22], [2, 0, 3], 32],
+      ['Bolt Keg & Feathered Bolts', [['boltbarrel']], [52, -32, 34], [0, 0, 18], 44],
+      ['Watchman Straw Bed & Fur', [['strawbed']], [78, -56, 48], [0, 0, 6], 74],
+      ['Crimson Armour & Skull Helm', [['armourred']], [106, -42, 54], [2, 0, 40], 88],
+      ['Green Armour & Skull Helm', [['armourgreen']], [106, 42, 54], [2, 0, 40], 88],
+      ['Mounted Stag Skull & Antlers', [['antlers']], [78, -42, 24], [5, 0, 16], 66],
+      ['Gothic Reading Lectern', [['lectern']], [68, -44, 38], [0, 0, 24], 58],
+    ], 4, 520, 520);
+  }
+
+  if (want('props10')) {
+    const a10 = await buildAtlas('props10', PROPS10, side, say);
+    stats.props10 = a10.stats; say('Taking pictures of atlas 10...'); initPreview(a10.look, a10.bend);
+    await renderSheet(a10.modelMap, 'preview-doors.jpg', [
+      ['Wall-Building Oak Door', [['walldoor']], [132, -52, 54], [2, 0, 46], 108],
+      ['Closed Shuttered Window', [['winshutter']], [70, -34, 14], [2, 0, 0], 56],
+      ['Open Lit Leaded Window', [['winopen']], [96, -40, 18], [2, 0, 0], 72],
+      ['Village Double House Door', [['housedoor']], [175, -72, 68], [2, 0, 60], 144],
+      ['Tithe Barn Double Z-Doors', [['barndoor']], [235, -95, 22], [2, 0, 2], 192],
+      ['Village Shuttered Window', [['shellwin']], [94, -44, 18], [2, 0, 0], 74],
+      ['Wayside Chapel Lancet Window', [['chapelwin']], [88, -38, 16], [2, 0, 2], 70],
+      ['Walk-In Open Window Frame', [['winframe'], ['shutter', [2.5, -34, 0]], ['shutter', [2.5, 34, 0], [0, 0, 0]]], [128, -56, 22], [-4, 0, 0], 98],
+      ['Swinging Double Door (Closed)', [['doorleafl', [0, -56, 0]], ['doorleafr', [0, 56, 0]]], [185, -72, 66], [0, 0, 56], 150],
+      ['Swinging Double Door (Back Z-Brace)', [['doorleafl', [0, -56, 0]], ['doorleafr', [0, 56, 0]]], [-185, -72, 66], [0, 0, 56], 150],
+    ], 5, 480, 500);
+  }
+
+  if (want('props11')) {
+    const a11 = await buildAtlas('props11', PROPS11, side, say);
+    stats.props11 = a11.stats; say('Taking pictures of atlas 11...'); initPreview(a11.look, a11.bend);
+    await renderSheet(a11.modelMap, 'preview-yard2.jpg', [
+      ['High Altar Gothic Cross', [['altarcross']], [44, -22, 22], [0, 0, 17], 40],
+      ['High Altar Brass Candlestick', [['altarcandle']], [26, -16, 14], [0, 0, 9], 24],
+      ['High Altar Reliquary Casket', [['reliquary']], [28, -20, 14], [0, 0, 8], 26],
+      ['Chopping Block & Wedged Axe', [['choppingblock']], [62, -44, 34], [-4, 0, 18], 52],
+      ['Sawhorse, Log & Crosscut Saw', [['sawhorse']], [106, -68, 48], [0, 0, 20], 92],
+      ['Medieval Farm Goose', [['goose']], [40, -28, 18], [2, 0, 13], 34],
+      ['Curled Sleeping Barn Cat', [['cat']], [24, -18, 14], [1, 0, 4], 24],
+      ['Havel\'s Label-Eating Goat', [['goat']], [78, -58, 34], [6, 0, 23], 66],
+      ['Bound Oak Tonic Tankard', [['mug']], [18, -14, 10], [0, 1, 5], 16],
+      ['Hammered Copper Alembic Still', [['stillpot']], [132, -88, 66], [0, 18, 40], 116],
+      ['Wrought-Iron Hanging Lantern', [['lantern']], [34, -22, 16], [0, 0, 11], 32],
+      ['Tripod Iron Fire Brazier', [['firebasket']], [68, -46, 36], [0, 0, 24], 58],
+    ], 4, 520, 520);
+  }
+
   return stats;
 }

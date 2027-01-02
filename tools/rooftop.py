@@ -464,7 +464,7 @@ def _ringer():
         pillow(a, d, w, z, turn, .9)
     sign(a, 20, 0, ("IT WAS", "NOT ME"), 11, 44, 40)
     a.block("sign", -10, 24, -44, 44, 84)
-    a.model("p7_stool_round_wood", 70, 74, 0)
+    a.model("zvonov_stool", 70, 74, 0)
     a.round("BRASS", 70, 74, 3, 17, 20, 5, 8)  # a bowl of wax, for his ears
     a.round("LIME", 70, 74, 4.4, 19.6, 20.4, 4.4, 8)
     for k in range(4):  # and the rope, which somebody cut to stop him
@@ -604,7 +604,7 @@ def _music():
     a.rod("LOG", (40, -44, 29.6), (54, -36, 29.6), .6)
     a.rod("LOG", (64, -30, .8), (76, -24, .8), .6)
     for w in (-58, 24, 58):
-        a.model("p7_stool_round_wood", 66, w, 0)
+        a.model("zvonov_stool", 66, w, 0)
     # Two long trumpets on a stand, with the bell on their flags
     for w in (10, 70):
         a.rod("BEAM", (22, w, 0), (22, w, 62), 1.8)

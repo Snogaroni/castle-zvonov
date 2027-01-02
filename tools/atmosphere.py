@@ -459,7 +459,7 @@ def make(oval_mid_in, oval_mid_out):
         ww_mids.append((seg, cx, cy, yaw))
 
     # --- 2. Gentle off-axis sightline & flow breaks in the wide-open North Abbey yard ---------
-    _cloister_ruin("Abbey ruin W", -190, 1280, 64, 24, 1411)
+    _cloister_ruin("Abbey ruin W", 165, 1296, 64, 18, 1411)
     _cloister_ruin("Abbey ruin E", 520, 1265, 64, -29, 1417)
     # Subtle off-axis mossy stone markers along edges (strictly walk-around clear of paths)
     for tag, x, y, z, yaw, seed in (

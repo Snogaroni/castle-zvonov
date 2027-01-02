@@ -726,7 +726,7 @@ def _digger():
     spade(a, -28, 13)
     spade(a, -6, 12, blade=False)
     a.model("p7_ven_old_wood_bucket_01", 14, 14, 0, 20)
-    a.model("p7_stool_round_wood", 20, 38, 0)
+    a.model("zvonov_stool", 20, 38, 0)
     jug(a, 20, 40, 17)
     a.model("p7_rope_coiled_hanging", 4, 58, 58, 0, .8)
     a.block("tools", 0, 26, -52, 48)

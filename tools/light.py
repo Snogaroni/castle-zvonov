@@ -425,7 +425,7 @@ def things():
     fog_common = {"classname": "volume_worldfog", "AUTO_PRIORITY": 1, "BANK_1": 1, "BANK_2": 1, "BANK_3": 1,
                   "DISABLE_FOG": 0, "ENABLE_SUN_FOG": 1, "LIGHTSTATE_1": 1, "LIGHTSTATE_2": 0, "LIGHTSTATE_3": 0, "LIGHTSTATE_4": 0, "spawnflags": 6663}
     for name, fsi, fogtime, box in (
-        ("fog_dusk_world", "zvonov_fog", 1.5, (-2752, -3712, -200, 2752, 2560, 1440)),
+        ("fog_dusk_world", "zvonov_fog", 1.5, (V.WORLD[0] + 128, V.WORLD[1] + 128, -200, V.WORLD[2] - 128, V.WORLD[3] - 128, 1440)),
         ("fog_crypt", "zvonov_fog_crypt", 1.8, (-820, -580, -160, 820, 720, 32)),
     ):
         out.append(M.entity(name, {**fog_common, "name": name, "fsi": fsi, **{f"fsi_{n}": fsi for n in range(1, 5)}, "fogtime": fogtime},

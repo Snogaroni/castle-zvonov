@@ -1076,12 +1076,9 @@ function setUpDrawing() {
     return [[cy * cp, sy * cp, -sp], [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr], [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr]];
   };
   const propList = Array.isArray(D.props) ? D.props : (D.props && D.props.at ? [D.props] : []);
-  const propSets = propList.map(set => {
-    const decoded = {}, arr = [];
-    for (const [pname, parts] of Object.entries(set.parts)) {
-      decoded[pname] = Object.entries(parts).map(([stuff, o]) => [stuff === 'brass' ? 1 : stuff === 'iron' ? .65 : 0, new Int16Array(raw(o.at)), new Int8Array(raw(o.way)), new Uint16Array(raw(o.pic)), new Uint16Array(raw(o.tri))]);
-    }
-    for (const [pname, x, y, z, turn, sz] of set.at) {
+  const packProps = (decoded, list) => {
+    const arr = [];
+    for (const [pname, x, y, z, turn, sz] of list) {
       const [pitch, yaw, roll] = Array.isArray(turn) ? turn : [0, turn, 0], R = spin3(yaw, pitch, roll);
       const px = x + R[0][0] * 6, py = y + R[0][1] * 6, pz = z + 16;
       const inside = D.inside.some(([rx, ry, rw, rh, z1, z2, c, d]) => Math.abs((px - rx) * c + (py - ry) * d) < rw + 4 && Math.abs((py - ry) * c - (px - rx) * d) < rh + 4 && pz >= z1 && pz < z2) ? 1 : 0;
@@ -1099,17 +1096,26 @@ function setUpDrawing() {
         }
       }
     }
-    if (!arr.length) return null;
-    return {
-      buf: buffer(new Float32Array(arr), [[3, 0], [3, 3], [2, 6], [2, 8]], 10),
-      pics: ['look', 'shape'].map(k => {
-        const t = texture(paper(4, 4)), im = new Image();
-        im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
-        im.src = set[k];
-        return t;
-      })
-    };
-  }).filter(Boolean);
+    return arr.length ? buffer(new Float32Array(arr), [[3, 0], [3, 3], [2, 6], [2, 8]], 10) : null;
+  };
+  const propSets = propList.map(set => {
+    const decoded = {};
+    for (const [pname, parts] of Object.entries(set.parts)) {
+      decoded[pname] = Object.entries(parts).map(([stuff, o]) => [stuff === 'brass' ? 1 : stuff === 'iron' ? .65 : 0, new Int16Array(raw(o.at)), new Int8Array(raw(o.way)), new Uint16Array(raw(o.pic)), new Uint16Array(raw(o.tri))]);
+    }
+    const buf = packProps(decoded, set.at);
+    const pics = ['look', 'shape'].map(k => {
+      const t = texture(paper(4, 4)), im = new Image();
+      im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+      im.src = set[k];
+      return t;
+    });
+    return { name: set.name, decoded, buf, pics };
+  });
+  const doorAtlas = propSets.find(s => s.name === 'props10') || propSets.find(s => s.decoded.doorleafl);
+  const doorProps = doorAtlas ? D.doors.filter(d => d.models && d.models.length).map(d => ({
+    n: d.n, shut: packProps(doorAtlas.decoded, d.models), open: d.openModels ? packProps(doorAtlas.decoded, d.openModels) : null, pics: doorAtlas.pics
+  })) : [];
   const writing = [];  // every sign: where, which way it faces, where in the picture, if it's cut out, and if it's indoors
   for (const s of D.signs.at) {
     const q = [0, 1, 2, 3].map(k => s.slice(k * 3, k * 3 + 3)), [l, t, r, b, cut] = s.slice(12), long = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), face = [(q[1][1] - q[0][1]) / long, (q[0][0] - q[1][0]) / long, 0];
@@ -1200,7 +1206,8 @@ function setUpDrawing() {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
     gl.useProgram(depth.pr);
     gl.uniformMatrix4fv(depth.u.uSun, false, sunView);
-    for (const m of [world, statue, ...propSets.map(s => s.buf)]) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    for (const m of [world, statue, ...propSets.map(s => s.buf).filter(Boolean)]) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    for (const d of doorProps) { const m = opened.has(d.n) ? d.open : d.shut; if (m) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); } }
     drawDoors();
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1260,9 +1267,13 @@ function setUpDrawing() {
     gl.uniform1i(carved.u.uLook, 0); gl.uniform1i(carved.u.uShape, 2); gl.uniform3fv(carved.u.uLamp, D.statue.lamp);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, statuePics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, statuePics[0]);
     gl.bindVertexArray(statue.vao); gl.drawArrays(gl.TRIANGLES, 0, statue.n);
-    for (const s of propSets) {
+    for (const s of propSets) if (s.buf) {
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.pics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.pics[0]);
       gl.bindVertexArray(s.buf.vao); gl.drawArrays(gl.TRIANGLES, 0, s.buf.n);
+    }
+    if (doorProps.length) {
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, doorProps[0].pics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, doorProps[0].pics[0]);
+      for (const d of doorProps) { const m = opened.has(d.n) ? d.open : d.shut; if (m) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); } }
     }
     const write = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, signPic); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.bindVertexArray(lettering.vao); gl.drawArrays(gl.TRIANGLES, 0, lettering.n); gl.disable(gl.POLYGON_OFFSET_FILL); };
     const drape = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); for (const c of cloths) if (c.cut === cut) { gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.bindVertexArray(c.buf.vao); gl.drawArrays(gl.TRIANGLES, 0, c.buf.n); } gl.disable(gl.POLYGON_OFFSET_FILL); };

@@ -40,25 +40,12 @@ BOYS = on(768, 441, E, "Stable boys")
 
 def goose(a, d, w, z=0, turn=0):
     """From the crate in the South Gate Yard."""
-    b = turned(a, d, w, turn)
-    b.loft("LIME", (-8, 7, -3.5, 3.5), (-12, 9, -5.4, 5.4), z + 5, z + 10)
-    b.loft("LIME", (-12, 9, -5.4, 5.4), (-9, 5, -2.6, 2.6), z + 10, z + 15)
-    b.rod("LIME", (7, 0, z + 11), (10, 0, z + 24), 1.6)
-    b.round("LIME", 10.6, 0, 2.5, z + 22.6, z + 27, 1.7, 7)
-    b.rod("GOLD", (12.4, 0, z + 25), (16.6, 0, z + 24.2), .9)
-    for s in (-1, 1):
-        b.rod("GOLD", (0, s * 2, z), (0, s * 2, z + 6), .7)
+    a.model("zvonov_goose", d, w, z, turn)
 
 
 def cat(a, d, w, z, turn=0, k=1.0, stuff="SOOT"):
     """Asleep, and curled up."""
-    b = turned(a, d, w, turn)
-    b.round(stuff, 0, 0, 7 * k, z, z + 3.4 * k, 7.4 * k, 9)
-    b.round(stuff, 0, 0, 7.4 * k, z + 3.4 * k, z + 6.4 * k, 3.6 * k, 9)
-    b.round(stuff, 6.4 * k, 3 * k, 3.3 * k, z + .6, z + 5.6 * k, 2.4 * k, 7)
-    for s in (-1, 1):
-        b.round(stuff, 6.2 * k, (3 + s * 1.9) * k, 1.3 * k, z + 5 * k, z + 8 * k, .2, 4)
-    b.rod(stuff, (-5 * k, -5 * k, z + 1.5 * k), (6 * k, -5.6 * k, z + 1.5 * k), 1.4 * k)
+    a.model("zvonov_cat", d, w, z, turn, round(k, 3))
 
 
 def straw(a, d, w, r, turn=0):
@@ -92,7 +79,7 @@ def _turnip():
     a.round("DOOR_WOOD", -7, 27, 4.2, 1, 5, 3, 8)
     a.round("SILVER", -7, 27, 4.6, 0, 1, 4.6, 8)
     a.round("DOOR_WOOD", 21, 18, 3.2, 18, 22, 4, 8)   # the last one
-    a.model("p7_stool_round_wood", 21, 18, 0, 0, .9)
+    a.model("zvonov_stool", 21, 18, 0, 0, .9)
     # His head, with the good hat
     flat(a, "LIME", [(46, 91), (54, 92), (75, 74), (74, 69), (66, 69), (48, 80)], -3.6, 3.6)
     flat(a, "LIME", [(50, 78), (57, 75), (71, 66), (68, 62.6), (54, 68)], -2.6, 2.6)

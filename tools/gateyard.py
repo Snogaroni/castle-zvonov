@@ -87,13 +87,8 @@ def coins(a, d, w, z, n, stuff="BRASS"):
 
 
 def fire_basket(a, d, w, tag):
-    for k in range(3):
-        t = radians(90 + 120 * k)
-        a.rod("IRON", (d + cos(t) * 13, w + sin(t) * 13, 0), (d + cos(t) * 7, w + sin(t) * 7, 30), 1.1)
-    a.round("IRON", d, w, 9, 25, 37, 14, 8)
-    a.model("p7_log_wood_small_02", d, w, 33, 20, .7)
-    a.model("p7_log_wood_small_01", d, w, 37, 110, .7)
-    FIRES.append((tag, *a.spot(d, w), a.z + 41, a.yaw))
+    a.model("zvonov_firebasket", d, w, 0, round((d * 17 + w * 23) % 360), .82)
+    FIRES.append((tag, *a.spot(d, w), a.z + 39, a.yaw))
 
 
 # --- The middle -------------------------------------------------------------------------------
@@ -316,7 +311,7 @@ def _guards():
     pillow(a, 13, -80, 18, 90, .8)
     fire_basket(a, 46, -66, "Guards' fire")
     a.model("p7_barrel_vintage_wood", 20, 48, 0, 20)
-    a.model("p7_stool_round_wood", 48, 52, 0, 0)
+    a.model("zvonov_stool", 48, 52, 0, 0)
     for d, w in ((16, 44), (22, 51)):
         a.box("LIME", d, d + 2, w, w + 2, 32.8, 34.8)
     jug(a, 24, 43, 32.8)

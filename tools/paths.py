@@ -56,7 +56,7 @@ def corners(d, skip):
     best, run = (0, 0), 0
     for i in range(n):
         p = f[4 * i:4 * i + 3]
-        run = run + 1 if all(abs(v) < 100 and (v == 0 or abs(v) > 1e-4) for v in p) and max(map(abs, p)) > 1 else 0
+        run = run + 1 if all(abs(v) < 150 and (v == 0 or abs(v) > 1e-20) for v in p) and max(map(abs, p)) > 1 else 0
         best = max(best, (run, skip + 16 * (i - run + 1)))
     return best
 

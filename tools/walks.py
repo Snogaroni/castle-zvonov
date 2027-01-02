@@ -355,15 +355,11 @@ def _railing(x, y1, y2, tag, face):
 
 
 def _lantern(x, y, top, tag):
-    """An iron lantern with a candle in it, on a chain."""
+    """A sculpted forged-iron hexagonal lantern with a candle in it, on a chain."""
     z = top - 46
-    PARTS.append(("rod", "IRON", (x, y, top), (x, y, z + 20), .6))
-    square = lambda r: [r2((x + a * r, y + b * r)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    PARTS.append(("loft", "IRON", square(7), square(1.5), z + 15, z + 21))
-    PARTS.append(("prism", "IRON", square(6.5), z - 1, z + .4, (1, 0)))
-    for a, b in square(5.6):
-        PARTS.append(("rod", "IRON", (a, b, z), (a, b, z + 15), .6))
-    MODELS.append(("p7_candle_med_on", x, y, z + .4, 0, .9))
+    PARTS.append(("rod", "IRON", (x, y, top), (x, y, z + 24), .6))
+    MODELS.append(("zvonov_lantern", x, y, z, 0, 1))
+    MODELS.append(("p7_candle_med_on", x, y, z + 2.0, 0, .85))
     LAMPS.append((f"{tag} lantern", x, y, z - 9))
 
 

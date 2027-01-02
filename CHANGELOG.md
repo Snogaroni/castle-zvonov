@@ -8,7 +8,7 @@ Every version of Castle Zvonov, newest first.
 
 ## 0.26.1: Everything you found playing 0.26
 
-*Being made*
+*2 January 2027, 8:45 AM*
 
 - **The ground is smooth now:** The stacked slabs are gone. Dirt and cobbles rise and dip gently through every yard and the village, up to 15 high. Indoors stays flat, and the two slabs in the Crypt are gone.
 - **No more square blood:** Every stain is our own painting now: pools, smears, droplets, drag marks, handprints, and footprints, with a splash up the wall behind the weapon rack.
@@ -21,9 +21,13 @@ Every version of Castle Zvonov, newest first.
 - **Washing lines:** Eight worn, patched, and torn garments that hang in folds. The tubs have staves, iron hoops, and wet cloth in the dye.
 - **Also sculpted again:** the hens, the beehives, and the clay pots.
 - **Behind the High Table:** You can walk there now.
+- **Complete second floor (56 sculpted props across Atlases 7, 8 & 9):** Every room, tower, and wing on Floor 2 is now furnished with sculpted, hand-painted models — King Snogomir's hanging robes, boots, hats, and gilded mirror in the Wardrobe; carved bookcases, five rows of rounded leather books, rolling ladder, and Gothic lectern in the Library; the carved Council Table with the miniature relief valley and Castle Zvonov; tapestry loom, spinning wheel, yarn basket, harp, cradle, draped curtains, cushioned window seats, carved screens, and iron-bound candle chandeliers in the Solar; four-poster bed, cots, bearskin pelt, wooden bathtub, linen tent, towel rail, and washbasin in the Bedchamber & Bath; armillary orrery and gilded celestial star chart in the Star Room; carved wooden pull-horse and toy castle with pewter knights in the Children's Room; Lord Snogomir's round chess table and coin stacks in the Games Tower; war crossbows, feathered bolt keg, and straw/fur bed in the Watch Tower; two plate armour suits with skulls inside open visors in the Armoury; and mounted stag skull & antler trophies in the East Wing.
+- **Real medieval doors, windows, and shutters on every house (Atlas 10):** Replaced every flat block door and shutter across all 22 wall buildings, 6 closed village houses (including massive Z-braced Tithe Barn doors and Gothic Wayside Chapel lancets), and 4 walk-in houses (carved open window frames, leaded bars, and folded-back shutters) with weathered oak planks, forged iron strap hinges, ring pulls, and warm candlelit leaded panes. All 7 buyable wooden doors (4 walk-in houses + 3 covered-walk doors) now use hinged Z-braced `script_model` leaves that swing open in both BO3 and the browser castle.
+- **No more black strip at the horizon:** Expanded the outer skybox and dusk fog and wrapped the castle's outer fields in forested rolling Bohemian hills rising past upper-floor window sightlines, so looking out from Floor 2 or Floor 3 shows misty hills instead of the skybox's black bottom.
+- **High Altar & yard realism polish (Atlas 11):** Sculpted the High Altar's Gothic brass cross, four turned brass candlesticks, and gilded crimson reliquary casket, plus gnarled chopping stumps with wedged axes, timber sawhorses with notched logs and crosscut saws, farm geese, curled sleeping barn cats, Brother Havel's label-eating goat, bound oak tonic tankards, the hammered-copper alembic still with its curved swan-neck condenser, wrought-iron hanging lanterns, and tripod iron fire braziers. Moved the West Abbey ruin clear of the Charnel Tower stair rail.
 - **Nothing floats:** The iron gate is off the chapel ceiling, the mud is off the steps to the drawbridge, and a search of the whole map found about 30 smaller things that weren't touching anything. Two new checks look for stains, ivy, and heaps with nothing behind or under them every time the map is made.
-- **Browser castle:** The thin stripes across the chapel floor are gone.
-- **BO3 map:** 20,666 brushes, 0 problems. 77 sculpted props.
+- **Browser castle:** The thin stripes across the chapel floor are gone, and swinging house/walk doors animate with the real sculpted leaves.
+- **BO3 map:** 18,365 brushes, 0 problems (2,301 fewer brushes as boxy furniture, doors, windows, and yard props moved to sculpted models). 158 sculpted props across 11 4K atlases (613,000 tris). Built cleanly (`List 2s, Compile 72s, Light 488s, Link 350s`, 0 errors) and verified with `tools/paths.py`: zombies walk on 1,515 of 1,520 ground pieces and reach **98 of 98 places** (including the rolling ground, swinging doors, and behind the High Table).
 
 ## 0.26: 69 sculpted props, painted signs, museum oil paintings, and siege decay
 

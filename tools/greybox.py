@@ -373,15 +373,16 @@ def _swinging_doors(world, thing):
             thing("trigger_use", f"{name} {k}", [_poly_prism(f"{name} trigger {k}", *shape, "trigger", "trigger", "trigger")], script_flag=f"{name}_open", target=name, targetname="zombie_door",
                   zombie_cost=cost, cursorhint="HINT_ACTIVATE")
 
-    planks = [(h["n"], h["cost"], h["z"], h["leaves"], (h["poly"], h["z"], h["z"] + h["high"]), [(h["use"], h["z"], h["z"] + 116)]) for h in V.HOUSE_DOORS]
-    planks += [(n, L.DOOR_BY_NUM[n].cost, h["z"], h["leaves"], h["clip"], h["use"]) for n, h in W.SWINGS.items()]
-    for n, cost, z, both, clip, use in planks:
-        leaves = []
-        for k, (bits, hinge, angle) in enumerate(both):
-            what = f"door_{n} leaf {k}"
-            blocks = [_poly_prism(f"{what} {j}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff], ghost=True) for j, (stuff, poly, z1, z2) in enumerate(bits)]
-            leaves.append((blocks + [_hinge(what, *hinge, z + 58)], f"0 {angle} 0"))
-        door(n, cost, leaves, clip, use, .9)
+    planks = [(h["n"], h["cost"], h["leaves"], (h["poly"], h["z"], h["z"] + h["high"]), [(h["use"], h["z"], h["z"] + 116)]) for h in V.HOUSE_DOORS]
+    planks += [(n, L.DOOR_BY_NUM[n].cost, h["leaves"], h["clip"], h["use"]) for n, h in W.SWINGS.items()]
+    for n, cost, both, clip, use in planks:
+        name = f"door_{n}"
+        for k, leaf in enumerate(both):
+            hx, hy = leaf["at"]
+            thing("script_model", f"{name} leaf {k}", model=leaf["model"], origin=f"{hx:g} {hy:g} {leaf['z']:g}",
+                  angles=f"0 {leaf['yaw']:g} 0", script_angles=f"0 {leaf['open']:g} 0", script_transition_time=.9,
+                  DYNAMICPATH=1, targetname=name, spawnflags=1)
+        door(n, cost, (), clip, use, .9)
 
     d = L.DOOR_BY_NUM[V.BRIDGE]
     leaf = [_timber(f"bridge {k}", poly, z1, z2).replace(" contents nonColliding;\n", "") if stuff == "BEAM" else _poly_prism(f"bridge {k}", poly, z1, z2, STUFF[stuff], STUFF[stuff], STUFF[stuff])
@@ -428,20 +429,10 @@ def _wall_building_brushes(world, solid_polys, idx, b):
             box(f"corner {side}", front - 8, front + 4, *sorted((side * (hw - 8), side * (hw + 4))), zb + 58, h - 10, BEAM)
             world.append(M.pole(f"{tag} brace {side}", (*at(12, side * (hw + 1)), zb + 62), (*at(front - 14, side * (hw + 1)), h - 14), 3.5, BEAM))
 
-    # A door in the middle of the front, and shuttered windows beside it
-    if b.h_wall >= 164:
-        box("door", front - 1, front + 5, -22, 22, zb, zb + 86, DOOR_WOOD)
+    # Studs above the sculpted door (the sculpted door & windows are placed by tools/layout.py in V.MODELS)
+    if b.h_wall >= 164 and wood:
         for side in (-1, 1):
-            box(f"jamb {side}", front - 1, front + 6, *sorted((side * 22, side * 29)), zb, zb + 86, BEAM)
-            if wood:
-                box(f"stud {side}", front - 1, front + 4, *sorted((side * 23, side * 29)), zb + 95, h - 10, BEAM)
-        box("lintel", front - 1, front + 7, -33, 33, zb + 86, zb + 95, BEAM_FLAT)
-    wz = min(h - 42, zb + 112)
-    for side in (-1, 1) if b.width >= 210 else (1,):
-        mid = round(side * hw * .6)
-        box(f"window {side}", front - 1, front + 5, mid - 16, mid + 16, wz - 19, wz + 19, BEAM)
-        for leaf, (w1, w2) in enumerate(((-12, -.75), (.75, 12))):
-            box(f"shutter {side} {leaf}", front - 1, front + 6.5, mid + w1, mid + w2, wz - 15, wz + 15, DOOR_WOOD)
+            box(f"stud {side}", front - 1, front + 4, *sorted((side * 23, side * 29)), zb + 95, h - 10, BEAM)
 
 
 def build():
@@ -545,6 +536,9 @@ def build():
         world.append(_poly_prism(name, poly, z1, z2, CLIP, CLIP, CLIP))
     for name, rows in V.EARTH:
         world.append(M.sheet(name, texture, dirt(rows), smooth=True))
+    gtex, gsize = TEXTURES["GRASS"]
+    for name, rows in HL.horizon_sheets():
+        world.append(M.sheet(name, gtex, [[(x, y, z, 255, x * M.COPY / gsize, -y * M.COPY / gsize, x, y) for x, y, z in row] for row in rows], smooth=True))
     for name, picture, rows in HL.laid():
         world.append(M.sheet(name, LAID[picture], M.whole([[(x, y, z, 255, u, v) for x, y, z, u, v in row] for row in rows]), smooth=picture in ("ivy", "washing")))
     for name, tex, x, y, z, w, h, yaw in ATM.DECALS:

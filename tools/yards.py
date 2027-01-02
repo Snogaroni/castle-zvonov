@@ -205,9 +205,7 @@ def woodpile(a, w, n=3):
 
 def chopping_block(a, d, w, turn=0):
     b = turned(a, d, w, turn)
-    b.round("LOG", 0, 0, 12, 0, 19, 11, 9)
-    b.rod("PLANK", (-3, 0, 24), (-23, 4, 41), 1.2)
-    slab(b, "IRON", [(-4, 20), (2, 18), (3.4, 26), (-3, 27)], -1, 1)
+    b.model("zvonov_choppingblock", 0, 0, 0)
     for k, (p, q, t) in enumerate(((22, 12, 30), (-10, 26, 110), (18, -22, 75))):
         b.model("p7_log_wood_small_0" + str(1 + k % 2), p, q, 3, t, .8)
     b.block("chopping block", -13, 13, -13, 13, 40)
@@ -215,14 +213,7 @@ def chopping_block(a, d, w, turn=0):
 
 def sawhorse(a, d, w, turn=0):
     b = turned(a, d, w, turn)
-    for q in (-22, 22):
-        for s in (-1, 1):
-            b.rod("BEAM", (s * 13, q, 0), (s * -8, q, 34), 2)
-    b.rod("BEAM", (0, -22, 16), (0, 22, 16), 1.6)
-    b.rod("LOG", (0, -44, 29), (0, 42, 29), 6)
-    b.box("IRON", -11, 15, 7, 7.6, 30, 36, "d")
-    for p in (-12, 16):
-        b.rod("DOOR_WOOD", (p, 7.3, 29), (p, 7.3, 41), 1)
+    b.model("zvonov_sawhorse", 0, 0, 0)
     b.block("sawhorse", -15, 15, -45, 43, 42)
 
 

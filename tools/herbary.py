@@ -40,13 +40,7 @@ COTS = on(-768, -296, W, "Infirmary")
 
 def mug(a, d, w, z, drink, turn=0):
     """A wooden tankard. What's in it says which tonic it was."""
-    b = turned(a, d, w, turn)
-    b.round("PLANK", 0, 0, 3.5, z, z + 8, 3.1, 8)
-    for up in (1, 5.8):
-        b.round("IRON", 0, 0, 3.7, z + up, z + up + .9, 3.6, 8)
-    b.round(drink, 0, 0, 2.7, z + 8, z + 8.6, 2.5, 8)
-    b.rod("PLANK", (0, 3, z + 6.6), (0, 6, z + 5.4), .7)
-    b.rod("PLANK", (0, 6, z + 5.4), (0, 3.2, z + 2), .7)
+    a.model("zvonov_mug", d, w, z, turn)
 
 
 def puddle(a, d, w, r, stuff="TONIC", seed=1):
@@ -81,25 +75,7 @@ def arm(a, *spots):
 
 def goat(a, d, w, z, turn=0):
     """The only tester who liked it. He's eaten most of the labels, which explains a lot."""
-    b = turned(a, d, w, turn)
-    b.loft("LIME", (-15, 14, -6, 6), (-17, 15, -7.4, 7.4), z + 16, z + 23)
-    b.loft("LIME", (-17, 15, -7.4, 7.4), (-14, 11, -3.4, 3.4), z + 23, z + 29)
-    b.loft("FUR", (-8, 6, -7.9, 7.9), (-6, 4, -4.4, 4.4), z + 22.6, z + 29.6)  # his patch
-    for p in (-12, 10):
-        for s in (-1, 1):
-            b.rod("LIME", (p, s * 4.4, z + 2), (p - 1, s * 4.6, z + 18), 1.7)
-            b.round("SOOT", p, s * 4.4, 1.9, z, z + 2.6, 1.7, 6)
-    b.rod("LIME", (12, 0, z + 25), (20, 0, z + 34), 3.4)
-    b.loft("LIME", (17, 29, -3, 3), (17, 26, -2.6, 2.6), z + 32, z + 39)
-    b.loft("LIME", (19, 25, -1, 1), (22, 23, -.4, .4), z + 25.6, z + 32)  # his beard
-    for s in (-1, 1):
-        b.rod("RIDGE", (20, s * 1.8, z + 38), (13, s * 3.6, z + 47), 1.1)
-        b.rod("RIDGE", (13, s * 3.6, z + 47), (7, s * 4.4, z + 46), .8)
-        b.rod("LIME", (18, s * 2.6, z + 37), (16, s * 8, z + 35.4), 1.1)
-        b.box("SOOT", 23.4, 24.8, *sorted((s * 2.5, s * 3.3)), z + 35.6, z + 37)
-    b.rod("LIME", (-16, 0, z + 27), (-20, 0, z + 32), 1.3)
-    slab(b, "PLANK", [(28, z + 30.6), (39, z + 28.4), (39, z + 29.4), (28, z + 31.8)], -5, 4.5)  # half a label
-    slab(b, "LINEN", [(28.6, z + 31.8), (38.6, z + 29.5), (38.6, z + 30.1), (28.6, z + 32.5)], -4.2, 3.8)
+    a.model("zvonov_goat", d, w, z, turn)
 
 
 # --- The middle of the yard ---------------------------------------------------------------------
@@ -131,17 +107,8 @@ def _still():
     a.model("p7_log_wood_small_02", 34, -3, 5, 80, .7)
     a.model("p7_log_wood_small_01", 37, 4, 5, 110, .7)
     FIRES.append((a.tag, *a.spot(38, 0), a.z + 11, a.yaw))
-    for r1, r2_, lo, hi in ((27, 32, 31, 37), (32, 32, 37, 54), (32, 23, 54, 65), (23, 10, 65, 73), (10, 7, 73, 88), (8.4, 5, 88, 94)):
-        a.round("COPPER", 0, 0, r1, lo, hi, r2_, 12)
-    for z, r in ((36.4, 32.7), (53, 32.7), (72.6, 10.8)):
-        a.round("BRASS", 0, 0, r, z, z + 1.8, r, 12)
-    for k in range(6):  # rivets
-        t = pi / 3 * (k + .5)
-        a.round("BRASS", 31.6 * cos(t), 31.6 * sin(t), 1.5, 44, 46.4, 1.5, 6)
-    # Over and down into the cooling tub, round and round, and out at the bottom
-    bend = (0, 0, 92), (0, -9, 104), (0, -26, 107), (0, -44, 98), (0, -56, 78), (8, -57, 64)
-    for (p, q), r in zip(zip(bend, bend[1:]), (4.6, 4.2, 3.7, 3.1, 2.5)):
-        a.rod("COPPER", p, q, r)
+    # Hammered-copper alembic dome and curved swan-neck condenser into the cooling tub
+    a.model("zvonov_stillpot", 0, 0, 31)
     tun(a, 0, -57, 16.5, 44, "WATER")
     for z in (48, 54, 60):
         hoop(a, "COPPER", (0, -57, z), (1, 0, .12), (0, 1, 0), 9.4, 1.7, 8)
@@ -154,7 +121,7 @@ def _still():
     # His bellows, his wood, his stool, and herbs drying in the heat
     bellows(b, -6, 57, -1, .6)
     a.model("p7_log_wood_pile_01", -58, 14, 4, 0, .62)
-    a.model("p7_stool_round_wood", -46, -34, 4, 20)
+    a.model("zvonov_stool", -46, -34, 4, 20)
     a.model("p7_book_vintage_open_02", -46, -34, 4 + 18, 30, .7)
     a.model("p7_cai_basket_reed_b", 56, 34, 4, 50, .8)
     rng = random.Random(41)
@@ -223,7 +190,7 @@ def _testers():
 
     # Stamin-Up: he went to stretch his legs
     w = SEATS[4]
-    a.model("p7_stool_round_wood", -14, w - 2, 7, (0, 40, 90))
+    a.model("zvonov_stool", -14, w - 2, 7, (0, 40, 90))
     b = turned(a, 26, w, 60)
     b.rod("PLANK", (0, -4, top + 3.4), (0, 4, top + 3.4), 3.3)
     a.round("GOLD", 32, w - 6, 5, top, top + .6, 5, 9)
@@ -326,7 +293,7 @@ def _desk():
     """Where he wrote the labels. These ones didn't get past Lord Snogomir."""
     a = DESK
     table(a, 8, 36, -34, 34)
-    a.model("p7_stool_round_wood", 50, 4, 0, 30)
+    a.model("zvonov_stool", 50, 4, 0, 30)
     label(a, ("NOT POISON",), 0, 46, 5.6, 2, 140, 32)
     label(a, ("SORRY",), 14, 34.6, 5.2, 2, 141, 15)
     b = turned(a, 24, -6, 12)

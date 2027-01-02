@@ -520,7 +520,7 @@ def _notes():
     jug(a, 14, 34, 31)
     candles(a, 15, -14, 31)
     a.rod("LINEN", (20, -26, 32.2), (34, -20, 32.2), 1.2)
-    a.model("p7_stool_round_wood", 52, 8, 0)
+    a.model("zvonov_stool", 52, 8, 0)
     a.block("desk", 4, 40, -32, 42)
     for w in (-84, -40):
         a.box("BEAM", 20, 24, w, w + 4, 0, 39)

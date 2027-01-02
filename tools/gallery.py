@@ -47,9 +47,8 @@ def hoop(a, stuff, c, u, v, r, thick, n=12):
 
 
 def wheel(a, d, w, z=112, r=24):
-    """A wheel of candles, chained to this floor's high ceiling."""
-    candle_wheel(a, d, w, z, r)
-    a.rod("IRON", (d, w, 132), (d, w, CEILING), .9)
+    """A sculpted wheel of candles, chained to this floor's high ceiling."""
+    candle_wheel(a, d, w, z, r, CEILING)
 
 
 # Where each rug is in tools/pictures/gallery-rugs.png: left, top, wide, high (of 2048 by 4096). FLOORS in tools/props/brush.js paints them
@@ -96,39 +95,22 @@ def glaze(a, w, wide=72, cloth=None):
         a.box("BEAM" if z == 92 else "LEAD", -19.8, -18.2, w - wide / 2, w + wide / 2, z - (1.2 if z == 92 else .4), z + (1.2 if z == 92 else .4))
     if cloth:
         a.rod("BEAM", (4, w - wide / 2 - 16, 150), (4, w + wide / 2 + 16, 150), 1.3)
+        kind = "zvonov_curtainred" if cloth == "RED" else "zvonov_curtaingreen"
         for s in (-1, 1):
-            for k in range(3):
-                edge = w + s * (wide / 2 - 2 + 5 * k)
-                a.box(cloth, 2.2 + (k % 2) * 1.5, 4.6 + (k % 2) * 1.5, *sorted((edge, edge + s * 5)), 20, 150)
+            a.model(kind, 4, w + s * (wide / 2 + 6), 150, 0 if s > 0 else 180)
 
 
 def window_seat(a, w1, w2, cloth="RED"):
-    a.box("DOOR_WOOD", 0, 20, w1, w2, 0, 15)
-    a.box("PLANK", 0, 22, w1 - 1, w2 + 1, 15, 17)
-    a.loft(cloth, (2, 20, w1 + 2, w2 - 2), (3, 19, w1 + 3, w2 - 3), 17, 20.5)
-    for w, other in ((w1 + 9, "GREEN"), (w2 - 9, "GOLD")):
-        a.loft(other, (1, 7, w - 7, w + 7), (1, 4, w - 6, w + 6), 20.5, 31)
+    mw, sc = (w1 + w2) / 2, round((w2 - w1) / 66, 3)
+    a.model("zvonov_windowseat", 0, mw, 0, 0, sc)
+    a.model("zvonov_seatred" if cloth == "RED" else "zvonov_seatgreen", 0, mw, round(17 * sc, 2), 0, sc)
     a.block("seat", 0, 22, w1, w2)
 
 
 def screen(a, w1, w2, high=92):
-    """A carved wooden screen: panels below, turned rails above."""
-    n = max(1, round((w2 - w1) / 36))
-    for k in range(n + 1):
-        w = w1 + (w2 - w1 - 4) * k / n
-        a.box("BEAM", -2, 2, w, w + 4, 0, high + 3)
-        a.round("DOOR_WOOD", 0, w + 2, 3, high + 3, high + 9, .6, 6)
-    a.box("DOOR_WOOD", -1, 1, w1 + 3, w2 - 3, 2, 46)
-    for z in (0, 46, high - 5):
-        a.box("BEAM", -2.5, 2.5, w1 + 2, w2 - 2, z, z + 4)
-    for k in range(n):
-        lo = w1 + 4 + (w2 - w1 - 4) * k / n
-        hi = lo + (w2 - w1 - 4) / n - 4
-        for d1, d2 in ((-1.8, -1), (1, 1.8)):
-            a.front("PLANK", [(lo + 4, 8), (hi - 4, 8), (hi - 4, 32), ((lo + hi) / 2, 42), (lo + 4, 32)], d1, d2)
-        for j in range(1, 4):
-            w = lo + (hi - lo) * j / 4
-            a.rod("RIDGE", (0, w, 50), (0, w, high - 5), 1)
+    """A carved wooden screen: linenfold panels below, turned spindles above."""
+    mw, sc = (w1 + w2) / 2, round((w2 - w1) / 104, 3)
+    a.model("zvonov_screen", 0, mw, 0, 0, sc)
     a.block("screen", -4, 4, w1, w2, 84)
 
 
@@ -145,16 +127,9 @@ def portrait(a, w, z, high, look="king", d=0.0):
 
 
 def cot(a, d1, d2, w1, w2, cloth):
-    """A narrow bed. Its head is at d1."""
-    for d, high in ((d1, 36), (d2 - 3, 24)):
-        for w in (w1, w2 - 3):
-            a.box("BEAM", d, d + 3, w, w + 3, 0, high)
-            a.round("BEAM", d + 1.5, w + 1.5, 2.2, high, high + 3.5, .8, 6)
-        a.box("DOOR_WOOD", d + .7, d + 2.3, w1 + 3, w2 - 3, 10, high - 4)
-    a.box("PLANK", d1 + 3, d2 - 3, w1 + 1, w2 - 1, 9, 13, "d")
-    a.box("LINEN", d1 + 3, d2 - 3, w1 + 2, w2 - 2, 13, 18)
-    a.box(cloth, d1 + 20, d2 - 3.5, w1 + .6, w2 - .6, 11, 19.5)
-    a.loft("LINEN", (d1 + 4, d1 + 16, w1 + 5, w2 - 5), (d1 + 5, d1 + 14, w1 + 7, w2 - 7), 18, 22.5)
+    """A narrow wooden bed with quilted blanket. Its head is at d1."""
+    sc = round((d2 - d1) / 66, 3)
+    a.model("zvonov_cotred" if cloth == "RED" else "zvonov_cotgreen", (d1 + d2) / 2, (w1 + w2) / 2, 0, 0, sc)
     a.block("bed", d1, d2, w1, w2, 40)
 
 
@@ -205,22 +180,8 @@ def _stair_tapestries():
 def _council():
     """The valley on a table, with every village that ought to hear the bell."""
     a = on(0, 446, N, "Council table")
-    table(a, -28, 28, -100, 100)
-    a.box("GREEN", -25, 25, -94, 66, 31, 32)
-    for d1, d2, w1, w2, high in ((-22, -4, -90, -52, 6), (6, 24, -76, -30, 8), (8, 23, 20, 60, 7), (-22, -10, 30, 62, 5)):
-        k = min(d2 - d1, w2 - w1) * .36
-        a.loft("HERB", (d1, d2, w1, w2), (d1 + k, d2 - k, w1 + k, w2 - k), 32, 32 + high)
-    for p, q in (((-25, 8), (-9, -4)), ((-9, -4), (6, 4)), ((6, 4), (25, -12))):  # the river
-        PARTS.append(("prism", "WATER", [a.spot(d, w) for d, w in ((p[0], p[1] - 2), (p[0], p[1] + 2), (q[0], q[1] + 2), (q[0], q[1] - 2))], a.z + 31.8, a.z + 32.6, (1, 0)))
-    for d, w, half, high in ((-4, -28, 5, 6), (-9, -33, 1.8, 10), (-9, -23, 1.8, 10), (1, -33, 1.8, 10), (1, -23, 1.8, 10)):  # the castle
-        a.box("LINEN", d - half, d + half, w - half, w + half, 32, 32 + high)
-        if half < 3:
-            a.round("RED", d, w, 2.7, 32 + high, 37.5 + high, .3, 6)
-    for d, w in ((-16, -40), (15, -18), (-15, 20), (2, 42), (17, 12), (-3, 60)):  # the villages, a little flag on each
-        a.box("DOOR_WOOD", d - 2, d + 2, w - 3, w + 3, 32, 34)
-        a.loft("RIDGE", (d - 2.6, d + 2.6, w - 3.4, w + 3.4), (d - .3, d + .3, w - 3, w + 3), 34, 37)
-        a.rod("IRON", (d + 3, w, 32), (d + 3, w, 43), .4)
-        a.front("RED", [(w, 38.5), (w + 5, 40.5), (w, 42.5)], d + 2.7, d + 3.3)
+    a.model("zvonov_counciltable", 0, 0, 0)
+    a.model("zvonov_valley", 0, -14, 31)
     little_bell(a, 2, 82, 31, 1.15)
     candles(a, -18, 76, 31)
     goblet(a, -20, 90, 31)
@@ -237,12 +198,7 @@ def _council():
 def _bedchamber():
     a = on(0, 608, S, "Bedchamber")  # w is west of the middle here, and d is out from the north wall
     b = on(-267, 608, S, "Bedchamber")
-    four_poster(b, 2, 98, -40, 40, "RED")
-    bell_sign(b, 4.6, 0, 33, .9)
-    for d in (4, 96):
-        for w in (-38, 38):
-            b.round("BRASS", d, w, 3, 90, 94, 4, 6)
-            b.round("BRASS", d, w, 4, 94, 100, .6, 6)
+    b.model("zvonov_fourposter", 50, 0, 0)
     chest(b, 102, 122, -28, 28)
     b.block("bed", 0, 124, -42, 42, 60)
     glaze(a, 345, cloth="RED")
@@ -250,7 +206,7 @@ def _bedchamber():
     window_seat(a, 316, 380)
     # A washstand under the torch
     table(a, 1, 17, 416, 452, 29)
-    a.round("SILVER", 9, 428, 4, 29, 33, 8)
+    a.model("zvonov_basin", 9, 428, 29)
     jug(a, 9, 444, 29)
     a.block("washstand", 0, 18, 415, 453)
     f = on(-528, 476, E, "Bedchamber fire")
@@ -279,29 +235,18 @@ def _bedchamber():
 def _bath():
     """In the north-west tower, next to the bedchamber. A portrait hangs here too."""
     a = on(-714, 704, S, "Bath")
-    a.round("PLANK", 0, 0, 28, 0, 20, None, 12)
-    a.round("WATER", 0, 0, 27.6, 20, 22, None, 12)
-    ring(a, "DOOR_WOOD", 0, 0, 27, 31, 0, 28)
-    for z in (5, 20):
-        ring(a, "IRON", 0, 0, 31, 31.7, z, z + 2.4)
+    a.model("zvonov_bathtub", 0, 0, 0)
     a.block("tub", -30, 30, -30, 30)
-    # A linen tent over it, open towards the room
-    a.round("LINEN", 0, 0, 35, 112, 150, 4, 12)
+    # A linen tent over it, open towards the room (origin is 60 over the floor)
+    a.model("zvonov_bathtent", 0, 0, 60, 25)
     a.rod("IRON", (0, 0, 148), (0, 0, CEILING), .8)
-    ring(a, "LINEN", 0, 0, 34, 35, 102, 112)
-    ring(a, "LINEN", 0, 0, 34, 35, 6, 102, skip=(5, 6, 7, 8, 9, 10))
-    a.model("p7_stool_round_wood", 48, -14)
+    a.model("zvonov_stool", 48, -14)
     a.model("p7_ven_old_wood_bucket_01", 36, 34, 0, 20)
     a.model("p7_ven_old_wood_bucket_01", 50, 30, 0, 80, .9)
     portrait(on(-767, 517, N, "Bath"), 0, 56, 38, "king_saint")
     # Towels on a rail
     c = on(-891, 640, E, "Bath")
-    for w in (-26, 22):
-        c.box("BEAM", 8, 11, w, w + 4, 0, 40)
-        c.box("BEAM", 3, 16, w, w + 4, 0, 3)
-    c.rod("BEAM", (9.5, -25, 37), (9.5, 25, 37), 1.3)
-    for w, cloth, low in ((-12, "LINEN", 12), (9, "RED", 17)):
-        c.loft(cloth, (6.5, 12.5, w - 9, w + 9), (8, 11, w - 9, w + 9), low, 38.5)
+    c.model("zvonov_towelrail", 9.5, 0, 0)
     c.block("towels", 0, 16, -27, 27)
     wheel(on(-768, 640, N, "Bath"), 0, 0)
 
@@ -313,11 +258,7 @@ def _library():
     for k, (w1, w2) in enumerate(((-59, -1), (1, 59))):
         books(a, w1, w2, 0, 13, 108, 11 + k, False)
     a.block("books", 0, 24, -61, 61, 84)
-    for w in (10, 24):  # a ladder
-        a.rod("RIDGE", (23, w, 0), (14.6, w, 104), 1.2)
-    for k in range(8):
-        d = 23 - 8.4 * (10 + 12 * k) / 104
-        a.rod("RIDGE", (d, 10, 10 + 12 * k), (d, 24, 10 + 12 * k), .8)
+    a.model("zvonov_ladder", 0, 17, 0)
     b = on(350, 433, N, "Library")  # a double bookcase stands in for a screen on this side
     books(b, -52, 52, 1, 13, 88, 21, False)
     books(on(350, 433, S, "Library"), -52, 52, 1, 13, 88, 22, False)
@@ -348,29 +289,10 @@ def _library():
 def _stars():
     """In the north-east tower: a model of the heavens, and a chart of the stars. The lord asked them for a good day to ring it."""
     a = on(716, 704, S, "Star room")
-    a.round("DOOR_WOOD", 0, 0, 17, 0, 4, 15)
-    a.round("DOOR_WOOD", 0, 0, 5, 4, 30, 3)
-    for k in range(4):
-        t = pi / 4 + pi * k / 2
-        a.rod("DOOR_WOOD", (0, 0, 26), (cos(t) * 24, sin(t) * 24, 56), 1.5)
-    ring(a, "DOOR_WOOD", 0, 0, 24, 28, 55, 57.5)
-    c, tilt = (0, 0, 60), radians(40)
-    hoop(a, "BRASS", c, (1, 0, 0), (0, 0, 1), 22, .8)
-    hoop(a, "BRASS", c, (0, 1, 0), (0, 0, 1), 21, .8)
-    hoop(a, "BRASS", c, (cos(tilt), 0, sin(tilt)), (0, 1, 0), 20, 1)
-    hoop(a, "SILVER", c, (cos(tilt), 0, -sin(tilt)), (0, 1, 0), 18, .6, 10)
-    a.rod("BRASS", (-sin(tilt) * 24, 0, 60 + cos(tilt) * 24), (sin(tilt) * 24, 0, 60 - cos(tilt) * 24), .6)
-    a.round("GREEN", 0, 0, 2, 56, 60, 4.5)
-    a.round("GREEN", 0, 0, 4.5, 60, 64, 2)
+    a.model("zvonov_orrery", 0, 0, 0)
     a.block("heavens", -26, 26, -26, 26, 80)
     b = on(767, 517, N, "Star room")  # the chart
-    circle = lambda r, n: [(.74 * r * cos(2 * pi * k / n), 78 + .74 * r * sin(2 * pi * k / n)) for k in range(n)]
-    for k, (stuff, r) in enumerate((("GOLD", 20), ("CRYPT", 18.6), ("GOLD", 11), ("CRYPT", 10.2))):
-        b.front(stuff, circle(r, 12), k * .6, .6 + k * .6)
-    b.front("GOLD", circle(3, 8), 2.4, 3)
-    for p, q in ((-14, 3), (-10, 11), (2, 14.5), (11, 9), (14.5, -3), (7, -13), (-6, -13.5), (-5.5, 5), (6, 3), (-3, -7)):
-        p, q = .74 * p, 78 + .74 * q
-        b.front("LINEN", [(p - .8, q), (p, q - 1.2), (p + .8, q), (p, q + 1.2)], 1.9, 3)
+    b.model("zvonov_starchart", 0, 0, 78, 0, .68)
     t = on(891, 634, W, "Star room")
     table(t, 5, 31, -30, 24)
     t.box("LINEN", 9, 27, -24, 4, 31, 31.6)
@@ -378,7 +300,7 @@ def _stars():
         t.box("RED", p - .7, p + .7, q - .7, q + .7, 31.6, 32.2)
     t.model("p7_book_vintage_open_03", 16, 14, 31, 180)
     t.model("p7_candle_med_on", 25, 20, 31)
-    t.model("p7_stool_round_wood", 42, -6)
+    t.model("zvonov_stool", 42, -6)
     t.block("table", 0, 33, -32, 26)
     wheel(on(768, 640, N, "Star room"), 0, 0)
 
@@ -393,56 +315,20 @@ def _solar():
         glaze(a, 0, 55, "RED")
         window_seat(a, -32, 32, ("RED", "GREEN")[s > 0])
     a = on(-196, 634, E, "Tapestry frame")
-    for w in (-38, 35):
-        a.box("BEAM", -2, 2, w, w + 3, 0, 84)
-        a.box("BEAM", -13, 13, w, w + 3, 0, 4)
-    for z in (20, 78):
-        a.rod("BEAM", (0, -40, z), (0, 40, z), 2)
-    a.box("RED", -.5, .5, -32, 32, 20, 50)
-    a.box("GOLD", -.8, .8, -32, 32, 22, 24)
-    for shape in ([(-19, 28), (19, 28), (15, 34), (-15, 34)], [(-15, 34), (15, 34), (12, 50), (-12, 50)]):
-        a.front("GOLD", shape, .5, 1.2)
-    for k in range(13):
-        a.rod("LINEN", (0, -30 + 5 * k, 50), (0, -30 + 5 * k, 78), .4)
+    a.model("zvonov_loom", 0, 0, 0)
     a.block("frame", -28, 13, -40, 40, 80)
-    a.model("p7_stool_round_wood", 30, 4)
-    a.model("p7_cai_basket_reed_c", 32, 26, 0, 30, .7)
-    for p, q, stuff in ((30, 24, "RED"), (34, 28, "GREEN"), (31, 30, "GOLD")):
-        a.round(stuff, p, q, 2, 6, 10, 2.6, 6)
+    a.model("zvonov_stool", 30, 4, 0, 20)
+    a.model("zvonov_yarnbasket", 32, 26, 0, 30)
     # A spinning wheel
     a = on(-164, 778, N, "Spinning wheel")
-    hoop(a, "BEAM", (0, 6, 31), (1, 0, 0), (0, 0, 1), 17, 1.5)
-    for k in range(4):
-        t = pi * k / 4
-        a.rod("RIDGE", (cos(t) * 16, 6, 31 + sin(t) * 16), (-cos(t) * 16, 6, 31 - sin(t) * 16), .7)
-    a.side("PLANK", [(-20, 15), (16, 10), (16, 13), (-20, 18)], -4, 3)
-    for d, w in ((-17, -6), (-17, 6), (13, 0)):
-        a.rod("BEAM", (d, w, 0), (d * .85, w * .5, 14), 1.1)
-    for w in (2.5, 9.5):
-        a.rod("BEAM", (0, w, 12), (0, w, 33), 1)
-    a.rod("BEAM", (-16, -2, 16), (-16, -2, 46), .8)
-    a.round("LINEN", -16, -2, 2, 34, 40, 4.5, 6)
-    a.round("LINEN", -16, -2, 4.5, 40, 49, 1, 6)
+    a.model("zvonov_spinwheel", 0, 0, 0)
     a.block("wheel", -21, 20, -8, 12)
     # A harp and a cradle across from them
     a = on(170, 786, S, "Harp")
-    top, foot, back = (24, 0, 56), (21, 0, 3), (-4, 0, 43)
-    a.rod("DOOR_WOOD", foot, top, 1.6)
-    a.rod("DOOR_WOOD", top, back, 1.8)
-    a.rod("DOOR_WOOD", foot, back, 2.8)
-    for k in range(1, 9):
-        t = k / 9.5
-        a.rod("BRASS", tuple(p + (q - p) * t for p, q in zip(top, back)), tuple(p + (q - p) * t for p, q in zip(foot, back)), .35)
-    a.round("DOOR_WOOD", 21, 0, 7, 0, 3)
+    a.model("zvonov_harp", 0, 0, 0)
     a.block("harp", -8, 30, -8, 8)
     a = on(182, 640, W, "Cradle")
-    for w in (-17, 15):
-        a.side("DOOR_WOOD", [(-13, 4), (-6, .5), (6, .5), (13, 4), (11, 7), (-11, 7)], w, w + 2)
-        a.side("DOOR_WOOD", [(-8, 7), (8, 7), (11, 26 if w < 0 else 20), (0, 31 if w < 0 else 23), (-11, 26 if w < 0 else 20)], w, w + 2)
-    for s in (-1, 1):
-        a.side("PLANK", [(s * 8, 8), (s * 9.5, 8), (s * 12, 19), (s * 10.5, 19)][::s], -15, 15)
-    a.box("LINEN", -8, 8, -15, 15, 7, 12)
-    a.loft("RED", (-9, 9, -6, 15), (-7, 7, -5, 14), 11, 15)
+    a.model("zvonov_cradle", 0, 0, 0)
     a.block("cradle", -14, 14, -18, 18)
     wheel(on(0, 720, N, "Solar"), 0, 0, 118, 28)
 
@@ -457,26 +343,10 @@ def _children():
     cot(b, 5, 70, -19, 19, "RED")
     c = on(-768, -512, N, "Children")
     carpet(c, -40, 34, -40, 34, "children")
-    # A horse on wheels
+    # A horse on wheels, and lead soldiers around a castle made of blocks
     h = on(-742, -530, (cos(radians(35)), sin(radians(35))), "Toy horse")
-    h.box("PLANK", -11, 11, -5, 5, 3, 4.4)
-    for d in (-8, 8):
-        for w in (-6, 5):
-            h.side("RED", [(d + 2.6 * cos(pi * k / 3), 2.6 + 2.6 * sin(pi * k / 3)) for k in range(6)], w, w + 1)
-        for w in (-2.4, 2.4):
-            h.rod("RIDGE", (d * .8, w, 4), (d * .8, w, 12), 1)
-    h.loft("RIDGE", (-9, 9, -3.6, 3.6), (-8, 8, -2.8, 2.8), 11, 18)
-    h.side("RIDGE", [(4, 16), (9, 15), (12, 26), (8, 27)], -1.8, 1.8)
-    h.side("RIDGE", [(8, 24), (17, 21), (17, 24), (11, 28.5)], -1.7, 1.7)
-    h.side("DOOR_WOOD", [(3, 18), (5, 17), (8.4, 28), (6.5, 27)], -1, 1)
-    h.box("RED", -4, 3, -4, 4, 14, 18.6)
-    # Lead soldiers around a castle made of blocks
-    for d, w, half, high, stuff in ((20, -8, 4, 8, "LINEN"), (20, 1, 4, 8, "RED"), (20, -3.5, 4, 15.9, "GREEN"), (11, -12, 3, 6, "GOLD"), (29, 9, 3.4, 6.8, "RED")):
-        c.box(stuff, d - half, d + half, w - half, w + half, 8 if high > 15 else 2, high)
-    for k in range(7):
-        d, w = 4 + 3.4 * (k % 3), -22 + 6.5 * k
-        c.loft("SILVER", (d - 1.3, d + 1.3, w - 1.5, w + 1.5), (d - .9, d + .9, w - 1, w + 1), 2, 6.4)
-        c.round("SILVER", d, w, 1, 6.4, 8.6, .8, 6)
+    h.model("zvonov_toyhorse", 0, 0, 1.5)
+    c.model("zvonov_toysoldiers", 20, -3, 1.5)
     # Drawings on the floor: the bell, and people coming up out of the ground
     for (d, w, turn), bell in zip(((-20, 14, 15), (-28, -8, -22), (-14, -24, 40)), (True, False, False)):
         t = radians(turn)
@@ -502,19 +372,7 @@ def _children():
 def _games():
     """In the south-east tower. The lord always won: he had the big chair, and nobody dared to beat him."""
     a = on(790, -535, N, "Games")
-    a.round("DOOR_WOOD", 0, 0, 15, 0, 3, 12)
-    a.round("DOOR_WOOD", 0, 0, 5, 3, 27)
-    a.round("PLANK", 0, 0, 27, 27, 30, None, 12)
-    a.box("DOOR_WOOD", -10.5, 10.5, -10.5, 10.5, 30, 30.9)
-    for i in range(4):
-        for j in range(4):
-            if (i + j) % 2:
-                a.box("LINEN", -10 + 5 * i, -5 + 5 * i, -10 + 5 * j, -5 + 5 * j, 30.9, 31.5)
-    for k, (d, w) in enumerate(((-7.5, 7.5), (-2.5, 7.5), (2.5, 7.5), (7.5, 2.5), (-7.5, -2.5), (7.5, -7.5))):
-        a.round("GOLD" if k < 4 else "SILVER", d, w, 1.5, 31.5, 35 + (k == 1) * 2, .6, 6)
-    for d, w, high in ((-9, 17, 6), (-5, 20, 8), (0, 17, 4), (4, 20, 6.5), (8, 17, 3)):
-        a.round("BRASS", d, w, 1.9, 30, 30 + high, None, 6)
-    a.round("BRASS", 6, -17, 1.9, 30, 31, None, 6)  # everybody else's
+    a.model("zvonov_gametable", 0, 0, 0)
     goblet(a, 13, 14, 30)
     for d, w in ((-17, -10), (16, -12)):
         goblet(a, d, w, 30, "SILVER")
@@ -524,7 +382,7 @@ def _games():
     throne(t, 0)
     t.block("chair", 0, 25, -19, 19, 60)
     for d, w in ((39, -8), (-14, -38), (-39, 6)):
-        a.model("p7_stool_round_wood", d, w, 0, 40 * d)
+        a.model("zvonov_stool", d, w, 0, 40 * d)
     b = on(768, -637, N, "Games")
     b.model("p7_barrel_vintage_wood", 24, -4)
     b.round("RIDGE", 24, -4, 3.4, 33, 38, 4.7)
@@ -535,34 +393,21 @@ def _games():
 
 
 def _wardrobe():
-    """In the west gate tower: his robes, and a big silver mirror."""
+    """In the west gate tower: his robes, boots, hats, and a gilded silver mirror."""
     a = on(-349, -560, E, "Wardrobe")
-    for w in (-36, 32):
-        a.box("BEAM", 24, 28, w, w + 4, 0, 70)
-        a.box("BEAM", 14, 38, w, w + 4, 0, 4)
-    a.rod("BEAM", (26, -40, 66), (26, 40, 66), 1.5)
-    for k, cloth in enumerate(("RED", "GREEN", "FUR", "RED", "LINEN", "GOLD")):
-        w = -25 + 10 * k
-        a.loft(cloth, (15, 37, w - 3.5, w + 3.5), (20, 32, w - 1.8, w + 1.8), 12 + 3 * (k % 3), 64)
-    for k in range(3):  # boots
-        w = -22 + 20 * k
-        for s in (-3, 3):
-            a.box("DOOR_WOOD", 40, 51, w + s - 2, w + s + 2, 0, 4)
-            a.loft("DOOR_WOOD", (40, 45, w + s - 2.2, w + s + 2.2), (39.5, 45.5, w + s - 2.6, w + s + 2.6), 4, 14)
+    a.model("zvonov_robestand", 26, 0, 0)
+    for name, w, turn in (("robeking", 17, 8), ("robegreen", -5, -48), ("robecloak", -17, -58), ("nightshirt", -28, -62)):
+        a.model(f"zvonov_{name}", 26, w, 66, turn)
+    for name, w, turn in (("boots", -20, 10), ("redboots", 0, -6), ("pointyshoes", 20, 14)):
+        a.model(f"zvonov_{name}", 42, w, 0, turn)
     a.block("robes", 0, 40, -38, 38, 72)
     b = on(-248, -661, N, "Wardrobe")
     chest(b, 7, 29, -28, 28)
-    b.round("RED", 18, -12, 7, 20, 25, 5.5)
-    b.round("FUR", 18, -12, 7.6, 20, 22.4, 7.6)
-    b.round("GREEN", 19, 12, 6.4, 20, 26, 5)
+    b.model("zvonov_kinghat", 18, -12, 20, 18)
+    b.model("zvonov_hoodhat", 19, 12, 20, -24)
     b.block("chest", 0, 30, -29, 29)
     m = on(-166, -566, W, "Mirror")
-    m.box("BRASS", -3, 11, -12, 12, 0, 3)
-    m.rod("BRASS", (3, 0, 3), (3, 0, 42), 1.6)
-    circle = lambda r, n=12: [(r * cos(2 * pi * k / n), 56 + r * sin(2 * pi * k / n)) for k in range(n)]
-    m.front("BRASS", circle(16), 2, 4)
-    m.front("SILVER", circle(13.5), 4, 4.7)
-    bell_sign(m, 2.4, 0, 73, .5)
+    m.model("zvonov_mirror", 3, 0, 0)
     m.block("mirror", -3, 11, -14, 14, 70)
     wheel(on(-248, -560, N, "Wardrobe"), 0, 0, 112, 20)
 
@@ -571,45 +416,23 @@ def _watch():
     """In the east gate tower: crossbows for the windows over the gate, and a bed for the watchman who should be awake."""
     a = on(248, -661, N, "Watch")
     table(a, 7, 31, -30, 30)
-    for w, turn in ((-12, 1), (14, -1)):
-        a.rod("DOOR_WOOD", (10, w, 33), (29, w + 3 * turn, 33), 1.4)
-        for s in (-1, 1):
-            a.rod("IRON", (27, w + 2.6 * turn, 33), (21.5, w + 2.6 * turn + s * 10, 33), .8)
-        a.rod("LINEN", (21.5, w + 2.6 * turn - 10, 33.6), (21.5, w + 2.6 * turn + 10, 33.6), .35)
+    a.model("zvonov_crossbow", 19, -12, 31, 14)
+    a.model("zvonov_crossbow", 19, 14, 31, -18)
     a.block("table", 0, 32, -31, 31)
     b = on(349, -560, W, "Watch")
-    b.model("p7_barrel_vintage_wood_sml", 24, 14)
-    for k in range(7):
-        d, w = 24 + 4.5 * cos(k * 2.4), 14 + 4.5 * sin(k * 2.4)
-        b.rod("RIDGE", (d, w, 14), (d + cos(k * 2.4) * 1.5, w + sin(k * 2.4) * 1.5, 31 + k % 3), .5)
-        b.round("LINEN", d + cos(k * 2.4) * 1.5, w + sin(k * 2.4) * 1.5, 1.3, 28 + k % 3, 32 + k % 3, .6, 6)
+    b.model("zvonov_boltbarrel", 24, 14, 0, 20)
     b.block("bolts", 12, 36, 2, 26)
-    b.model("p7_stool_round_wood", 30, -20)
+    b.model("zvonov_stool", 30, -20)
     c = on(147, -560, E, "Watch")
-    c.loft("STRAW", (6, 36, -34, 30), (9, 33, -31, 27), 0, 7)
-    c.loft("FUR", (6, 37, -16, 31), (11, 31, -14, 28), 5, 10)
-    c.loft("LINEN", (11, 31, -32, -20), (14, 28, -30, -22), 7, 12)
+    c.model("zvonov_strawbed", 21, -2, 0)
     c.block("straw bed", 4, 38, -35, 32)
     wheel(on(248, -560, N, "Watch"), 0, 0, 112, 20)
 
 
 def _armour(a, d, w, cloth, sign):
-    a.round("DOOR_WOOD", d, w, 11, 0, 3)
-    a.rod("DOOR_WOOD", (d, w, 3), (d, w, 40), 1.8)
-    a.loft("SILVER", (d - 8, d + 8, w - 12, w + 12), (d - 6, d + 6, w - 9, w + 9), 26, 38)
-    a.loft("SILVER", (d - 6, d + 6, w - 9, w + 9), (d - 7, d + 7, w - 12, w + 12), 38, 56)
-    a.loft("SILVER", (d - 7, d + 7, w - 12, w + 12), (d - 4, d + 4, w - 5, w + 5), 56, 60)
-    a.front(cloth, [(w - 8, 27), (w + 8, 27), (w + 9, 55), (w - 9, 55)], d + 6.6, d + 7.8)
-    bell_sign(a, d + 7.8, w, 36, .6) if sign == "bell" else shield(a, d + 7, w + 2, 20, "RED", "band")
-    for s in (-1, 1):
-        a.round("SILVER", d, w + s * 13, 5.4, 52, 59, 3)
-        a.rod("SILVER", (d, w + s * 14, 54), (d + 3, w + s * 16, 42), 2.7)
-        a.rod("SILVER", (d + 3, w + s * 16, 42), (d + 10, w + s * 12, 33), 2.3)
-    # The helmet is still in use
-    a.model("p7_skulls_bones_head_02", d + 1, w, 60)
-    a.round("SILVER", d - .5, w, 6.6, 66, 72, 5.4)
-    a.round("SILVER", d - .5, w, 5.4, 72, 76, 1.2)
-    a.loft("SILVER", (d - 7, d - 4, w - 6, w + 6), (d - 7, d - 4.5, w - 6, w + 6), 58, 68)
+    a.model("zvonov_armourred" if cloth == "RED" else "zvonov_armourgreen", d, w, 0)
+    if sign != "bell":
+        shield(a, d + 10.2, w + 2, 18, "RED", "band")
     a.block(f"armour {w}", d - 12, d + 13, w - 18, w + 18, 76)
 
 
@@ -633,15 +456,9 @@ def _wings():
 
     a = on(768, 280, E, "Trophies")
     for w, size in ((-46, .9), (0, 1.15), (46, .9)):
-        a.front("DOOR_WOOD", [(w, 74), (w + 10, 84), (w + 9, 100), (w - 9, 100), (w - 10, 84)], 0, 2)
-        a.loft("LINEN", (2, 7, w - 2, w + 2), (2, 11, w - 4.5, w + 4.5), 78, 90)
-        a.loft("LINEN", (2, 11, w - 4.5, w + 4.5), (2, 7, w - 3, w + 3), 90, 95)
-        for s in (-1, 1):
-            at_ = lambda d, p, q: (d, w + s * p * size, 93 + q * size)
-            for p, q, r in ((at_(5, 2, 0), at_(9, 13, 12), 1.1), (at_(9, 13, 12), at_(7, 17, 30), .9), (at_(7, 6, 4), at_(14, 8, 14), .7), (at_(9, 13, 12), at_(13, 7, 25), .7), (at_(8, 16, 22), at_(11, 24, 29), .6)):
-                a.rod("RIDGE", p, q, r)
+        a.model("zvonov_antlers", 0, w, 86, 0, size)
     bench(a, 3, 18, -42, 66)
-    a.loft("FUR", (1, 20, -20, 24), (3, 18, -17, 21), 17, 20)
+    a.model("zvonov_furthrow", 0, 2, 0)
     a.block("bench", 0, 19, -42, 66)
     pelt(on(840, 196, W, "Trophies"), 0, 0, 1.15)
     b = on(816, 32, N, "Trophies")
