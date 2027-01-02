@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 2 January 2027, 12:03 PM: v0.26.2 — starting points reset (500 solo, 0 co-op) & co-op zip
+
+- **Asked for:** Reset starting points (500 solo, 0 co-op) and build a zip file so Jake and Alex can playtest co-op together.
+- **Script (`usermap/scripts/zm/zm_zvonov.gsc`):** Removed the `level.player_starting_points = 10000;` test override (restoring stock BO3's 500 solo points from `_zm.gsc`) and added `coop_starting_points()`, which waits for `"initial_players_connected"` and, when `"solo_game"` is not set, zeroes `level.player_starting_points`, `player.pers["score"]`, `player.score`, and `player.score_total` for all players (verified against stock `_zm.gsc`, `_zm_stats.gsc`, and `_zm_score.gsc`).
+- **Build & zip:** Ran `sync.ps1 to-game` (`check_scripts.py` clean), linked `zm_zvonov` + `en_zm_zvonov` (`2m09s`, 0 errors, `zm_zvonov.ff` 65.4 MB), installed & backed up via `sync.ps1 built-to-game`, and packaged `D:\Castle Zvonov builds\CastleZvonov.zip` + `How to install Castle Zvonov.txt` from the exact same installed `usermaps\zm_zvonov` folder so both players run identical files.
+- **Left over:** Playtest `0.26.2` solo and co-op with Alex.
+
 ## 2 January 2027, 8:45 AM: v0.26.1 built & released — 158 sculpted props (Atlases 7–11), real doors & windows, rolling horizon hills, High Altar & yard realism
 
 - **Asked for:** Carry on with `0.26.1` overnight without prompting for access — wire Atlases 7–8, sculpt & wire remaining second-floor props, replace all house doors/windows (and buyable swinging doors), fix the second-floor black horizon strip, polish remaining blocky props to blend with the rest of the game, show previews first, and then build into BO3.

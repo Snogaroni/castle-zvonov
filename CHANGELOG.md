@@ -6,6 +6,13 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.26.2: Starting points reset (500 solo, 0 co-op)
+
+*2 January 2027, 12:03 PM*
+
+- **Starting points:** Removed the 10,000-point test override from `zm_zvonov.gsc`. Solo games start with the stock **500 points**, and co-op games start every player (including late joiners) at **0 points**.
+- **BO3 build:** Script-only Link (`2m 8s`, 0 errors), installed into BO3 and packaged as `CastleZvonov.zip` for co-op playtesting.
+
 ## 0.26.1: Everything you found playing 0.26
 
 *2 January 2027, 8:45 AM*

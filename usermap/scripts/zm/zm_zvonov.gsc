@@ -61,7 +61,6 @@ function main()
 	level.dog_rounds_allowed = false; // Must be ABOVE zm_usermap::main(), which turns dog rounds on if this isn't set yet.
 	zm_usermap::main();
 	level.local_doors_stay_open = true; // Keep Crypt electric power gates permanently open once power is on.
-	level.player_starting_points = 10000; // FOR TESTING ONLY: take this line out before 1.0, and players start with 500 again. It must be BELOW zm_usermap::main(), which sets 500.
 	
 	level._zombie_custom_add_weapons =&custom_add_weapons;
 	
@@ -73,7 +72,24 @@ function main()
 
 	level.pathdist_type = PATHDIST_ORIGINAL;
 
+	level thread coop_starting_points();
 	level thread drawbridge_chains();
+}
+
+// Solo keeps the stock 500 starting points; co-op starts every player at 0.
+function coop_starting_points()
+{
+	level flag::wait_till( "initial_players_connected" );
+	if ( !level flag::get( "solo_game" ) )
+	{
+		level.player_starting_points = 0;
+		foreach ( player in GetPlayers() )
+		{
+			player.pers["score"] = 0;
+			player.score = 0;
+			player.score_total = 0;
+		}
+	}
 }
 
 // The chains only hang in the air once the drawbridge is down. It takes 2.2 seconds (tools/greybox.py).
