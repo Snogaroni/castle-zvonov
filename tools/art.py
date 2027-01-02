@@ -77,6 +77,34 @@ STATUE_LOOK = {
 }
 STATUE_STONE, SHAPE_IMG = "t7_brick_stone_wall_deco_01", "i_t7_cloth_canvas_dirty_01_n"
 STATUE_PICTURES = {"c": "king-statue", "n": "king-statue-shape"}
+# Sculpted props from tools/props across four 4K atlases: matte wood/cloth/leaf/bone/pastry, antique brass, and forged iron
+PROP_ATLASES = [
+    ("props", {"c": "props", "n": "props-shape"}, {
+        "matte": ("zvonov_prop_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": ("zvonov_prop_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": ("zvonov_prop_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+    ("props2", {"c": "props2", "n": "props2-shape"}, {
+        "matte": ("zvonov_prop2_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": ("zvonov_prop2_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": ("zvonov_prop2_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+    ("props3", {"c": "props3", "n": "props3-shape"}, {
+        "matte": ("zvonov_prop3_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": ("zvonov_prop3_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": ("zvonov_prop3_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+    ("props4", {"c": "props4", "n": "props4-shape"}, {
+        "matte": ("zvonov_prop4_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": ("zvonov_prop4_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": ("zvonov_prop4_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+    ("props5", {"c": "props5", "n": "props5-shape"}, {
+        "matte": ("zvonov_prop5_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": ("zvonov_prop5_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": ("zvonov_prop5_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+]
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
 
@@ -96,7 +124,7 @@ def cross(a, b):
 
 def unit(v):
     long = dot(v, v) ** .5
-    return tuple(c / long for c in v)
+    return tuple(c / long for c in v) if long > 1e-12 else (0.0, 0.0, 1.0)
 
 
 WAY = unit(add(NECK, FOOT, -1))  # along the stick
@@ -256,14 +284,31 @@ def torch():
     return m.tris
 
 
-def statue():
-    """Snogomir himself, as he was sculpted and painted by tools/statue (see serve.py there)."""
+def unpack_json_model(parts, look_map):
+    """Unpack quantized binary model parts from tools/statue or tools/props JSON into (material, triangle) tuples."""
     tris = []
-    for stuff, part in json.loads((Path(__file__).parent / "statue" / "king-statue.json").read_text()).items():
+    for stuff, part in parts.items():
         get = lambda key, kind, n, size: [tuple(v / size for v in p) for p in struct.iter_unpack(f"<{n}{kind}", base64.b64decode(part[key]))]
         at, way, pic = get("at", "h", 3, 250), [unit(v) for v in get("way", "b", 3, 127)], get("pic", "H", 2, 65535)
-        tris += [(STATUE_LOOK[stuff][0], tuple((at[k], way[k], pic[k]) for k in tri)) for tri in struct.iter_unpack("<3H", base64.b64decode(part["tri"]))]
+        tris += [(look_map[stuff][0], tuple((at[k], way[k], pic[k]) for k in tri)) for tri in struct.iter_unpack("<3H", base64.b64decode(part["tri"]))]
     return tris
+
+
+def statue():
+    """Snogomir himself, as he was sculpted and painted by tools/statue (see serve.py there)."""
+    return unpack_json_model(json.loads((Path(__file__).parent / "statue" / "king-statue.json").read_text()), STATUE_LOOK)
+
+
+def sculpted_props():
+    """All sculpted props from tools/props/props*.json as {xmodel_name: tris}."""
+    out = {}
+    for atlas, _, look_map in PROP_ATLASES:
+        path = Path(__file__).parent / "props" / f"{atlas}.json"
+        if path.exists():
+            data = json.loads(path.read_text())
+            for name, parts in data.items():
+                out[f"zvonov_{name}"] = unpack_json_model(parts, look_map)
+    return out
 
 
 def fix(tris):
@@ -304,15 +349,17 @@ def export(name, tris):
     return "\n".join(out) + "\n", list(paints)
 
 
-def convert(tools, name, text, to):
-    """Turn that text into the game's own kind of model, with the Mod Tools' converter."""
+def convert_batch(tools, models, to):
+    """Turn all exported text models into the game's .xmodel_bin format in one converter call."""
     with tempfile.TemporaryDirectory() as home:
-        Path(home, f"{name}.xmodel_export").write_text(text, newline="\n")
-        subprocess.run([str(tools / "bin" / "export2bin.exe"), "*"], cwd=home, capture_output=True, timeout=120)
-        made = Path(home, f"{name}.xmodel_bin")
-        if not made.exists() or made.stat().st_size < 400:
-            sys.exit(f"The Mod Tools could not convert the model {name}")
-        shutil.copyfile(made, to / made.name)
+        for name, text in models.items():
+            Path(home, f"{name}.xmodel_export").write_text(text, newline="\n")
+        subprocess.run([str(tools / "bin" / "export2bin.exe"), "*"], cwd=home, capture_output=True, timeout=300)
+        for name in models:
+            made = Path(home, f"{name}.xmodel_bin")
+            if not made.exists() or made.stat().st_size < 400:
+                sys.exit(f"The Mod Tools could not convert the model {name}")
+            shutil.copyfile(made, to / made.name)
 
 
 # --- The flame ----------------------------------------------------------------------------
@@ -459,7 +506,7 @@ def stock(tools):
     return every
 
 
-def listing(tools, wears, statue_wears):
+def listing(tools, wears, statue_wears, prop_wears):
     entry, out = stock(tools), []
 
     def entry_for(name, kind, base, changes):
@@ -479,15 +526,25 @@ def listing(tools, wears, statue_wears):
         autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))
     for kind, base in (("c", PAINTED_IMG), ("n", SHAPE_IMG)):
         entry_for(f"i_{STATUE}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{STATUE_PICTURES[kind]}.tif", clampU=1, clampV=1))
+        for atlas, pics, _ in PROP_ATLASES:
+            entry_for(f"i_zvonov_{atlas}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{pics[kind]}.tif", clampU=1, clampV=1))
     entry_for("i_zvonov_signs", "image", "i_t7_decal_signage_letters_upper_c", dict(baseImage=rf"texture_assets\\{NAME}\\signs.tif", clampU=1, clampV=1))
     for name, (base, changes) in SIGNS.items():
         entry_for(name, "material", base, dict(colorMap="i_zvonov_signs", colorTint="1 1 1 1", cosinePowerMap="$white_gloss", glossSurfaceType="<custom>", **changes))
     for name, shine in STATUE_LOOK.values():
         entry_for(name, "material", STATUE_STONE, dict(
             colorMap=f"i_{STATUE}_c", normalMap=f"i_{STATUE}_n", cosinePowerMap="$white_gloss", colorTint="1 1 1 1", glossSurfaceType="<custom>", usage="<not in editor>", **shine))
+    for atlas, _, look_map in PROP_ATLASES:
+        for name, shine in look_map.values():
+            entry_for(name, "material", STATUE_STONE, dict(
+                colorMap=f"i_zvonov_{atlas}_c", normalMap=f"i_zvonov_{atlas}_n", cosinePowerMap="$white_gloss", colorTint="1 1 1 1", glossSurfaceType="<custom>", usage="<not in editor>", **shine))
     entry_for(STATUE, "xmodel", "nt_2020_cardboardbox", dict(
         filename=rf"{NAME}\\{STATUE}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in statue_wears), physicsPreset="", BulletCollisionLOD="None",
         autogenMediumLod=1, autogenMediumLodPercent=40, autogenLowLod=1, autogenLowLodPercent=12, highLodDist=650, mediumLodDist=1500, lowLodDist=0))
+    for prop_name, p_wears in prop_wears.items():
+        entry_for(prop_name, "xmodel", "nt_2020_cardboardbox", dict(
+            filename=rf"{NAME}\\{prop_name}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in p_wears), physicsPreset="", BulletCollisionLOD="None",
+            autogenMediumLod=1, autogenMediumLodPercent=40, autogenLowLod=1, autogenLowLodPercent=14, highLodDist=550, mediumLodDist=1300, lowLodDist=0))
     return "{\n" + "".join(out) + "}\n"
 
 
@@ -497,19 +554,25 @@ def main():
     shapes, lists, flames, pictures = out / "model_export" / NAME, out / "source_data", out / "share" / "raw" / "fx" / NAME, out / "texture_assets" / NAME
     for folder in (shapes, lists, flames, pictures):
         folder.mkdir(parents=True, exist_ok=True)
+    batch = {}
     tris = fix(torch())
-    text, wears = export(light.TORCH, tris)
-    convert(tools, light.TORCH, text, shapes)
+    batch[light.TORCH], wears = export(light.TORCH, tris)
     king = statue()  # not through fix(): his triangles already face the right way, and a few are there twice to be seen from both sides
-    text, statue_wears = export(STATUE, king)
-    convert(tools, STATUE, text, shapes)
-    (lists / f"{NAME}.gdt").write_text(listing(tools, wears, statue_wears), encoding="latin-1", newline="\r\n")
+    batch[STATUE], statue_wears = export(STATUE, king)
+    props = sculpted_props()
+    prop_wears = {}
+    for prop_name, ptris in props.items():
+        batch[prop_name], prop_wears[prop_name] = export(prop_name, ptris)
+    convert_batch(tools, batch, shapes)
+    (lists / f"{NAME}.gdt").write_text(listing(tools, wears, statue_wears, prop_wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    files = ["signs", *STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
+    files = ["signs", *(p for _, pics, _ in PROP_ATLASES for p in pics.values()), *STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
     with ProcessPoolExecutor(4) as hands:
         for file, data in zip(files, hands.map(tiff, [Path(__file__).parent / "pictures" / f"{file}.png" for file in files])):
             (pictures / f"{file}.tif").write_bytes(data)
-    print(f"Our own art: {len(PAINTINGS)} paintings, the signs, the King's statue ({len(king)} triangles), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(SIGNS) + len(STATUE_LOOK) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    prop_tris = sum(len(t) for t in props.values())
+    prop_mats = sum(len(look) for _, _, look in PROP_ATLASES)
+    print(f"Our own art: {len(PAINTINGS)} paintings, the signs, the King's statue ({len(king)} tris), {len(props)} sculpted props ({prop_tris} tris), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(SIGNS) + len(STATUE_LOOK) + prop_mats + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

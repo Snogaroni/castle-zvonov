@@ -851,9 +851,16 @@ function setUpDrawing() {
           c = mix(c, vec3(.16, .24, .11) * (.7 + .6 * grit), moss * (vPos.z > 440. ? .35 : .66) * (1. - .42 * far));
           shine = max(shine, up ? .26 : .14 * rain);
         }
-      } else if (vPat == 3 || vPat == 4) {
+      } else if (vPat == 3 || vPat == 4) {  // weathered medieval oak planks: cathedral grain, knots, end-joints & wear
         float q = up ? (vPat == 3 ? vPos.y : vPos.x) : along, v = up ? (vPat == 3 ? vPos.x : vPos.y) : vPos.z, id = floor(q / 9.);
-        c *= (.80 + .28 * hash(vec2(id, 3.))) * (.90 + .16 * noise(vec2(q * 1.1, v / 11. + id))) * (1. - .42 * close * line(fract(q / 9.), .05));
+        float butt = line(fract((v + hash(vec2(id, 19.)) * 54.) / 54.), .012);
+        float warp = 2.8 * noise(vec2(v / 26. + id * 3.1, q / 3.2)) + .9 * noise(vec2(v / 8., q * 1.1));
+        float rings = pow(sin(q * .95 + warp) * .5 + .5, 1.35);
+        float fib = noise(vec2(v / 14. + id * 5., q * 2.2)), crack = smoothstep(.74, .92, noise(vec2(v / 22. + id * 7., q * 1.6)));
+        float seam = line(fract(q / 9.), .055);
+        c *= (.78 + .26 * hash(vec2(id, 3.))) * (.84 + .20 * rings) * (.90 + .16 * fib) * (1. - .46 * close * max(seam, butt * .75)) * (1. - .34 * close * crack);
+        if (!indoors && !up) c = mix(c, vec3(.16, .22, .10), smoothstep(.62, .88, fbm(vec2(q, v) / 28. + 41.)) * (1. - smoothstep(45., 110., vPos.z)) * .45);
+        n = normalize(n + vec3(0., 0., (rings - .5) * .16 * close));
       } else if (vPat == 7) {
         float u = up ? vPos.x : along, v = up ? vPos.y : vPos.z;
         float row = floor(v / 10.), tile = hash(vec2(floor(u / 13. + mod(row, 2.) * .5), row));
@@ -905,18 +912,36 @@ function setUpDrawing() {
     COMMON + SHADE + `in vec2 vUv; in vec4 vSun; in vec3 vPos; uniform sampler2D uTex; uniform float uFade, uLit; uniform vec3 uEye; out vec4 colour;
     void main() { vec4 t = texture(uTex, vUv); if (uLit > .5) { t.rgb *= .68 + .42 * sunlit(vSun); t.rgb = mix(t.rgb, HAZE * t.a, 1. - exp(-pow(distance(vPos, uEye) / 7400., 1.6))); } colour = t * uFade; }`);
   const carved = program(`
-    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv; layout(location=3) in float aGilt;
-    uniform mat4 uView, uSun; out vec3 vPos, vNor; out vec2 vUv; out float vGilt; out vec4 vSun;
-    void main() { vPos = aPos; vNor = aNor; vUv = aUv; vGilt = aGilt; vSun = uSun * vec4(aPos + aNor * 1.5, 1.); gl_Position = uView * vec4(aPos, 1.); }`,
-    COMMON + SHADE + `in vec3 vPos, vNor; in vec2 vUv; in float vGilt; in vec4 vSun; uniform sampler2D uLook, uShape; uniform vec3 uEye, uLamp; out vec4 colour;
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv; layout(location=3) in vec2 aMeta;
+    uniform mat4 uView, uSun; uniform float uTime; out vec3 vPos, vNor; out vec2 vUv, vMeta; out vec4 vSun;
+    void main() {
+      vec3 q = aPos;
+      float inside = step(1.5, aMeta.y), wind = aMeta.y - inside * 2.;
+      if (wind > .01) {
+        float ph = uTime * 2.4 + aPos.x * .035 + aPos.y * .035 - aPos.z * .055, w = wind * wind;
+        q.x += (sin(ph) * 2.4 + sin(ph * 1.9 + 1.3) * 1.0) * w;
+        q.y += (cos(ph * .85 + .7) * 2.0 + sin(ph * 2.1) * .85) * w;
+        q.z += sin(ph * 1.3) * .55 * w;
+      }
+      vPos = q; vNor = aNor; vUv = aUv; vMeta = vec2(aMeta.x, inside); vSun = uSun * vec4(q + aNor * 1.5, 1.); gl_Position = uView * vec4(q, 1.);
+    }`,
+    COMMON + SHADE + `in vec3 vPos, vNor; in vec2 vUv, vMeta; in vec4 vSun; uniform sampler2D uLook, uShape; uniform vec3 uEye, uLamp; out vec4 colour;
     void main() {
       vec3 n = normalize(vNor), a = dFdx(vPos), b = dFdy(vPos), m = texture(uShape, vUv).xyz * 2. - 1., c = pow(texture(uLook, vUv).rgb, vec3(1.12)), e = normalize(uEye - vPos);
-      vec2 s = dFdx(vUv), t = dFdy(vUv); float D = s.x * t.y - t.x * s.y, d = distance(vPos, uEye);
+      vec2 s = dFdx(vUv), t = dFdy(vUv); float D = s.x * t.y - t.x * s.y, d = distance(vPos, uEye), gilt = vMeta.x, inside = vMeta.y;
       if (abs(D) > 1e-14) { vec3 T = (a * t.y - b * s.y) / D, B = (b * s.x - a * t.x) / D; n = normalize(normalize(T - n * dot(n, T)) * m.x + normalize(B - n * dot(n, B)) * m.y + n * m.z); }
+      if (inside > .5) {
+        bool crypt = vPos.z < 10. && vPos.y > -600. && vPos.y < 700.;
+        vec3 inAmb = crypt ? vec3(.54, .58, .72) * (.72 + .28 * n.z) + vec3(.80, .68, .54) * .28 * max(dot(n, e), 0.) * pow(clamp(1. - d / 560., 0., 1.), 1.3)
+                           : vec3(.88, .74, .58) * (.76 + .24 * n.z) + vec3(1., .82, .52) * .36 * max(dot(n, e), 0.) * pow(clamp(1. - d / 680., 0., 1.), 1.3);
+        float shine = pow(max(dot(normalize(e + vec3(0., 0., .35)), n), 0.), mix(12., 30., gilt));
+        c = c * inAmb + mix(vec3(.04), c, gilt) * shine * vec3(1., .86, .62);
+        colour = vec4(hazy(c, d), 1.); return;
+      }
       float sun = sunlit(vSun); vec3 to = uLamp - vPos, l = normalize(to); float lamp = pow(clamp(1. - length(to) / 380., 0., 1.), 1.3);
       vec3 light = vec3(.36, .44, .58) * (.70 + .30 * n.z) + vec3(.62, .68, .80) * max(dot(n, SUN), 0.) * sun + vec3(.95, 1.16, 1.48) * max(dot(n, l), 0.) * lamp;
-      float shine = pow(max(dot(normalize(SUN + e), n), 0.), mix(12., 30., vGilt)) * sun + pow(max(dot(normalize(l + e), n), 0.), mix(12., 30., vGilt)) * lamp;
-      c = c * light + mix(vec3(.05), c, vGilt) * shine * vec3(.66, .76, .92);
+      float shine = pow(max(dot(normalize(SUN + e), n), 0.), mix(12., 30., gilt)) * sun + pow(max(dot(normalize(l + e), n), 0.), mix(12., 30., gilt)) * lamp;
+      c = c * light + mix(vec3(.05), c, gilt) * shine * vec3(.66, .76, .92);
       float groundFog = (1. - smoothstep(10., 180., vPos.z)) * (1. - exp(-d / 1600.)) * .32;
       colour = vec4(mix(hazy(c, d), HAZE, groundFog), 1.);
     }`);
@@ -936,6 +961,49 @@ function setUpDrawing() {
     }`);
   const blot = program(`layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec4 uAt; out vec2 vUv; void main() { vUv = aPos * 2.; gl_Position = uView * vec4(uAt.xy + aPos * uAt.w, uAt.z, 1.); }`,
     `in vec2 vUv; out vec4 colour; void main() { colour = vec4(0., 0., 0., .42 * (1. - smoothstep(.35, 1., length(vUv)))); }`);
+  const grime = program(`
+    layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in float aKind;
+    uniform mat4 uView; out vec3 vPos; out vec2 vUv; flat out int vKind;
+    void main() { vPos = aPos; vUv = aUv; vKind = int(aKind + .5); gl_Position = uView * vec4(aPos, 1.); }`,
+    COMMON + `in vec3 vPos; in vec2 vUv; flat in int vKind; uniform vec3 uEye; out vec4 colour;
+    void main() {
+      vec2 q = vUv * 2. - 1.; float r = length(q), d = distance(vPos, uEye);
+      float n1 = fbm(vPos.xy * .055 + vPos.z * .045), n2 = noise(vPos.xy * .18 + vPos.z * .16);
+      float mask = (1. - smoothstep(.28, .96, r + (n1 - .5) * .68 + (n2 - .5) * .25));
+      if (mask < .02) discard;
+      vec3 c = vec3(.08); float a = mask;
+      if (vKind == 0) { // coagulated dark medieval blood splatters & drag trails
+        float core = smoothstep(.18, .65, mask + (n2 - .5) * .35);
+        c = mix(vec3(.20, .025, .022), vec3(.07, .008, .008), core);
+        a = clamp(mask * 1.15, 0., .86);
+      } else if (vKind == 1) { // wet sky-reflecting rain puddle (works indoors on stone too)
+        vec3 e = normalize(uEye - vPos), ref = reflect(-e, vec3(0., 0., 1.));
+        c = mix(vec3(.06, .08, .10), sky(ref) * .78, .48 + .35 * pow(1. - max(e.z, 0.), 2.));
+        a = clamp(mask * .82, 0., .74);
+      } else if (vKind == 2) { // fire scorch & soot ring
+        c = vec3(.035, .032, .030); a = clamp(mask * .84, 0., .76);
+      } else if (vKind == 3) { // deteriorating water-stained moss & grime streak
+        float drip = smoothstep(.3, .85, noise(vec2(vPos.x * .12 + vPos.y * .12, vPos.z * .025)));
+        c = mix(vec3(.11, .14, .08), vec3(.07, .08, .06), drip);
+        a = clamp(mask * (.48 + .36 * drip), 0., .62);
+      } else { // muddy tracks
+        c = vec3(.14, .11, .08); a = clamp(mask * .52, 0., .45);
+      }
+      float haze = clamp(1. - exp(-pow(d / 6800., 1.6)), 0., 1.);
+      colour = vec4(mix(c, HAZE, haze) * a, a);
+    }`);
+  const shaft = program(`
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol; layout(location=3) in float aFade;
+    uniform mat4 uView; out vec3 vPos, vNor, vCol; out float vFade;
+    void main() { vPos = aPos; vNor = aNor; vCol = aCol; vFade = aFade; gl_Position = uView * vec4(aPos, 1.); }`,
+    `in vec3 vPos, vNor, vCol; in float vFade; uniform vec3 uEye; out vec4 colour;
+    void main() {
+      vec3 e = normalize(uEye - vPos);
+      float rim = pow(abs(dot(normalize(vNor), e)), 1.6);
+      float endFade = smoothstep(0., .18, vFade) * smoothstep(1., .68, vFade);
+      float a = endFade * rim * .16;
+      colour = vec4(vCol * a, a);
+    }`);
 
   // Build static Bohemian hillside ground outside castle (with Crypt B1 pit carved out!) + all castle geometry
   const all = new Mesh(1 << 19);
@@ -984,11 +1052,50 @@ function setUpDrawing() {
     const a = yaw * Math.PI / 180;
     return { at: [x, y, z], side: [-Math.sin(a) * wide, Math.cos(a) * wide, 0], up: [0, 0, high], face: [Math.cos(a), Math.sin(a)], tex: pictures.get(D.paintings[art] ? art : id) };
   });
-  const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, corners = [];  // the King's statue: every corner is where, which way, where in the picture, and if it's metal
+  const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, corners = [];  // the King's statue: every corner is where, which way, where in the picture, metal, and indoor flag
   for (const [x, y, z, yaw] of D.statue.at) for (const [stuff, o] of Object.entries(D.statue.parts)) {
     const at = new Int16Array(raw(o.at)), way = new Int8Array(raw(o.way)), pic = new Uint16Array(raw(o.pic)), c = Math.cos(yaw * Math.PI / 180), s = Math.sin(yaw * Math.PI / 180), turn = (a, k, by) => [(a[k] * c - a[k + 1] * s) / by, (a[k] * s + a[k + 1] * c) / by, a[k + 2] / by];
-    for (const v of new Uint16Array(raw(o.tri))) { const q = turn(at, v * 3, 250); corners.push(q[0] + x, q[1] + y, q[2] + z, ...turn(way, v * 3, 127), pic[v * 2] / 65535, pic[v * 2 + 1] / 65535, stuff === 'stone' ? 0 : 1); }
+    for (const v of new Uint16Array(raw(o.tri))) { const q = turn(at, v * 3, 250); corners.push(q[0] + x, q[1] + y, q[2] + z, ...turn(way, v * 3, 127), pic[v * 2] / 65535, pic[v * 2 + 1] / 65535, stuff === 'stone' ? 0 : 1, 0); }
   }
+  const spin3 = (yaw, pitch, roll) => {
+    const r = Math.PI / 180, cy = Math.cos(yaw * r), sy = Math.sin(yaw * r), cp = Math.cos(pitch * r), sp = Math.sin(pitch * r), cr = Math.cos(roll * r), sr = Math.sin(roll * r);
+    return [[cy * cp, sy * cp, -sp], [cy * sp * sr - sy * cr, sy * sp * sr + cy * cr, cp * sr], [cy * sp * cr + sy * sr, sy * sp * cr - cy * sr, cp * cr]];
+  };
+  const propList = Array.isArray(D.props) ? D.props : (D.props && D.props.at ? [D.props] : []);
+  const propSets = propList.map(set => {
+    const decoded = {}, arr = [];
+    for (const [pname, parts] of Object.entries(set.parts)) {
+      decoded[pname] = Object.entries(parts).map(([stuff, o]) => [stuff === 'brass' ? 1 : stuff === 'iron' ? .65 : 0, new Int16Array(raw(o.at)), new Int8Array(raw(o.way)), new Uint16Array(raw(o.pic)), new Uint16Array(raw(o.tri))]);
+    }
+    for (const [pname, x, y, z, turn, sz] of set.at) {
+      const [pitch, yaw, roll] = Array.isArray(turn) ? turn : [0, turn, 0], R = spin3(yaw, pitch, roll);
+      const px = x + R[0][0] * 6, py = y + R[0][1] * 6, pz = z + 16;
+      const inside = D.inside.some(([rx, ry, rw, rh, z1, z2, c, d]) => Math.abs((px - rx) * c + (py - ry) * d) < rw + 4 && Math.abs((py - ry) * c - (px - rx) * d) < rh + 4 && pz >= z1 && pz < z2) ? 1 : 0;
+      const isBanner = pname.startsWith('banner'), isFlag = pname.startsWith('flag'), isDrape = pname === 'drape';
+      for (const [met, at, way, pic, tri] of decoded[pname] || []) {
+        for (let i = 0; i < tri.length; i++) {
+          const v = tri[i], k = v * 3, lx = at[k] / 250, ly = at[k + 1] / 250, lz = at[k + 2] / 250;
+          const nx = way[k] / 127, ny = way[k + 1] / 127, nz = way[k + 2] / 127;
+          const wind = isBanner ? Math.max(0, Math.min(1, -lz / 96)) : isFlag ? Math.max(0, Math.min(1, Math.hypot(lx, ly) / 26)) : isDrape ? Math.max(0, Math.min(.65, -lz / 100)) : 0;
+          arr.push(
+            x + sz * (lx * R[0][0] + ly * R[1][0] + lz * R[2][0]), y + sz * (lx * R[0][1] + ly * R[1][1] + lz * R[2][1]), z + sz * (lx * R[0][2] + ly * R[1][2] + lz * R[2][2]),
+            nx * R[0][0] + ny * R[1][0] + nz * R[2][0], nx * R[0][1] + ny * R[1][1] + nz * R[2][1], nx * R[0][2] + ny * R[1][2] + nz * R[2][2],
+            pic[v * 2] / 65535, pic[v * 2 + 1] / 65535, met, inside * 2 + wind
+          );
+        }
+      }
+    }
+    if (!arr.length) return null;
+    return {
+      buf: buffer(new Float32Array(arr), [[3, 0], [3, 3], [2, 6], [2, 8]], 10),
+      pics: ['look', 'shape'].map(k => {
+        const t = texture(paper(4, 4)), im = new Image();
+        im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+        im.src = set[k];
+        return t;
+      })
+    };
+  }).filter(Boolean);
   const writing = [];  // every sign: where, which way it faces, where in the picture, if it's cut out, and if it's indoors
   for (const s of D.signs.at) {
     const q = [0, 1, 2, 3].map(k => s.slice(k * 3, k * 3 + 3)), [l, t, r, b, cut] = s.slice(12), long = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), face = [(q[1][1] - q[0][1]) / long, (q[0][0] - q[1][0]) / long, 0];
@@ -996,9 +1103,38 @@ function setUpDrawing() {
     for (const k of [0, 1, 2, 0, 2, 3]) writing.push(...q[k], ...face, ...uv[k], cut, inside);
   }
   const lettering = buffer(new Float32Array(writing), [[3, 0], [3, 3], [2, 6], [2, 8]], 10), signPic = texture(paper(4, 4)), signImage = new Image();
+  const grimeArr = [];
+  for (const [kind, wall, x, y, z, w, h, yaw] of D.decals || []) {
+    const a = yaw * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    let q;
+    if (wall) {
+      const tx = -sa * w / 2, ty = ca * w / 2, ox = x + ca * .85, oy = y + sa * .85;
+      q = [[ox - tx, oy - ty, z - h / 2], [ox + tx, oy + ty, z - h / 2], [ox + tx, oy + ty, z + h / 2], [ox - tx, oy - ty, z + h / 2]];
+    } else {
+      const ux = ca * w / 2, uy = sa * w / 2, vx = -sa * h / 2, vy = ca * h / 2, zz = z + .65;
+      q = [[x - ux - vx, y - uy - vy, zz], [x + ux - vx, y + uy - vy, zz], [x + ux + vx, y + uy + vy, zz], [x - ux + vx, y - uy + vy, zz]];
+    }
+    const uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (const k of [0, 1, 2, 0, 2, 3]) grimeArr.push(...q[k], ...uv[k], kind);
+  }
+  const grimeBuf = grimeArr.length ? buffer(new Float32Array(grimeArr), [[3, 0], [2, 3], [1, 5]], 6) : null;
+  const rayArr = [];
+  for (const [x0, y0, z0, x1, y1, z1, r0, r1, col] of D.rays || []) {
+    const d = norm([x1 - x0, y1 - y0, z1 - z0]), s = norm(cross(d, [0, 0, 1])), u = cross(s, d), N = 12;
+    for (let i = 0; i < N; i++) {
+      const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832;
+      const dir = ang => [s[0] * Math.cos(ang) + u[0] * Math.sin(ang), s[1] * Math.cos(ang) + u[1] * Math.sin(ang), s[2] * Math.cos(ang) + u[2] * Math.sin(ang)];
+      const n0 = dir(a0), n1 = dir(a1);
+      const p00 = [x0 + n0[0] * r0, y0 + n0[1] * r0, z0 + n0[2] * r0], p10 = [x0 + n1[0] * r0, y0 + n1[1] * r0, z0 + n1[2] * r0];
+      const p01 = [x1 + n0[0] * r1, y1 + n0[1] * r1, z1 + n0[2] * r1], p11 = [x1 + n1[0] * r1, y1 + n1[1] * r1, z1 + n1[2] * r1];
+      rayArr.push(...p00, ...n0, ...col, .95, ...p10, ...n1, ...col, .95, ...p11, ...n1, ...col, .05,
+                  ...p00, ...n0, ...col, .95, ...p11, ...n1, ...col, .05, ...p01, ...n0, ...col, .05);
+    }
+  }
+  const rayBuf = rayArr.length ? buffer(new Float32Array(rayArr), [[3, 0], [3, 3], [3, 6], [1, 9]], 10) : null;
   signImage.onload = () => { gl.bindTexture(gl.TEXTURE_2D, signPic); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, signImage); gl.generateMipmap(gl.TEXTURE_2D); };
   signImage.src = D.signs.look;
-  const statue = buffer(new Float32Array(corners), [[3, 0], [3, 3], [2, 6], [1, 8]], 9), statuePics = ['look', 'shape'].map(k => {
+  const statue = buffer(new Float32Array(corners), [[3, 0], [3, 3], [2, 6], [2, 8]], 10), statuePics = ['look', 'shape'].map(k => {
     const t = texture(paper(4, 4)), im = new Image();
     im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
     im.src = D.statue[k];
@@ -1037,7 +1173,7 @@ function setUpDrawing() {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
     gl.useProgram(depth.pr);
     gl.uniformMatrix4fv(depth.u.uSun, false, sunView);
-    for (const m of [world, statue]) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+    for (const m of [world, statue, ...propSets.map(s => s.buf)]) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     drawDoors();
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1097,6 +1233,10 @@ function setUpDrawing() {
     gl.uniform1i(carved.u.uLook, 0); gl.uniform1i(carved.u.uShape, 2); gl.uniform3fv(carved.u.uLamp, D.statue.lamp);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, statuePics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, statuePics[0]);
     gl.bindVertexArray(statue.vao); gl.drawArrays(gl.TRIANGLES, 0, statue.n);
+    for (const s of propSets) {
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.pics[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.pics[0]);
+      gl.bindVertexArray(s.buf.vao); gl.drawArrays(gl.TRIANGLES, 0, s.buf.n);
+    }
     const write = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, signPic); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.bindVertexArray(lettering.vao); gl.drawArrays(gl.TRIANGLES, 0, lettering.n); gl.disable(gl.POLYGON_OFFSET_FILL); };
     write(1);
     common(lawn, cam, e, time);
@@ -1108,7 +1248,19 @@ function setUpDrawing() {
 
     gl.enable(gl.BLEND);
     gl.depthMask(false);
+    if (grimeBuf) {
+      common(grime, cam, e, time);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
+      gl.bindVertexArray(grimeBuf.vao); gl.drawArrays(gl.TRIANGLES, 0, grimeBuf.n);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
     write(0);
+    if (rayBuf) {
+      gl.blendFunc(gl.ONE, gl.ONE);
+      common(shaft, cam, e, time);
+      gl.bindVertexArray(rayBuf.vao); gl.drawArrays(gl.TRIANGLES, 0, rayBuf.n);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
     gl.bindVertexArray(square.vao);
     common(blot, cam, e, time);
     for (const z of zombies) if (z.z > z.baseZ - 30) { gl.uniform4f(blot.u.uAt, z.x, z.y, z.z + 1, 52); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }

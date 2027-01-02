@@ -163,12 +163,7 @@ def skep(a, d, w, z):
 
 def barrow(a, d, w, turn=0, load="DIRT"):
     b = turned(a, d, w, turn)
-    b.loft("PLANK", (-13, 15, -11, 11), (-19, 21, -15, 15), 14, 27)
-    b.loft(load, (-17, 19, -13.4, 13.4), (-9, 10, -7, 7), 26, 34)
-    for s in (-1, 1):
-        b.rod("BEAM", (30, s * 5, 9), (-44, s * 12, 25), 1.6)
-        b.rod("BEAM", (-15, s * 11, 16), (-17, s * 11.5, 0), 1.6)
-    cart_wheel(b, (30, 0, 9.5), (1, 0, 0), (0, 0, 1), 8.5)
+    b.model("zvonov_barrow", 0, 0, 0)
     b.block("wheelbarrow", -40, 38, -17, 17, 40)
 
 

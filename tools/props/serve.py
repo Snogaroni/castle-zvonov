@@ -21,7 +21,7 @@ from pathlib import Path
 HOME = Path(__file__).parent
 TOOLS = HOME.parent
 LOOKS = Path(tempfile.gettempdir()) / "zvonov-props"
-OURS = ("signs",)
+OURS = ("signs", "props")
 
 
 def signs():

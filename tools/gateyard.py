@@ -7,13 +7,13 @@ pay, so the carts are still here, and so is everything he took instead.
 It works like tools/rooftop.py. tools/layout.py calls make() once. Everything is measured from the wall behind it.
 """
 import random
-from math import cos, hypot, pi, radians, sin
+from math import asin, atan2, cos, degrees, hypot, pi, radians, sin
 
 import castle as C
 from forge import board, disc, paper, rule, tun, write
 from gallery import flat, hoop
 from hall import E, N, S, W, at, banner, bell_sign, goblet, jug, little_bell, loaf, plate, shield, spears
-from rooftop import pigeon, pillow, sign, slab
+from rooftop import flags, pigeon, pillow, sign, slab
 from tombs import turned
 from village import FIRES, TORCHES, WALLS, At, bench, candles, chair, chest, flared_roof
 from walks import _lantern
@@ -58,38 +58,27 @@ def up(a, d, w, z, turn=0):
 
 
 def cart_wheel(a, c, u, v, r):
-    """A wheel with its middle at c. u and v are the two ways it's flat in."""
-    hoop(a, "BEAM", c, u, v, r, 1.6, 12)
-    spot = lambda t, q: tuple(m + (cos(t) * p + sin(t) * s) * q for m, p, s in zip(c, u, v))
-    for k in range(4):
-        a.rod("BEAM", spot(pi / 4 * k, r), spot(pi / 4 * k + pi, r), 1.1)
-    n = tuple(u[i - 2] * v[i - 1] - u[i - 1] * v[i - 2] for i in range(3))
-    a.rod("DOOR_WOOD", tuple(m - 3 * q for m, q in zip(c, n)), tuple(m + 3 * q for m, q in zip(c, n)), 3.4)
+    """A weathered spoked oak & iron wheel with its middle at c. u and v are the two ways it's flat in."""
+    n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    long = hypot(*n) or 1.0
+    nx, ny, nz = n[0] / long, -n[1] / long, n[2] / long
+    pitch = round(-degrees(asin(max(-1.0, min(1.0, nz)))), 1)
+    yaw = round(degrees(atan2(ny, nx)), 1)
+    a.model("zvonov_wheel", c[0], c[1], c[2], (pitch, yaw, 0), round(r / 22, 3))
 
 
 def cart(a, d, w, half=50, turn=0):
-    """A two-wheeled cart. Its shafts point along the wall, to +w. Gives back a ruler that stands on its boards."""
+    """A weathered two-wheeled handcart. Its shafts point along the wall, to +w. Gives back a ruler that stands on its boards."""
     b = turned(a, d, w, turn)
-    b.box("PLANK", -23, 23, -half, half, 30, 32, "w")
+    sc = round(half / 48, 3)
+    b.model("zvonov_cart", 0, 0, 0, 0, sc)
     for s in (-1, 1):
-        b.rod("BEAM", (s * 20, -half - 3, 28), (s * 20, half, 28), 2.2)
-        b.rod("BEAM", (s * 20, half, 28), (s * 15, half + 46, 3), 2)
-        for k in range(5):
-            m = -half + 3 + (2 * half - 6) * k / 4
-            b.rod("BEAM", (s * 23, m, 27), (s * 27, m, 52), 1.2)
-        b.box("PLANK", *sorted((s * 23.6, s * 25)), -half, half, 34, 41, "w")
-        b.box("PLANK", *sorted((s * 25, s * 26.4)), -half, half, 44, 51, "w")
-        cart_wheel(b, (s * 31, -4, 22), (0, 1, 0), (0, 0, 1), 22)
-    b.rod("BEAM", (-34, -4, 22), (34, -4, 22), 2.2)
-    b.box("PLANK", -22, 22, -half - 1.4, -half, 32, 44)
-    b.rod("BEAM", (0, half - 8, 29), (4, half - 2, 0), 1.6)  # a prop, so that it stands level without a horse
-    return At(b.x, b.y, (b.nx, b.ny), b.z + 32, b.tag)
+        cart_wheel(b, (s * 31 * sc, -4 * sc, 22 * sc), (0, 1, 0), (0, 0, 1), 22 * sc)
+    return At(b.x, b.y, (b.nx, b.ny), b.z + 32 * sc, b.tag)
 
 
 def cabbage(a, d, w, z=0, k=1.0):
-    a.round("GREEN", d, w, 3 * k, z, z + 2.4 * k, 5 * k, 7)
-    a.round("HERB", d, w, 5 * k, z + 2.4 * k, z + 5.4 * k, 4.6 * k, 7)
-    a.round("GREEN", d, w, 4.6 * k, z + 5.4 * k, z + 8 * k, 1.8 * k, 7)
+    a.model("zvonov_cabbage", d, w, z, round((d * 29 + w * 41) % 360), round(k, 3))
 
 
 def coins(a, d, w, z, n, stuff="BRASS"):
@@ -157,22 +146,8 @@ def _statue():
 def _crash():
     """One of them took the corner too fast, and hit him."""
     a = CRASH
-    a.box("PLANK", 12, 14, -54, 54, 3, 49, "w")  # the cart's floor, on its side
-    for z in (7, 45):
-        a.rod("BEAM", (15.5, -56, z), (15.5, 56, z), 2)
-    a.rod("BEAM", (15.5, -54, 7), (17, -84, 3), 1.9)   # one shaft snapped off against the steps
-    a.rod("BEAM", (15.5, -54, 45), (18, -72, 40), 1.9)
-    a.rod("BEAM", (2, -86, 1.9), (26, -98, 1.9), 1.9)
-    for k in range(4):
-        w = -50 + 33 * k
-        a.rod("BEAM", (14, w, 1.4), (-10, w, 1.4), 1.3)
-        a.rod("BEAM", (14, w, 51), (-10, w, 54), 1.3)
-    a.box("PLANK", -9, 11, -54, 54, 2.4, 3.8, "w")
-    a.box("PLANK", -9, 2, -54, 22, 52, 53.4, "w")
-    a.rod("BEAM", (21, 2, 2), (21, 2, 62), 2.2)
+    a.model("zvonov_crashedcart", 0, 0, 0)
     cart_wheel(a, (21, 2, 59), (1, 0, 0), (0, 1, 0), 22)  # the top one is still in the air
-    for k in range(3):
-        a.rod("BEAM", (21, 2, 4), (21 + 21 * cos(2.1 * k), 2 + 21 * sin(2.1 * k), 3), 1.2)
     b = turned(a, 74, 96, 20)
     cart_wheel(b, (0, 0, 3.4), (1, 0, 0), (0, 1, 0), 22)  # and the other one rolled away
     for k, (d, w, z) in enumerate(((-14, -30, 0), (-22, -18, 0), (-16, -4, 0), (-26, 8, 0), (-18, 20, 0), (-20, -7, 7), (-34, -6, 0), (-44, 26, 0), (-40, -34, 0), (-62, 4, 0), (40, 40, 0), (52, -8, 0))):
@@ -187,57 +162,20 @@ def _crash():
 def _toll():
     """The booth. Matous is in it."""
     a = TOLL
-    a.box("PLANK", 2, 100, -63, 63, 0, 3)
-    for d in (2, 94):
-        for w in (-63, 57):
-            a.box("BEAM", d, d + 6, w, w + 6, 0, 106)
-    a.box("PLANK", 3, 5, -57, 57, 3, 106)
-    for s in (-1, 1):
-        a.box("PLANK", 8, 94, *sorted((s * 59, s * 61)), 3, 106 if s < 0 else 60, "d")
-    a.box("BEAM", 8, 94, 58, 62, 60, 64, "d")
-    a.box("BEAM", 94, 100, -57, 57, 98, 106)
-    a.box("PLANK", 95, 97, -57, 57, 3, 38)
-    for w in (-38, 0, 38):
-        a.box("BEAM", 97, 98.6, w - 2, w + 2, 3, 38)
-    a.box("DOOR_WOOD", 82, 110, -64, 64, 38, 41.5)
+    a.model("zvonov_tollbooth", 51, 0, 0)
+    a.model("zvonov_counter", 96, 0, 0)
     flared_roof(a, 0, 102, -64, 64, 108, 44, over=15, back=4)
-    # His board hangs from the edge of the roof
-    a.box("PLANK", 106, 107.6, -34, 34, 78, 98)
+    # His board hangs from the edge of the roof (backed by zvonov_tollbooth's weathered planks)
     board(a, 107.6, -32.4, 32.4, 79.6, 96.4)
     words(a, "TOLL", 0, 82, 12, 108.2, "SOOT", 10)
-    for s in (-1, 1):
-        a.rod("IRON", (107, s * 30, 98), (107, s * 30, 108), .8)
     # Matous, in his good hat
-    k = (64, -8)
-    a.round("PLANK", *k, 9, 3, 24, 9, 8)
-    a.loft("FUR", (k[0] - 13, k[0] + 11, k[1] - 17, k[1] + 17), (k[0] - 8, k[0] + 7, k[1] - 14, k[1] + 14), 8, 54)
-    a.loft("FUR", (k[0] - 8, k[0] + 7, k[1] - 14, k[1] + 14), (k[0] - 3, k[0] + 4, k[1] - 5, k[1] + 5), 54, 60)
-    a.round("BRASS", k[0] + 7.5, k[1], 2.4, 47, 52, 1.6, 7)  # his badge
-    a.rod("LIME", (k[0] + 1, k[1], 58), (k[0] + 2, k[1], 64), 1.5)
-    for r1, r2_, z1, z2 in ((2.8, 3.6, 61.4, 64.5), (4.6, 6, 64.5, 68), (6, 5.4, 68, 73)):
-        a.round("LIME", k[0] + 2, k[1], r1, z1, z2, r2_, 9)
-    for s in (-1, 1):
-        a.box("SOOT", k[0] + 7, k[0] + 8.2, *sorted((k[1] + s * 1.2, k[1] + s * 3.8)), 67, 70.2)
-    a.box("SOOT", k[0] + 7.4, k[0] + 8.3, k[1] - .7, k[1] + .7, 65, 66.6)
-    a.box("SOOT", k[0] + 5, k[0] + 6, k[1] - 2.4, k[1] + 2.4, 62.8, 63.5)
-    a.round("RED", k[0] + 1.6, k[1], 9.5, 72, 74, 9.5, 10)
-    a.round("RED", k[0] + 1.6, k[1], 6.6, 74, 79, 5, 10)
-    a.rod("LINEN", (k[0], k[1] + 6, 75), (k[0] - 9, k[1] + 12, 84), .9)
-    for p, q in (((66, -21, 52), (80, -27, 43.5)), ((80, -27, 43.5), (95, -22, 43)), ((66, 5, 52), (84, 12, 47)), ((84, 12, 47), (99, 9, 46))):
-        a.rod("LIME", p, q, 1.2)
-    a.loft("LIME", (98, 103, 6, 12), (98.4, 102.6, 6.4, 11.6), 45, 46.4)  # his open hand
-    for w in (6.4, 8.2, 10, 11.6):
-        a.rod("LIME", (102, w, 46), (107, w + .3, 46.8), .55)
+    a.model("zvonov_matous", 64, -8, .5)
     # What's on the counter
     for j, (d, w, n) in enumerate(((98, -34, 5), (102, -38, 3), (97, -40, 7), (103, -32, 2), (96, -24, 1))):
         coins(a, d, w, 41.5, n, ("BRASS", "SILVER")[j % 2])
-    a.box("DOOR_WOOD", 87, 99, 30, 48, 41.5, 51)
-    a.loft("DOOR_WOOD", (87, 99, 30, 48), (90, 96, 30, 48), 51, 54)
-    for w in (32, 44):
-        a.box("IRON", 86.4, 99.6, w, w + 2, 41.6, 51.2)
-    a.box("SOOT", 99, 99.7, 38, 40, 45, 48)
-    a.box("LIME", 88, 100, 15, 27, 41.5, 42.2)
-    a.rod("LINEN", (92, 24, 42), (86, 29, 52), .6)
+    a.model("zvonov_strongbox", 93, 39, 41.5, -10)
+    a.model("p7_book_vintage_open_01", 94, 21, 41.5, 168, .85)
+    a.model("zvonov_inkwell", 93, 9, 41.5, 35)
     candles(a, 90, 54, 41.5)
     # Keys to every gate, and his rolls of parchment
     a.box("DOOR_WOOD", 5, 6.6, -48, 4, 66, 71)
@@ -254,22 +192,14 @@ def _toll():
     a.block("booth", -4, 110, -68, 66, 130)
     # The pole he lifts when you've paid
     b = on(124, -1352, N, "Toll pole")
-    b.box("BEAM", -5, 5, -5, 5, 0, 48)
-    b.rod("IRON", (-6.5, 0, 44), (6.5, 0, 44), 1.6)
-    lean, n = radians(128), 9
-    at_ = lambda q: (0, cos(lean) * q, 44 + sin(lean) * q)
-    for j in range(n):
-        b.rod(("RED", "LINEN")[j % 2], at_(-26 + 21 * j), at_(-26 + 21 * (j + 1)), 2.6)
-    b.loft("STONE", (-6, 6, 9, 23), (-5, 5, 10, 22), 13, 27)
+    b.model("zvonov_tollpole", 0, 0, 0, 0, 1.4)
     b.block("post", -7, 7, -8, 22, 60)
 
 
 def _prices():
     """What he charges. It's what the doors of this yard really cost: see DOORS in tools/layout.py."""
     a = PRICES
-    for s in (-1, 1):
-        a.box("BEAM", -4, 0, *sorted((s * 42, s * 47)), 0, 100)
-    a.box("PLANK", 0, 1.6, -50, 50, 26, 97)
+    a.model("zvonov_priceboard", 0, 0, 0)
     board(a, 1.6, -47.5, 47.5, 28.5, 94.5)
     words(a, "PAY HERE", 0, 81, 10, 2.2, "RED", 11)
     rule(a, -42, 42, 77, 2.2)
@@ -278,8 +208,6 @@ def _prices():
         write(a, what, 43, z, 7.5, 2.2, "SOOT", 1, 12 + j)
         write(a, cost, -43 + len(cost) * 6.75 - 1.7, z, 7.5, 2.2, "SOOT", 1, 15 + j)
     words(a, "THE DEAD PAY TOO", 0, 31, 6, 2.2, "RED", 18)
-    flat(a, "SHINGLE", [(-56, 95), (0, 108), (0, 112), (-56, 99)], -8, 8)
-    flat(a, "SHINGLE", [(56, 95), (56, 99), (0, 112), (0, 108)], -8, 8)
     a.block("board", -8, 8, -52, 52, 96)
 
 
@@ -334,17 +262,7 @@ def _goods():
 def _pillory():
     """For people who said what everybody thought."""
     a = PILLORY
-    a.box("PLANK", 48, 108, -40, 40, 8, 11)
-    for d in (50, 101):
-        a.box("BEAM", d, d + 5, -39, 39, 0, 8)
-    for s in (-1, 1):
-        a.box("BEAM", 74, 81, *sorted((s * 30, s * 37)), 11, 76)
-    a.box("DOOR_WOOD", 75, 80, -30, 30, 48, 57.5)
-    a.box("DOOR_WOOD", 75, 80, -30, 30, 58, 67)
-    for w, r in ((0, 5.6), (-17, 2.8), (17, 2.8)):
-        disc(a, "SOOT", w, 57.8, r, 80, 80.6, 10)
-    a.box("IRON", 80, 81, 24, 29, 52, 64)
-    a.box("PLANK", 78, 79.4, -36, 36, 78, 101)
+    a.model("zvonov_pillory", 78, 0, 0)
     board(a, 79.4, -34.6, 34.6, 79.4, 99.6)
     words(a, "HE SAID IT", 0, 90.5, 7, 80, "RED", 19)
     words(a, "WAS LOUD", 0, 81, 7, 80, "RED", 20)
@@ -361,30 +279,13 @@ def _pillory():
 def _dummy(a, d, w, turn, head, chest_sign):
     """Somebody made of straw, to hit."""
     b = turned(a, d, w, turn)
-    b.rod("BEAM", (0, 0, 0), (0, 0, 62), 2.2)
-    b.rod("BEAM", (0, -24, 48), (0, 24, 48), 1.6)
-    for s in (-1, 1):
-        b.rod("BEAM", (0, s * 12, 0), (0, 0, 14), 1.4)
-        b.rod("STRAW", (0, s * 22, 48), (0, s * 30, 47), 3)
-    b.loft("FUR", (-7, 7, -9, 9), (-9, 9, -13, 13), 22, 36)
-    b.loft("FUR", (-9, 9, -13, 13), (-5, 5, -10, 10), 36, 54)
-    b.loft("STRAW", (-8, 8, -11, 11), (-7, 7, -9, 9), 17, 22)
-    hoop(b, "LINEN", (0, 0, 35), (1, 0, 0), (0, 1, 0), 13, .9, 10)
-    if chest_sign:
-        bell_sign(b, 8, 0, 34, .6, "RED", 1.6)
     if head:
-        b.round("LINEN", 0, 0, 4, 55, 59, 6, 8)
-        b.round("LINEN", 0, 0, 6, 59, 66, 5, 8)
-        b.round("SILVER", 0, 0, 7, 64, 68, 6.4, 9)
-        b.round("SILVER", 0, 0, 6.4, 68, 73, 1, 9)
-        for s in (-1, 1):
-            b.box("SOOT", 5.4, 6.4, *sorted((s * 1.4, s * 3.2)), 61, 62.6)
+        b.model("zvonov_dummy", 0, 0, 0)
+        b.model("zvonov_hat", .4, -.3, 66.5, (6, 12, -8), 1.08)
     else:  # his head has come off
-        b.round("LINEN", 26, 16, 4, 0, 4, 6, 8)
-        b.round("LINEN", 26, 16, 6, 4, 10, 3.6, 8)
-        b.rod("SILVER", (1, -3, 62), (-3, 3, 30), .8)
-        b.rod("SILVER", (2, -5, 72), (1, -3, 62), 1)
-        b.rod("GOLD", (-2, -6, 69), (4, -2, 68.4), .9)
+        b.model("zvonov_dummy2", 0, 0, 0)
+        b.model("zvonov_dummyhead", 26, 16, 6.2, (78, 125, -20))
+        b.model("zvonov_sword", -1.5, 1.5, 31, (14, 18, -10))
     return b
 
 
@@ -398,22 +299,14 @@ def _training():
     _dummy(a, 74, 52, 14, False, False)
     # A target on an arm that swings round and hits you, if you're slow
     c = turned(a, 104, 2, 24)
-    c.box("BEAM", -3.5, 3.5, -3.5, 3.5, 0, 82)
-    for s in (-1, 1):
-        for d, w in ((18, 0), (0, 18)):
-            c.rod("BEAM", (s * d, s * w, 1), (s * d * .12, s * w * .12, 22), 1.6)
-    c.round("IRON", 0, 0, 4, 82, 85, 4, 8)
-    c.box("BEAM", -2.5, 2.5, -44, 44, 85, 90, "w")
+    c.model("zvonov_quintain", 0, 0, 0)
     shield(turned(c, 3, -40, 0), 0, 0, 62, "GREEN", "bell")
-    c.rod("FUR", (0, 41, 85), (0, 41, 74), .8)
-    c.round("FUR", 0, 41, 3, 56, 60, 6.4, 8)
-    c.round("FUR", 0, 41, 6.4, 60, 70, 5, 8)
-    c.round("FUR", 0, 41, 5, 70, 75, 1.2, 8)
+    c.model("zvonov_hungsack", 0, 41, 87.5, 90)
     a.block("dummies", 0, 96, -78, 78, 72)
     a.block("swinging target", 96, 122, -18, 22, 84)
-    for k in range(9):
-        rng = random.Random(k)
-        turned(a, rng.uniform(60, 140), rng.uniform(-80, 80), rng.uniform(0, 180)).loft("STRAW", (-7, 7, -2, 2), (-5, 5, -1, 1), 0, .9)
+    for k in range(6):
+        rng = random.Random(k + 3)
+        a.model("zvonov_strawpile", rng.uniform(58, 134), rng.uniform(-76, 76), 0, round(rng.uniform(0, 360)), round(rng.uniform(.85, 1.15), 2))
 
 
 def _guards():
@@ -473,22 +366,9 @@ def _carts():
 
 
 def _stall(a, cloth):
-    for d, high in ((8, 106), (80, 84)):
-        for w in (-54, 54):
-            a.rod("BEAM", (d, w, 0), (d, w, high), 2.4)
-    a.rod("BEAM", (80, -58, 83), (80, 58, 83), 2)
-    a.rod("BEAM", (8, -58, 105), (8, 58, 105), 2)
-    for k in range(8):  # a striped awning
-        w = -60 + 15 * k
-        stuff = (cloth, "LINEN")[k % 2]
-        slab(a, stuff, [(4, 108), (92, 83), (92, 84.4), (4, 109.4)], w, w + 15)
-        flat(a, stuff, [(w, 84), (w + 15, 84), (w + 12, 75), (w + 7.5, 73), (w + 3, 75)], 91.6, 92.4)
-    a.box("PLANK", 50, 82, -52, 52, 32, 35)
-    a.box("PLANK", 52, 54, -50, 50, 3, 32)
-    a.box("PLANK", 80.8, 82.2, -52, 52, 5, 35)
-    board(a, 82.2, -51, 51, 6, 34.4)
-    for w in (-50, 46):
-        a.box("BEAM", 76, 80, w, w + 4, 0, 32)
+    a.model("zvonov_stall", 0, 0, 0)
+    a.model("zvonov_awningred" if cloth == "RED" else "zvonov_awninggreen", 0, 0, 0)
+    board(a, 82.6, -51, 51, 6, 34.4)
     a.block("stall", 0, 86, -60, 60, 88)
 
 
@@ -498,13 +378,13 @@ def _bell_stall():
     TORCHES.append(("between the stalls", -762, -1327, FLOOR, 84))
     _lantern(*a.spot(46, 0), FLOOR + 97, "Bell stall")
     _stall(a, "RED")
-    words(a, "BELLS", 0, 13, 14, 82.8, "RED", 21)
+    words(a, "BELLS", 0, 13, 14, 83.2, "RED", 21)
     for row, size in enumerate((.34, .46, .6)):
         for k in range(8 - row * 2):
             little_bell(a, 76 - 9.5 * row, -40 + (80 / (7 - row * 2)) * k, 35, size, ("BRASS", "SILVER", "BRASS")[row])
     for k in range(6):
         w = -42 + 16.8 * k
-        a.rod("LINEN", (80, w, 82), (80, w, 74), .5)
+        a.rod("LINEN", (80, w, 82), (80, w, 73.4), .5)
         little_bell(a, 80, w, 65, .4)
     sign(on(-702, -1172, (.96, .28), "Bell stall"), 0, 0, ("NO", "REFUNDS"), 8, 26, 32)
     a.block("sign", 50, 76, -98, -60, 50)
@@ -514,20 +394,18 @@ def _pie_stall():
     """Dorota the cook's. The pigeons on the roof have told these ones."""
     a = PIES
     _stall(a, "GREEN")
-    words(a, "MEAT PIE", 0, 20, 12, 82.8, "RED", 22)
-    words(a, "DO NOT ASK", 0, 8, 7.5, 82.8, "SOOT", 23)
+    words(a, "MEAT PIE", 0, 20, 12, 83.2, "RED", 22)
+    words(a, "DO NOT ASK", 0, 8, 7.5, 83.2, "SOOT", 23)
     for k in range(9):
         d, w = 74 - 14 * (k % 2), -40 + 9.6 * k
-        a.round("DOOR_WOOD", d, w, 5, 35, 38, 6.4, 9)
-        a.round("FUR", d, w, 6, 38, 40, 3.4, 9)
-        a.box("SOOT", d - 1.8, d + 1.8, w - .5, w + .5, 39.6, 40.5)
+        a.model("zvonov_piefinger" if k in (2, 6) else "zvonov_pie", d, w, 35, (k * 53) % 360)
     for d, w, turn in ((68, 30, 200), (40, -30, 20), (38, 6, 100), (42, 34, 60)):
         pigeon(a, d, w, 0, turn, ("LEAD", "LIME")[w > 0])
     candles(a, 60, -47, 35)
     jug(a, 62, 46, 35)
     for w in (-34, 0, 34):  # bunches of herbs, to hide the smell
         a.rod("LINEN", (44, w, 94), (44, w, 84), .5)
-        a.round("HERB", 44, w, 5, 70, 84, 1.4, 6)
+        a.model("zvonov_herbs", 44, w, 70, round((w + 50) * 7) % 360)
 
 
 def _hay():
@@ -551,16 +429,13 @@ def _hay():
 # --- By the castle ------------------------------------------------------------------------------
 
 def _castle_side():
-    """Two long banners beside the big arch, and a board for notices."""
+    """Two long banners beside the big arch, overhead pennant garlands from the feast, and a board for notices."""
     for s, field, mark in ((-1, "RED", "bell"), (1, "GREEN", "cross")):
         banner(on(s * 152, -863.5, (-s * .379, -.925), "Banner"), 4, 0, 78, 186, field, mark, 24)
+    flags((-180, -860, FLOOR + 230), (-760, -1240, FLOOR + 210), 26, 1)
+    flags((180, -860, FLOOR + 230), (760, -1240, FLOOR + 210), 26, 3)
     a = NOTICES
-    a.box("BEAM", 2, 5, -45, 45, 30, 34)
-    a.box("PLANK", 2, 4, -42, 42, 34, 88)
-    a.box("BEAM", 2, 5, -45, 45, 88, 92)
-    for s in (-1, 1):
-        a.box("BEAM", 1, 5, *sorted((s * 42, s * 46)), 0, 96)
-    slab(a, "SHINGLE", [(0, 100), (16, 94), (16, 96), (0, 102)], -50, 50)
+    a.model("zvonov_noticeboard", 0, 0, 0)
     paper(a, 4, 40, 38, 85, 4, .5, "LINEN")
     for j, line in enumerate(("WANTED", "DEAF", "BELL", "RINGER")):
         words(a, line, 22, 75 - 10.5 * j, 6.2 if len(line) > 4 else 7.4, 4.6, "RED" if j == 1 else "SOOT", 24 + j)

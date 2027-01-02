@@ -12,11 +12,13 @@ from forge import on as forge_on
 from gateyard import on
 from hall import E, N, S, W
 from tombs import rubble, turned
-from village import MODELS, PARTS, WALLS
+from village import FIRES, LAMPS, MODELS, PARTS, WALLS
 
 made = []
 SWELLS = []       # (name, poly, z1, z2, stuff) — gentle 4-9 unit walk-over rises so flat runs undulate subtly
 DECALS = []       # (name, material, x, y, z, wide, high, yaw) — puddles, scorch marks, moss, muddy tracks, blood trails
+WALL_DECALS = []  # (name, material, x, y, z, wide, high, yaw) — vertical blood splatters, water stains & soot streaks on walls
+GODRAYS = []      # (x0, y0, z0, x1, y1, z1, r0, r1, rgb) — subtle volumetric dusk light shafts for the browser viewer
 PUDDLES = []      # [x, y, radius] for the browser ground shader
 AMBIENT_FX = []   # (name, fxdef, x, y, z, yaw, pitch: -90 is straight up) — 10 verified stock BO3 FX
 
@@ -87,8 +89,255 @@ def _decal(name, tex, x, y, z, w, h, yaw=0):
     DECALS.append((name, tex, round(x, 1), round(y, 1), z, round(w, 1), round(h, 1), round(yaw, 1)))
 
 
+def _wall_decal(name, tex, x, y, z, w, h, yaw=0):
+    WALL_DECALS.append((name, tex, round(x, 1), round(y, 1), round(z, 1), round(w, 1), round(h, 1), round(yaw, 1)))
+
+
+def _ray(x0, y0, z0, x1, y1, z1, r0, r1, rgb=(0.74, 0.84, 0.98)):
+    GODRAYS.append((round(x0, 1), round(y0, 1), round(z0, 1), round(x1, 1), round(y1, 1), round(z1, 1), round(r0, 1), round(r1, 1), list(rgb)))
+
+
 def _fx(name, fx, x, y, z, yaw=0, pitch=0):
     AMBIENT_FX.append((name, fx, round(x, 1), round(y, 1), round(z, 1), round(yaw, 1), pitch))
+
+
+def _siege_clutter():
+    """Environmental storytelling & siege decay across the castle, yards, and village — zero loop narrowing."""
+    # --- A. Great Chapel Hall (F1 Z=64): Last stand inside the nave ---------------------------
+    # Walk-over splintered boards & pebbles cluttering the nave edges, overturned pew & robbed tomb
+    for x, y, yaw, sc in (
+        (165, -115, 22, 1.05), (218, 285, -35, 1.0), (-210, -90, 68, 1.05), (215, 65, -18, .95),
+        (-115, -355, 14, 1.0), (145, -325, 142, .95), (-195, 185, 80, 1.0), (-245, -370, 35, 1.1),
+    ):
+        MODELS.append(("zvonov_scatter", x, y, 64, yaw, sc))
+    # Corner debris mounds hugging nave walls & apse corners (well clear of L1 nave loop)
+    for x, y, yaw, sc in (
+        (-300, -450, 35, .92), (295, -450, 145, .92), (-292, 355, -25, .88), (288, 560, 205, .90),
+    ):
+        MODELS.append(("zvonov_debris", x, y, 64, yaw, sc))
+    # Failed furniture barricade in SW nave corner + two fallen castle guards
+    MODELS.append(("zvonov_barricade", -268, -415, 64, 42, .88))
+    MODELS.append(("zvonov_fallen", 192, -118, 64, 132, 1.0))   # slumped by the overturned pew
+    MODELS.append(("zvonov_fallen", -218, -365, 64, 52, 1.0))   # died defending the SW barricade
+    # Torn soot-stained crimson drapes flanking the high chapel arches
+    for x, y, z, yaw in ((-232, -476, 238, 90), (232, -476, 238, 90), (-314, -248, 236, 0), (314, -248, 236, 180)):
+        MODELS.append(("zvonov_drape", x, y, z, yaw, .92))
+    # Indoor puddles under the broken windows & nave arches
+    for k, (x, y, r, yaw) in enumerate(((-88, -165, 42, 18), (92, 42, 46, 75), (-142, 228, 38, 125), (38, -330, 44, 45))):
+        _puddle(f"hall puddle {k}", x, y, 64, r, (k % 3) + 1, yaw)
+    # Blood pools & drag trails inside the Great Chapel Hall
+    for name, tex, x, y, w, h, yaw in (
+        ("hall blood pew 1", "t7_decal_blood_puddles_01", 185, -112, 74, 74, 24),
+        ("hall blood pew drag", "t7_decal_blood_drips_01", 215, -62, 62, 92, -25),
+        ("hall blood tomb 1", "t7_decal_blood_puddles_01", 252, 315, 76, 76, 12),
+        ("hall blood tomb drag", "t7_decal_blood_drips_01", 225, 265, 58, 86, 48),
+        ("hall blood barricade", "t7_decal_blood_puddles_01", -222, -368, 82, 82, -18),
+        ("hall blood crypt", "t7_decal_blood_drips_01", 342, 248, 60, 88, 90),
+    ):
+        _decal(name, tex, x, y, 64, w, h, yaw)
+    # Wall blood splatters & damp grime inside the nave
+    _wall_decal("hall wall blood tomb", "t7_decal_blood_puddles_01", 318, 322, 118, 64, 72, 180)
+    _wall_decal("hall wall stain W", "t7_decal_grunge_moss_01", -318, -120, 140, 120, 130, 0)
+    _wall_decal("hall wall stain E", "t7_decal_grunge_moss_01", 318, 120, 140, 120, 130, 180)
+    # Diagonal volumetric dusk sunrays streaming down from the upper nave clerestory onto the chapel puddles!
+    _ray(-285, -195, 395, -75, -145, 64, 24, 68, (0.72, 0.84, 1.0))
+    _ray(-275, 15, 395, 85, 55, 64, 26, 74, (0.72, 0.84, 1.0))
+    _ray(-285, 205, 395, -110, 235, 64, 24, 62, (0.76, 0.85, 1.0))
+
+    # --- B. South Gate Yard (Z=64): Overrun medieval siege courtyard -------------------------
+    # Overhanging timber scaffolding hugging the castle's SW & SE south walls (well clear of the y=-1024 yard gates!)
+    sc_e = on(610, -514, S, "East scaffold")
+    sc_e.model("zvonov_scaffold", 0, 0, 0)
+    sc_e.block("scaffold", 0, 44, -54, 54, 118)
+    sc_w = on(-610, -514, S, "West scaffold")
+    sc_w.model("zvonov_scaffold", 0, 0, 0)
+    sc_w.block("scaffold", 0, 44, -54, 54, 118)
+    # Broken palisade chokepoint fences jutting partially from the castle wall edges (well clear of L4)
+    fn_w = turned(on(-340, -892, S, "West barricade fence"), 0, 0, -28)
+    fn_w.model("zvonov_fence", 0, 0, 0)
+    fn_w.block("fence", -14, 14, -42, 42, 56)
+    fn_e = turned(on(385, -892, S, "East barricade fence"), 0, 0, 26)
+    fn_e.model("zvonov_fence", 0, 0, 0)
+    fn_e.block("fence", -14, 14, -42, 42, 56)
+    # Smoldering corner burn piles with live embers & scorch marks
+    for tag, x, y, yaw in (("South burn E", 645, -885, 145), ("South burn W", -645, -885, 35)):
+        MODELS.append(("zvonov_burnpile", x, y, 64, yaw, 1.0))
+        FIRES.append((tag, x, y, 74, yaw))
+        _decal(f"scorch {tag}", "t7_decal_grunge_scorch_01", x, y, 64, 108, 108, yaw)
+        _fx(f"embers {tag}", "fire/fx_embers_ground_blowing_sm", x, y, 74)
+    # Corner timber/masonry debris piles & walk-over floor splinters
+    for x, y, yaw, sc in (
+        (-710, -965, 42, .95), (710, -1410, 215, .95), (-545, -1590, 22, .92), (555, -1590, 155, .92),
+    ):
+        MODELS.append(("zvonov_debris", x, y, 64, yaw, sc))
+    for x, y, yaw, sc in (
+        (112, -1052, 35, 1.05), (122, -1312, -18, .95), (-605, -1290, 62, 1.0), (-75, -945, 12, 1.05),
+        (335, -1525, 110, .95), (-265, -1355, -40, 1.0),
+    ):
+        MODELS.append(("zvonov_scatter", x, y, 64, yaw, sc))
+    # Fallen guard slumped beside the broken west palisade + blood trails across the South Gate Yard
+    MODELS.append(("zvonov_fallen", -282, -922, 64, -38, 1.0))
+    for name, tex, x, y, w, h, yaw in (
+        ("yard blood guard", "t7_decal_blood_puddles_01", -280, -922, 78, 78, 15),
+        ("yard blood crash 1", "t7_decal_blood_puddles_01", 118, -1058, 70, 70, 42),
+        ("yard blood crash drag", "t7_decal_blood_drips_01", 72, -982, 58, 94, 28),
+        ("yard blood pillory", "t7_decal_blood_puddles_01", 412, -1552, 66, 66, 0),
+    ):
+        _decal(name, tex, x, y, 64, w, h, yaw)
+    # Creeping ivy & water-stained masonry flush against solid gatehouse piers & curtain walls (never inside open arches!)
+    for x, y, z, yaw, sc in (
+        (-468, -514, 64, -90, 1.15), (468, -514, 64, -90, 1.15),
+        (-360, -514, 64, -90, 1.05), (360, -514, 64, -90, 1.05),
+        (-764, -1185, 64, 0, 1.1), (-764, -1485, 64, 0, 1.0), (764, -1185, 64, 180, 1.1), (764, -1445, 64, 180, 1.0),
+    ):
+        MODELS.append(("zvonov_vines", x, y, z, yaw, sc))
+    for name, tex, x, y, z, w, h, yaw in (
+        ("yard stain gate W", "t7_decal_grunge_moss_01", -255, -862, 138, 110, 130, -90),
+        ("yard stain gate E", "t7_decal_grunge_moss_01", 255, -862, 138, 110, 130, -90),
+        ("yard stain stalls", "t7_decal_grunge_moss_01", -765, -1325, 135, 130, 140, 0),
+        ("yard blood wall E", "t7_decal_blood_puddles_01", 765, -1262, 108, 68, 76, 180),
+    ):
+        _wall_decal(name, tex, x, y, z, w, h, yaw)
+    # Dusk god-ray angling through the South Gatehouse arch into the yard
+    _ray(-85, -820, 260, 45, -1045, 64, 34, 86, (0.74, 0.84, 0.98))
+
+    # --- C. East Stables, West Herbary, Forge, North Abbey & Village -------------------------
+    # Corner debris, failed barricades, burn piles, vines & fallen guards across the other yards
+    for x, y, z, yaw, sc in (
+        (1715, -180, 64, 165, .95), (1540, 760, 64, 215, .95),    # East Stables corners
+        (-1680, -430, 64, 25, .95), (-1650, 480, 64, -35, .95),   # West Herbary corners
+        (-1380, -640, 32, 48, .92), (-1020, -1280, 32, 125, .92), # Forge corners
+        (-820, 1450, 64, -40, 1.0), (620, 1460, 64, 210, 1.0),    # North Abbey corners
+        (-420, -2060, 0, 18, .95), (420, -2060, 0, 162, .95),     # Village outer gate corners
+    ):
+        MODELS.append(("zvonov_debris", x, y, z, yaw, sc))
+    for x, y, z, yaw, sc in (
+        (1340, -210, 64, 40, 1.05), (1380, 420, 64, -22, 1.0),
+        (-1350, -65, 64, 75, 1.0), (-1420, 260, 64, 15, 1.0),
+        (-1190, -1080, 32, 110, 1.0), (0, 1160, 64, 30, 1.05),
+        (-520, -2420, 0, 28, 1.05), (140, -2440, 0, -52, 1.0),
+    ):
+        MODELS.append(("zvonov_scatter", x, y, z, yaw, sc))
+    # Smoldering burn piles in Stables & Village
+    for tag, x, y, z, yaw in (("Stables burn", 1620, -580, 64, 120), ("Village burn", 360, -2120, 0, 40)):
+        MODELS.append(("zvonov_burnpile", x, y, z, yaw, 1.0))
+        FIRES.append((tag, x, y, z + 10, yaw))
+        _decal(f"scorch {tag}", "t7_decal_grunge_scorch_01", x, y, z, 104, 104, yaw)
+        _fx(f"embers {tag}", "fire/fx_embers_ground_blowing_sm", x, y, z + 10)
+    # Failed barricades, fallen guards & vines in outer yards
+    MODELS.append(("zvonov_barricade", 1710, 580, 64, 195, .92))
+    MODELS.append(("zvonov_barricade", -660, 1490, 64, -15, .92))
+    MODELS.append(("zvonov_fallen", 1590, -520, 64, 145, 1.0))
+    MODELS.append(("zvonov_fallen", -510, -2385, 0, 72, 1.0))
+    _decal("village blood tavern 1", "t7_decal_blood_puddles_01", -510, -2385, 0, 82, 82, 22)
+    _decal("village blood tavern drag", "t7_decal_blood_drips_01", -525, -2445, 0, 62, 92, 12)
+    _decal("stables blood guard", "t7_decal_blood_puddles_01", 1590, -520, 64, 78, 78, 45)
+    # Extra creeping vines on Herbary, Abbey & Village walls
+    for x, y, z, yaw, sc in (
+        (-772, 220, 64, 180, 1.15), (-772, -160, 64, 180, 1.1), (772, 220, 64, 0, 1.15),
+        (-280, 654, 64, 90, 1.1), (280, 654, 64, 90, 1.1), (-1780, -340, 64, 0, 1.1),
+    ):
+        MODELS.append(("zvonov_vines", x, y, z, yaw, sc))
+    # Boarded zombie breach visuals on key damaged yard alcoves
+    MODELS.append(("zvonov_breach", 764, -1495, 64, 180, 1.0))
+    MODELS.append(("zvonov_breach", -764, -1515, 64, 0, 1.0))
+
+    # --- D. Castle-at-Night Architecture & Edge Grounding ------------------------------------
+    _portcullis_teeth()
+    _lamp_posts()
+    _edge_drifts()
+
+
+def _portcullis_teeth():
+    """Raised forged-iron portcullis crossbeams & downward spikes tucked inside the upper crowns of the main stone archways."""
+    for tag, x, y, z_bot, wide in (
+        ("Main Gate inner portcullis", 0, -1646, 148, 178),
+        ("Main Gate outer portcullis", 0, -1933, 120, 178),
+        ("Castle South portcullis", 0, -510, 176, 180),
+        ("Castle North portcullis", 0, 638, 176, 180),
+    ):
+        a = on(x, y, S, tag, z_bot)
+        hw = wide / 2
+        a.box("IRON", -3.2, 3.2, -hw, hw, 15, 23)      # heavy forged horizontal beam
+        a.box("IRON", -2.4, 2.4, -hw, hw, 30, 36)      # upper bracing bar inside arch
+        n = 9
+        for k in range(n):
+            w = -hw + 12 + (wide - 24) * k / (n - 1)
+            a.box("IRON", -2.2, 2.2, w - 2.2, w + 2.2, 12, 38)
+            a.round("IRON", 0, w, 2.5, 12, 0, 0.35, 6)  # forged downward spike tooth
+
+
+def _lamp_posts():
+    """Warm wrought-iron medieval courtyard & road lamp posts casting amber pools against the cold moonlit twilight."""
+    for tag, x, y, z in (
+        ("Gatehouse lamp W", -136, -1355, 64),
+        ("Gatehouse lamp E", 136, -1355, 64),
+        ("Portcullis lamp W", -142, -885, 64),
+        ("Portcullis lamp E", 142, -885, 64),
+        ("Bridge lamp W", -144, -2175, 0),
+        ("Bridge lamp E", 144, -2175, 0),
+        ("Village road lamp W", -210, -2580, 0),
+        ("Village road lamp E", 210, -2580, 0),
+        ("Abbey gate lamp W", -144, 1110, 64),
+        ("Abbey gate lamp E", 144, 1110, 64),
+    ):
+        a = on(x, y, N, tag, z)
+        a.box("PLINTH", -11, 11, -11, 11, 0, 28)       # cut fieldstone base
+        a.box("STONE", -13, 13, -13, 13, 28, 32)       # overhanging stone cap
+        a.round("IRON", 0, 0, 3.6, 32, 42, 2.4, 8)     # flared cast-iron collar
+        a.round("IRON", 0, 0, 2.2, 42, 134, 1.5, 8)    # tall slender iron shaft
+        a.round("IRON", 0, 0, 3.2, 132, 136, 5.2, 6)   # lantern pan
+        a.round("LAMP_GLOW", 0, 0, 4.1, 136, 150, 4.8, 6)  # warm amber glass/glow core
+        a.model("p7_candle_med_on", 0, 0, 137)
+        for k in range(6):
+            t = 2 * pi * k / 6
+            a.rod("IRON", (cos(t) * 4.6, sin(t) * 4.6, 136), (cos(t) * 5.2, sin(t) * 5.2, 151), 0.45)
+        a.round("IRON", 0, 0, 6.8, 150, 158, 1.2, 6)   # sloped iron hood
+        a.round("IRON", 0, 0, 1.2, 158, 165, 0.3, 6)   # finial spike
+        for s in (-1, 1):
+            a.rod("IRON", (0, s * 2.2, 118), (0, s * 10, 133), 0.55)
+        LAMPS.append((tag, x, y, z + 144))
+        a.block("lamp post", -12, 12, -12, 12, 156)
+
+
+def _edge_drifts():
+    """Banked wall-foot earth & rubble drifts, loose path-edge planks, and breach shrapnel softening hard 90-degree edges."""
+    # Gentle walk-over banked dirt/gravel drifts hugging yard walls & road curbs (well clear of all 18 loops)
+    for name, cx, cy, z, length, width, yaw in (
+        ("South wall drift W", -620, -1470, 64, 120, 40, 22),
+        ("South wall drift E", 405, -1555, 64, 140, 44, -8),
+        ("South west wall drift", -732, -1135, 64, 175, 44, 90),
+        ("South east wall drift", 732, -1380, 64, 175, 44, 90),
+        ("Village road curb W", -195, -2380, 0, 210, 52, 88),
+        ("Village road curb E", 195, -2420, 0, 210, 52, 92),
+        ("Abbey wall drift N", 360, 1485, 64, 170, 46, -10),
+        ("Stables wall drift E", 1685, 195, 64, 210, 50, 92),
+        ("Herbary wall drift W", -1690, 110, 64, 210, 50, 88),
+    ):
+        _swell(name, cx, cy, z, length, width, yaw, "DIRT", 6)
+
+    # Extra loose weathered boards, pebbles & breach masonry shrapnel along approaches and damaged walls
+    for x, y, z, yaw, sc in (
+        (-118, -1425, 64, 19, 1.0), (118, -1440, 64, -32, .95),
+        (-215, -1245, 64, 58, .95), (218, -1210, 64, -44, 1.0),
+        (715, -1495, 64, 12, 1.1), (-715, -1515, 64, -18, 1.1),   # shrapnel below the 2 boarded breaches
+        (-110, -2215, 0, 27, 1.05), (116, -2235, 0, -35, 1.0),    # loose planks flanking the drawbridge road
+        (-168, -2690, 0, 64, .95), (175, -2710, 0, -22, 1.0),
+        (-125, 975, 64, 38, 1.0), (132, 995, 64, -29, .95),
+    ):
+        MODELS.append(("zvonov_scatter", x, y, z, yaw, sc))
+
+    # Small field-stone rubble clusters grounding damaged breach edges & road curbs (walk-over / edge-hugging)
+    for tag, x, y, z, yaw, seed in (
+        ("Breach shrapnel E", 734, -1495, 64, 180, 2101),
+        ("Breach shrapnel W", -734, -1515, 64, 0, 2107),
+        ("Gatehouse rubble W", -148, -1555, 64, 14, 2113),
+        ("Gatehouse rubble E", 148, -1555, 64, -18, 2119),
+        ("Village bridge stones W", -175, -2165, 0, 32, 2125),
+        ("Village bridge stones E", 175, -2165, 0, -26, 2131),
+    ):
+        a = turned(on(x, y, N, tag, z), 0, 0, yaw)
+        rubble(a, -18, 18, -24, 24, 5, seed)
 
 
 def _cloister_ruin(name, x, y, z, yaw, seed):
@@ -248,7 +497,10 @@ def make(oval_mid_in, oval_mid_out):
     for name, x, y, z, w, h, yaw, tex in blood_spots:
         _decal(name, tex, x, y, z, w, h, yaw)
 
-    # --- 5. Ambient weather, mist, drip, steam, ember, dust & falling leaf FX ----------------
+    # --- 5. Siege decay, floor/wall clutter, blood trails, vines, barricades & god-rays -----
+    _siege_clutter()
+
+    # --- 6. Ambient weather, mist, drip, steam, ember, dust & falling leaf FX ----------------
     fog_light = "dlc0/factory/fx_fog_ground_light_md_factory"
     fog_roll = "fog/fx_fog_ground_rolling_300x300"
     rain = "weather/fx_rain_impacts_lite_lg"
@@ -263,6 +515,7 @@ def make(oval_mid_in, oval_mid_out):
     for k, (x, y, z) in enumerate((
         (-360, -240, -124), (360, -240, -124), (0, 260, -124), (-460, 580, -124),
         (-980, 1080, 68), (0, 1240, 68), (-320, -2100, 4), (320, -2100, 4),
+        (-120, -140, 68), (140, 80, 68), (0, -340, 68), (-510, -2380, 4),
     )):
         _fx(f"mist {k}", fog_light, x, y, z)
     for k, (x, y, z) in enumerate((

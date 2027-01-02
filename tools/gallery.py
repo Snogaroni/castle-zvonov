@@ -9,7 +9,7 @@ It works like tools/hall.py, which most of the bigger pieces come from. tools/la
 from math import cos, pi, radians, sin
 
 import castle as C
-from hall import E, N, S, W, at, bell_sign, books, castle_tapestry, fireplace, goblet, jug, lectern, little_bell, loaf, pelt, plate, shield, spears, throne, woven
+from hall import E, N, S, W, at, bell_sign, books, castle_tapestry, fireplace, framed_painting, goblet, jug, lectern, little_bell, loaf, pelt, plate, shield, spears, throne, woven
 from village import PARTS, bench, candle_wheel, candles, chair, chest, four_poster, r2, table
 
 FLOOR, CEILING = 256, 176
@@ -156,37 +156,13 @@ def _south():
         bench(b, 3, 18, -46, 46)
         b.block(f"bench {s}", 0, 19, -46, 46)
     for x, y, out, field, sign in ((-368, -192, S, "GREEN", "band"), (368, -192, S, "RED", "bell"), (-368, 256, N, "RED", "cross"), (368, 256, N, "GREEN", "bell"), (-368, -192, W, "RED", "bell"), (368, -192, E, "GREEN", "cross")):
-        shield(on(x, y, out, "Gallery column"), 32, 0, 66, field, sign)
+        shield(on(x, y, out, "Gallery column"), 29.2, 0, 66, field, sign)
 
 
 def _stair_tapestries():
     """On the walls over the two stairs up from the hall, a torch between each pair."""
-    face, rect = woven(a := on(-736, -215, E, "Tapestry"), -44, 44, 30, 142, "GREEN")  # a hunt
-    face("HERB", [(-37, 40), (37, 40), (37, 52), (-37, 58)], 1)
-    for w, z in ((-22, 58), (26, 54)):
-        face("DOOR_WOOD", rect(w - 2, w + 2, z, z + 20), 2)
-        for k in range(2):
-            face("HERB", [(w - 13 + 3 * k, z + 16 + 17 * k), (w + 13 - 3 * k, z + 16 + 17 * k), (w, z + 44 + 15 * k)], 3)
-    for lo, hi in ((-15, -12), (-9, -6), (7, 10), (12, 15)):
-        face("RIDGE", rect(lo, hi, 55, 72), 4)
-    for shape in ([(-17, 70), (15, 70), (17, 84), (-16, 83)], [(9, 80), (17, 82), (23, 98), (17, 99)], [(16, 97), (30, 95), (29, 100), (19, 104)]):
-        face("RIDGE", shape, 4)
-    for p, q in (((19, 103), (12, 118)), ((21, 103), (24, 120)), ((15, 111), (8, 114)), ((22.5, 112), (29, 116))):
-        a.rod("GOLD", (4.6, *p), (4.6, *q), .8)
-
-    face, rect = woven(a := on(-736, -45, E, "Tapestry"), -38, 38, 30, 142, "RED")  # the day the bell came home
-    face("GREEN", [(-31, 40), (31, 40), (31, 50), (-31, 56)], 1)
-    face("DOOR_WOOD", rect(-25, 14, 66, 70), 2)
-    for w in (-16, 6):
-        face("DOOR_WOOD", [(w + 8 * cos(pi * k / 4 + .39), 61 + 8 * sin(pi * k / 4 + .39)) for k in range(8)], 3)
-        face("GOLD", [(w + 2.5 * cos(pi * k / 3), 61 + 2.5 * sin(pi * k / 3)) for k in range(6)], 4)
-    bell_sign(a, 2.8, -5, 73, 1.9, thick=1)
-    for w in (20, 27):  # two men pull it
-        face("LINEN", [(w - 4, 54), (w + 3, 54), (w + 4, 72), (w - 1, 72)], 2)
-        face("RIDGE", [(w + 2 + 3 * cos(pi * k / 3), 75 + 3 * sin(pi * k / 3)) for k in range(6)], 3)
-    for w, z in ((-24, 122), (-8, 127), (9, 121), (24, 126)):
-        face("GOLD", [(w, z - 3), (w + 3, z), (w, z + 3), (w - 3, z)], 1)
-
+    framed_painting(on(-736, -215, E, "Tapestry"), "hunt_painting", -44, 44, 30, 142)   # the stag hunt
+    framed_painting(on(-736, -45, E, "Tapestry"), "bell_painting", -38, 38, 30, 142)    # the day the bell came home
     castle_tapestry(on(736, -218, W, "Tapestry"), -62, 62, 38, 138)
     portrait(on(736, -45, W, "Tapestry"), 0, 34, 106, "king_full")
 

@@ -6,15 +6,20 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
-## 0.26: Signs painted by hand
+## 0.26: 69 sculpted props, painted signs, museum oil paintings, and siege decay
 
-*Being made*
+*1 January 2027, 11:25 PM*
 
-- **Every sign in the castle is repainted:** All 88 used to be made of little sticks. Now the letters are real brushwork: curved strokes, dry streaks, and red paint that ran. They're on worn whitewashed boards, torn bed sheets, old parchment, and a tarnished brass plate for Lord Snogomir's name.
-- **You can read HELP from behind:** The paint soaked through the bed sheet on the roof, so it's backwards from that side.
-- **The white puff by the statue is gone:** It was rain splashing sideways in mid-air. The rain lands flat in the puddles now, there and in five other spots.
-- **BO3 map:** 23,173 brushes, 0 problems. That's 2,672 fewer, because the letters aren't blocks anymore. Not built yet.
-- **Still coming:** better practice dummies, toll-keeper, bells, and market stalls.
+- **69 sculpted medieval props across five 4K atlases (`props`–`props5`):**
+  - **Toll booth & market stalls:** Matous the skeletal toll-keeper, weathered oak counter & strongbox, sagging wooden stalls with scalloped cloth awnings, brass & tin bells, meat pies (and finger pie), weathered toll booth shell, striped toll pole, price board, noticeboard, oak pillory with carved holes, reusable 8-spoke iron-banded cart wheels, handcart, and crashed cart.
+  - **Training yard, heraldry & nature:** straw practice dummies (whole & beheaded), felt hat, steel sword, hanging punch sack, straw piles, quintain, 6 curved wooden shields (mounted flush on flat walls, round columns, and sloped fireplace hoods), 4 woven Kingdom of Zvonov swallowtail banners, 4 fluttering pennant flags, Savoy cabbages, drying herb bundles, tableware (jugs, brass/silver goblets & plates, loaves, inkwell), and pigeons.
+  - **Weathered castle furniture:** Gothic poppyhead chapel pews, trestle tables, benches, ladder-back chairs, iron-bound chests, carved Gothic throne, oak spear racks, wheelbarrow, and wrought-iron candlesticks.
+  - **Siege & decay storytelling:** corner timber/masonry debris piles, walk-over floor splinters & pebbles, failed furniture barricades, overhanging timber scaffolds, broken palisade fences, creeping castle wall ivy, smoldering burn piles, boarded zombie wall breaches, torn soot-stained crimson drapes, and fallen armored castle guards.
+- **3 new aged museum oil paintings:** Replaced the old 3D-layered wall tapestries behind the Great Chapel Hall High Table throne and on the Gallery West Stair wall with flat matte oil-on-canvas paintings in carved oak & gold frames (`castle-painting`, `hunt-painting`, `bell-painting`), matching the Mad King portraits.
+- **Castle-at-night atmosphere & environmental storytelling:** Added raised spiked forged-iron portcullis teeth under the main gatehouse and castle archways, 10 warm wrought-iron courtyard and village road lamp posts, banked wall-foot dirt drifts and breach shrapnel, indoor/outdoor blood pools, wall grime/blood stains, indoor chapel puddles, sacked Bell Tavern clutter, volumetric dusk light shafts and gentle wind-rippling banners/flags in the browser viewer, and extra rolling ground mist & blowing embers.
+- **Every sign in the castle is repainted:** All 88 signs now use real brushwork on worn whitewashed boards, torn bed sheets, parchment, and brass (including `HELP` soaking through the rooftop sheet backwards from behind).
+- **The white puff by the statue is gone:** Fixed the rain splash effect to lie flat in all 6 puddles instead of standing on edge.
+- **BO3 map:** 20,921 brushes, 0 problems (4,924 fewer brushes than 0.25 as block letters and brush props moved to sculpted models). All 18 loops verified `>= 112` wide.
 
 ## 0.25: The Mad King in the round, oil portraits, and a cold foggy dusk
 

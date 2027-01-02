@@ -27,29 +27,23 @@ def at(x, y, out, tag=TAG, floor=FLOOR):
 # --- Small things -----------------------------------------------------------------------------
 
 def goblet(a, d, w, z, stuff="BRASS"):
-    a.round(stuff, d, w, 2.3, z, z + .9, 1.6, 6)
-    a.round(stuff, d, w, .7, z + .9, z + 4, .9, 6)
-    a.round(stuff, d, w, 1.5, z + 4, z + 8, 2.7, 6)
+    a.model("zvonov_silvergoblet" if stuff == "SILVER" else "zvonov_goblet", d, w, z, round((d * 19 + w * 23) % 360))
 
 
 def plate(a, d, w, z, stuff="SILVER"):
-    a.round(stuff, d, w, 4.6, z, z + .9, 6)
+    a.model("zvonov_brassplate" if stuff == "BRASS" else "zvonov_plate", d, w, z, round((d * 13 + w * 29) % 360))
 
 
 def jug(a, d, w, z):
-    a.round("RIDGE", d, w, 3.4, z, z + 6, 4.7)
-    a.round("RIDGE", d, w, 4.7, z + 6, z + 12, 2.3)
-    a.rod("RIDGE", (d, w + 4.4, z + 5), (d, w + 2.4, z + 11), .7)
+    a.model("zvonov_jug", d, w, z, round((d * 11 + w * 37) % 360))
 
 
 def loaf(a, d, w, z):
-    a.loft("RIDGE", (d - 4, d + 4, w - 6, w + 6), (d - 2.5, d + 2.5, w - 4, w + 4), z, z + 4.5)
+    a.model("zvonov_loaf", d, w, z, round((d * 23 + w * 17) % 360))
 
 
 def little_bell(a, d, w, z, size, stuff="BRASS"):
-    for (r1, z1), (r2_, z2) in zip(((10, 0), (8.2, 2.5), (6.6, 8), (5.4, 14)), ((8.2, 2.5), (6.6, 8), (5.4, 14), (2.6, 17.5))):
-        a.round(stuff, d, w, r1 * size, z + z1 * size, z + z2 * size, r2_ * size, 10)
-    a.rod("IRON", (d, w, z + 17 * size), (d, w, z + 21 * size), 1.1 * size)
+    a.model("zvonov_tinbell" if stuff == "SILVER" else "zvonov_bell", d, w, z, round((d * 17 + w * 31) % 360), size)
 
 
 def bell_sign(a, d, w, z, size=1.0, stuff="GOLD", thick=.7):
@@ -66,44 +60,19 @@ def cross_sign(a, d, w, z, size=1.0, stuff="GOLD", thick=.7):
         a.front(stuff, [(lo, z + 12.5 * size), (hi, z + 12.5 * size), (hi, z + 16.5 * size), (lo, z + 16.5 * size)], d, d + thick)
 
 
-def shield(a, d, w, z, field, sign):
-    """A wooden shield on a wall. z is its point."""
-    shape = [(0, 0), (8, 7), (13, 17), (13, 37), (-13, 37), (-13, 17), (-8, 7)]
-    for stuff, k, d1, d2 in (("DOOR_WOOD", 1, d, d + 1.6), (field, .86, d + 1.6, d + 2.2)):
-        a.front(stuff, [(w + p * k, z + 20 + (q - 20) * k) for p, q in shape], d1, d2)
-    if sign == "bell":
-        bell_sign(a, d + 2.2, w, z + 14, .72)
-    elif sign == "cross":
-        cross_sign(a, d + 2.2, w, z + 9, 1.05, "LINEN")
-    else:  # a slanting band
-        a.front("LINEN", [(w - 11, z + 29), (w - 11, z + 23), (w + 10, z + 13), (w + 11, z + 19)], d + 2.2, d + 2.8)
+def shield(a, d, w, z, field, sign, tilt=0):
+    """A curved wooden shield with an iron rim, mounted flush against a wall or column. z is its point."""
+    a.model(f"zvonov_shield{field.lower()}{sign}", d - 1.1, w, z, (tilt, 0, 0) if tilt else 0)
 
 
 def banner(a, d, w, low, high, field, sign, half=21):
-    """A long banner with a split end, hanging from a pole."""
-    a.rod("BEAM", (d + 2, w - half - 5, high + 1), (d + 2, w + half + 5, high + 1), 1.5)
-    split = low + half * .9
-    a.front(field, [(w - half, split), (w + half, split), (w + half, high), (w - half, high)], d + 1.6, d + 2.4)
-    a.front(field, [(w - half, low), (w, split), (w - half, split)], d + 1.6, d + 2.4)
-    a.front(field, [(w + half, low), (w + half, split), (w, split)], d + 1.6, d + 2.4)
-    for s in (-1, 1):
-        lo, hi = sorted((w + s * (half - 3.5), w + s * (half - 1)))
-        a.front("LINEN", [(lo, split), (hi, split), (hi, high), (lo, high)], d + 2.4, d + 3)
-    a.front("LINEN", [(w - half + 1, high - 9), (w + half - 1, high - 9), (w + half - 1, high - 6.5), (w - half + 1, high - 6.5)], d + 3, d + 3.6)
-    middle = (split + high - 9) / 2
-    if sign == "bell":
-        bell_sign(a, d + 2.4, w, middle - 12, 1.25)
-    else:
-        cross_sign(a, d + 2.4, w, middle - 16, 1.45, "LINEN")
+    """A draped swallowtail banner with the Kingdom of Zvonov crest, hanging from a turned oak pole."""
+    a.model(f"zvonov_banner{field.lower()}{sign}", d, w, high + 1, 0, round(min(half / 22, (high - low) / 104), 3))
 
 
 def tall_candle(a, d, w, high=46):
-    """An iron candlestick that stands on the floor."""
-    for k in range(3):
-        t = radians(90 + 120 * k)
-        a.rod("IRON", (d + cos(t) * 8, w + sin(t) * 8, .8), (d, w, 9), .9)
-    a.rod("IRON", (d, w, 7), (d, w, high), 1)
-    a.round("IRON", d, w, 2.5, high, high + 1.6, 5.5)
+    """A forged wrought-iron candlestick that stands on the floor."""
+    a.model("zvonov_candlestick", d, w, 0, round((d * 17 + w * 23) % 360), round(high / 46, 3))
     a.model("p7_candle_tall_on", d, w, high + 1.6)
     a.block("candlestick", d - 8, d + 8, w - 8, w + 8)
 
@@ -119,35 +88,23 @@ def pegs(a, w1, w2, cloaks, high=68):
 
 
 def spears(a, w1, w2, n):
-    """Spears and a halberd leaning in a rack."""
-    for z in (12, 56):
-        a.box("BEAM", 2, 10, w1, w2, z, z + 4)
-    for w in (w1, w2 - 4):
-        a.box("BEAM", 2, 6, w, w + 4, 0, 62)
-    for k in range(n):
-        w = w1 + 8 + (w2 - w1 - 16) * k / (n - 1)
-        a.rod("LOG", (12.5, w, .5), (5, w, 90), .9)
-        a.round("IRON", 5, w, 1.8, 89, 101, .2, 4)
-        if k % 3 == 1:
-            a.side("IRON", [(5.5, 76), (14, 73), (15, 86), (5.5, 84)], w - .5, w + .5)
+    """Weathered oak spear racks holding forged spears and halberds."""
+    span = w2 - w1
+    count = 2 if span >= 56 else 1
+    for k in range(count):
+        mw = (w1 + w2) / 2 if count == 1 else w1 + 17 + (span - 34) * k / (count - 1)
+        a.model("zvonov_spearrack", 0, mw, 0)
     a.block("spears", 0, 15, w1, w2, 84)
 
 
 def pew(a, w1, w2, fallen=False):
-    """A church bench with a back. Its back is at d 0, and people on it look out along d. One lies on its back."""
-    turn = (lambda d, z: (-z, d + 2)) if fallen else (lambda d, z: (d, z))
-    piece = lambda stuff, d1, d2, z1, z2, lo, hi: a.side(stuff, [turn(d1, z1), turn(d2, z1), turn(d2, z2), turn(d1, z2)], lo, hi)
-    for w in (w1, w2 - 3):
-        piece("DOOR_WOOD", 0, 17, 0, 20, w, w + 3)
-        a.side("DOOR_WOOD", [turn(*p) for p in ((0, 20), (5, 20), (3, 41), (0, 41))], w, w + 3)
-        a.side("DOOR_WOOD", [turn(*p) for p in ((1.5, 40.5), (4.5, 45), (1.5, 50), (-1.5, 45))], w, w + 3)
-    piece("PLANK", 3, 18, 16, 18.5, w1 + 3, w2 - 3)
-    piece("DOOR_WOOD", 9, 11, 6, 10, w1 + 3, w2 - 3)
-    for z in (23, 32):
-        piece("PLANK", .4, 2, z, z + 6.5, w1 + 3, w2 - 3)
+    """A carved weathered oak church pew. Its back is at d 0, and people on it look out along d. One lies on its back."""
+    mw, sc = (w1 + w2) / 2, round((w2 - w1) / 104, 3)
     if fallen:
+        a.model("zvonov_pew", 0, mw, 2, (-90, 0, 0), sc)
         a.block("fallen bench", -50, 2, w1, w2, 30)
     else:
+        a.model("zvonov_pew", 0, mw, 0, 0, sc)
         a.block("bench", 0, 18, w1, w2)
 
 
@@ -322,7 +279,7 @@ def _banners():
     for s in (-1, 1):
         banner(a, 0, s * 168, 130, 218, "RED", "bell")
     for x, y, out, field, sign in ((-352, -192, S, "RED", "bell"), (352, -192, S, "GREEN", "cross"), (-352, 224, S, "GREEN", "band"), (-352, -192, W, "GREEN", "band"), (352, -192, E, "RED", "bell"), (-352, 224, W, "RED", "bell")):
-        shield(at(x, y, out), 32, 0, 72, field, sign)  # on the columns
+        shield(at(x, y, out), 29.2, 0, 72, field, sign)  # flush on the radius-32 columns
     for k, w in enumerate((-96, -48, 48, 96)):
         shield(at(434, 608, S), 0, w, 74, ("RED", "GREEN")[k % 2], ("bell", "band", "cross", "bell")[k])
 
@@ -341,7 +298,7 @@ def fireplace(a, h=60, crest="RED"):
     a.box("PLINTH", 0, 42, -h, h, 62, 72)
     a.loft("LIME", (0, 36, 4 - h, h - 4), (0, 15, -h / 2, h / 2), 72, 166)
     a.loft("PLINTH", (0, 38, 2 - h, h - 2), (0, 36, 4 - h, h - 4), 72, 75)
-    shield(a, 30, 0, 88, crest, "bell")
+    shield(a, 32.2, 0, 88, crest, "bell", tilt=-12.5)
     for w in (-22, 22):
         a.rod("IRON", (9, w, 9), (28, w, 9), 1.2)
         a.rod("IRON", (28, w, 5), (28, w, 19), 1.2)
@@ -368,16 +325,8 @@ def _fireplace():
 
 
 def throne(a, d, w=0):
-    """The lord's chair: a high back with a pointed top, and arms. Its back is at d."""
-    a.box("DOOR_WOOD", d + 2, d + 24, w - 15, w + 15, 15, 19)
-    a.box("RED", d + 4, d + 23, w - 12, w + 12, 19, 21.5)
-    a.front("DOOR_WOOD", [(w - 15, 19), (w + 15, 19), (w + 15, 68), (w, 82), (w - 15, 68)], d, d + 3)
-    a.front("RED", [(w - 11, 24), (w + 11, 24), (w + 11, 54), (w - 11, 54)], d + 3, d + 3.8)
-    bell_sign(a, d + 3, w, 56, .7)
-    for s in (-1, 1):
-        a.box("DOOR_WOOD", d, d + 24, *sorted((w + s * 15, w + s * 18)), 0, 22)
-        a.box("DOOR_WOOD", d + 3, d + 24, *sorted((w + s * 15, w + s * 18.5)), 31, 34)
-        a.box("DOOR_WOOD", d + 21, d + 24, *sorted((w + s * 15, w + s * 18)), 22, 31)
+    """The lord's carved Gothic oak chair with crimson cushion and bell crest. Its back is at d."""
+    a.model("zvonov_throne", d, w, 0)
 
 
 def _high_table():
@@ -417,27 +366,23 @@ def woven(a, w1, w2, z1, z2, field):
     return face, rect
 
 
+def framed_painting(a, look, w1, w2, z1, z2):
+    """A large aged oil-on-canvas medieval painting in a carved dark-oak & tarnished-gold frame, flush on a wall."""
+    a.box("DOOR_WOOD", 0, 1.8, w1, w2, z1, z2)
+    a.box("BEAM", 0, 3.4, w1, w2, z1, z1 + 3.5)
+    a.box("BEAM", 0, 3.4, w1, w2, z2 - 3.5, z2)
+    a.box("BEAM", 0, 3.4, w1, w1 + 3.5, z1 + 3.5, z2 - 3.5)
+    a.box("BEAM", 0, 3.4, w2 - 3.5, w2, z1 + 3.5, z2 - 3.5)
+    a.box("GOLD", 1.8, 2.6, w1 + 3.5, w2 - 3.5, z1 + 3.5, z1 + 4.5)
+    a.box("GOLD", 1.8, 2.6, w1 + 3.5, w2 - 3.5, z2 - 4.5, z2 - 3.5)
+    a.box("GOLD", 1.8, 2.6, w1 + 3.5, w1 + 4.5, z1 + 4.5, z2 - 4.5)
+    a.box("GOLD", 1.8, 2.6, w2 - 4.5, w2 - 3.5, z1 + 4.5, z2 - 4.5)
+    a.hanging(look, 2.0, w1 + 4.4, w2 - 4.4, z1 + 4.4, z2 - 4.4)
+
+
 def castle_tapestry(a, w1, w2, z1, z2):
-    """The castle on its hill, with the bell over it."""
-    face, rect = woven(a, w1, w2, z1, z2, "RED")
-    k = (w2 - w1) / 156  # everything gets narrower along with it
-    low = z1 + 9
-    face("GREEN", [(w1 + 9, low), (w2 - 9, low), (w2 - 9, low + 8), (22 * k, low + 24), (-22 * k, low + 24), (w1 + 9, low + 8)], 1)
-    ground = low + 22
-    for w, half, high in ((0, 19, 16), (-23, 6, 27), (23, 6, 27), (0, 7, 33)):
-        w, wide = w * k, half * k
-        face("LINEN", rect(w - wide, w + wide, ground, ground + high), 2 if half > 7 else 3)
-        if half < 8:
-            face("DOOR_WOOD", [(w - wide - 1.5, ground + high), (w + wide + 1.5, ground + high), (w, ground + high + 11)], 3)
-    face("DOOR_WOOD", [(-4 * k, ground), (4 * k, ground), (4 * k, ground + 7), (0, ground + 11), (-4 * k, ground + 7)], 4)
-    for s in (-1, 1):
-        bell_sign(a, 1.6, s * 52 * k, z2 - 42, 1.05 * k)
-        for n in range(3):
-            w, z = s * (18 + 11 * n) * k, z2 - 15 - (n % 2) * 7
-            face("LINEN", [(w, z - 2.4), (w + 2.4, z), (w, z + 2.4), (w - 2.4, z)], 1)
-        tree = s * 50 * k
-        face("DOOR_WOOD", rect(tree - 1, tree + 1, low + 4, low + 15), 2)
-        face("HERB", [(tree - 7 * k, low + 14), (tree + 7 * k, low + 14), (tree, low + 29)], 2)
+    """Aged oil painting of Castle Zvonov on its hilltop, matching the Mad King portraits."""
+    framed_painting(a, "castle_painting", w1, w2, z1, z2)
 
 
 def _sideboard():
@@ -517,8 +462,7 @@ def _study():
     a.model("p7_book_vintage_02", 20, 20, 31, 15)
     a.model("p7_book_vintage_03", 20, 20, 33.5, 340)
     a.model("p7_candle_med_on", 18, -22, 31)
-    a.round("SILVER", 30, 13, 1.8, 31, 34, 1.4, 6)
-    a.rod("LINEN", (30.5, 13, 33), (34, 15.5, 42), .35)  # a quill
+    a.model("zvonov_inkwell", 30, 13, 31, 140)
     for k, (d, w) in enumerate(((16, -8), (19, -6), (36, -20))):
         a.rod("LINEN", (d, w - 6, 32.3), (d + 2, w + 6, 32.3), 1.3)
     a.block("desk", 4, 66, -32, 32)

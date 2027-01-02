@@ -15,7 +15,7 @@ class Lump extends Clay {
   nick(s, k) { this.fine = true; this.cut(s, k); this.fine = false; return this; }
   plain() { const c = new Lump(this.tag); c.ops = this.ops.filter(o => !o[7]); return c; }
 }
-const madeOf = (local, p) => { let best = 1e9, tag = null; for (const o of local.ops) if (o[0] === 0 && o[8]) { const v = o[1](...p); if (v < best) { best = v; tag = o[8]; } } return tag; };
+const madeOf = (local, p, fallback = null) => { let best = 1e9, tag = null; for (const o of local.ops) if (o[0] === 0 && o[8]) { const v = o[1](...p); if (v < best) { best = v; tag = o[8]; } } return tag || fallback; };
 
 // --- More shapes ----------------------------------------------------------------------------------
 function flatShape(poly) {  // how far a flat spot is from an outline
@@ -52,8 +52,14 @@ function straw(tufts, seed = 1) {  // tufts: [from, way, how many, how long, how
   return { P, T, N, uv, swatch: 'straw' };
 }
 function sheet(f, nu, nv, tag) {  // cloth over f(u, v), seen from both sides
-  const P = [], T = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; (i + j) % 2 ? T.push([a, b, d], [a, d, c]) : T.push([a, b, c], [b, d, c]); }
-  const N = P.map(() => [0, 0, 0]); for (const t of T) { const n = cross(less(P[t[1]], P[t[0]]), less(P[t[2]], P[t[0]])); t.forEach(v => N[v] = plus(N[v], n)); } return { P, T, N: N.map(unit), both: true, tag };
+  const P = [], T = [], uv = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(f(i / nu, j / nv)); uv.push([i / nu, j / nv]); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; (i + j) % 2 ? T.push([a, d, b], [a, c, d]) : T.push([a, c, b], [b, c, d]); }
+  const N = P.map(() => [0, 0, 0]); for (const t of T) { const n = cross(less(P[t[1]], P[t[0]]), less(P[t[2]], P[t[0]])); t.forEach(v => N[v] = plus(N[v], n)); }
+  let wIn = 0, hIn = 0;
+  for (let i = 0; i < nu; i++) wIn += size(less(f((i + 1) / nu, .5), f(i / nu, .5)));
+  for (let j = 0; j < nv; j++) hIn += size(less(f(.5, (j + 1) / nv), f(.5, j / nv)));
+  return { P, T, N: N.map(unit), uv, grid: [nu, nv], f, sizeIn: [wIn, hIn], both: true, tag };
 }
 
 // --- The guards' training corner --------------------------------------------------------------------
@@ -64,7 +70,7 @@ function sackHead(c, z0, seed) {  // a stuffed sack for a head. z0: where it's t
   const head = new Column(rows); c.put({ ...head.solid((a, z) => g(a, z) + q(a, z) + .34 * noise(Math.cos(a) * 2.2 + seed, Math.sin(a) * 2.2, z * .3) + .12 * noise(Math.cos(a) * 6, Math.sin(a) * 6, z * .9)), tag: { stuff: 'sack', face: z0 } }, 1.2);
   tie(c, loop([.1, 0, z0], [.06, .03, 1], 2.45, 2.55, 2, 1.1, seed), .36); tie(c, [[2.4, -.6, z0 + .2], [3.3, -.9, z0 - .9], [3.5, -1.1, z0 - 3.2], [3.3, -.9, z0 - 5]], .3); tie(c, [[2.5, -.2, z0 - .1], [3.5, .3, z0 - 1.1], [3.9, .5, z0 - 2.6]], .3); c.put({ ...ball([2.7, -.4, z0], .62), tag: { stuff: 'rope' } }, .2);
   tie(c, loop([.1, 0, z0 + 15.4], [0, 0, 1], 1.95, 1.95, 2, .6, seed + 2, 16), .24);
-  const mouth = []; for (let i = 0; i <= 9; i++) { const y = -2.7 + .6 * i, z = z0 + 4.15 + .16 * (y * y - 3) * .5 + .22 * noise(i * .8, seed, 0); mouth.push(c.land([12, y, z], [-1, 0, 0])); } c.nick({ ...stick(mouth[0], mouth[9], .01), f: (x, y, z) => { let d = 9; for (let i = 0; i < 9; i++) d = Math.min(d, stick(mouth[i], mouth[i + 1], .14).f(x, y, z)); return d; } }, .1); stitches(c, mouth, 1.15, .1);
+  const mouth = []; for (let i = 0; i <= 9; i++) { const y = -2.7 + .6 * i, z = z0 + 4.15 + .16 * (y * y - 3) * .5 + .22 * noise(i * .8, seed, 0); mouth.push(c.land([12, y, z], [-1, 0, 0])); } const mSegs = []; for (let i = 0; i < 9; i++) mSegs.push(stick(mouth[i], mouth[i + 1], .14).f); c.nick({ ...stick(mouth[0], mouth[9], .01), r: 6, f: (x, y, z) => { let d = 9; for (let i = 0; i < 9; i++) d = Math.min(d, mSegs[i](x, y, z)); return d; } }, .1); stitches(c, mouth, 1.15, .1);
   return c;
 }
 function stand(c) {  // what holds a dummy up: two beams crossed on the ground, a post, and four braces
@@ -91,8 +97,8 @@ function stuffed(headless) {  // the body: a tunic of sackcloth full of straw, t
 const HAT = [[0, 8.9], [2.2, 8.7], [4.4, 7.5], [5.9, 5.1], [6.5, 2.2], [6.7, .9], [7.6, .15], [9.9, -1.5], [9.7, -1.95], [7.3, -.55], [6.2, -.1], [0, .3]];
 function kettle() {  // an iron hat with a brim. It has been hit a lot
   const c = new Lump({ stuff: 'steel' }); c.put(lathe([0, 0, 0], HAT, .12, null, (a, h) => .1 * noise(Math.cos(a) * 2, Math.sin(a) * 2, h * .3) + (h < 0 ? .18 * Math.sin(2 * a + 1) * .5 : 0)));
-  for (const [p, r, k] of [[[5, 3.6, 5.6], 3, .5], [[6.2, -2.8, 3.4], 2.2, .36], [[-3, 5.4, 5], 3.4, .4], [[9, 2.4, -.8], 2, .3]]) c.press((x, y, z) => -k * ramp(r, 0, Math.hypot(x - p[0], y - p[1], z - p[2])), p, r);
-  c.add({ c: [0, 0, 4], r: 11, f: (x, y, z) => { const q = Math.hypot(x, z - 2); return Math.max(Math.abs(y) - .22, Math.abs(c.ops[0][1](x, y, z)) - .16); } }, .15); c.add(hoop([0, 0, 1.35], [0, 0, 1], 6.72, .17), .1);
+  for (const [p, r, k] of [[[5, 3.6, 5.6], 3, .5], [[6.2, -2.8, 3.4], 2.2, .36], [[-3, 5.4, 5], 3.4, .4], [[9, 2.4, -.8], 2, .16]]) c.press((x, y, z) => -k * ramp(r, 0, Math.hypot(x - p[0], y - p[1], z - p[2])), p, r);
+  c.add({ c: [0, 0, 4], r: 11, f: (x, y, z) => Math.max(Math.abs(y) - .22, 1.2 - z, Math.abs(c.ops[0][1](x, y, z)) - .16) }, .15); c.add(hoop([0, 0, 1.35], [0, 0, 1], 6.72, .17), .1);
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + .2; c.add(ball([Math.cos(a) * 6.95, Math.sin(a) * 6.95, 1.35], .24), .05); } for (let i = 0; i < 9; i++) { const a = i * 2.1, h = 2.5 + (i * 1.7) % 5; c.nick(stick([Math.cos(a) * 6.8, Math.sin(a) * 6.8, h], [Math.cos(a + .3) * 6.7, Math.sin(a + .3) * 6.7, h + .7], .07), .05); }
   return c;
 }
@@ -124,11 +130,11 @@ function stall() {  // posts, rails, and a counter of old planks. 0 is the wall 
   const c = new Lump(); let s = 11; for (const [x, h] of [[8, 107], [80, 85]]) for (const y of [-54, 54]) c.put(pole([x + (y > 0 ? .6 : 0), y, 0], [x, y * .993, h], 2.7, 2.1, { seed: s++ }));
   c.put(pole([80.4, -60, 82.6], [80, 60, 83.2], 1.9, 1.6, { seed: 21 })); c.put(pole([8, -60, 105], [8.3, 60, 104.6], 1.9, 1.7, { seed: 22 })); for (const y of [-54, 54]) c.put(pole([5, y * 1.012, 105.6], [89, y * 1.01, 82.2], 1.5, 1.3, { seed: 23 + y })); c.put(pole([4, 1, 106.4], [88, -1, 82.4], 1.3, 1.2, { seed: 25 }));
   for (const y of [-54, 54]) for (const x of [8, 80]) tie(c, loop([x, y, x < 40 ? 103.8 : 81.6], [.35, .25, 1], 3, 3, 3, 2.2, x + y, 14), .42);
-  for (let i = 0; i < 5; i++) c.put(wood([53 + 6.5 * i, -52 - ((i * 7) % 4) * .6, 33.6 + .2 * (i % 2)], [53 + 6.5 * i + .2, 52 + ((i * 5) % 4) * .7, 33.5 + .25 * ((i + 1) % 2)], 6.2, 2.3, { seed: 31 + i, worn: .24 })); for (const y of [-46, 0, 46]) c.put(wood([51, y, 31.2], [83, y, 31.2], 4, 2.6, { seed: 41 + y }));
+  for (let i = 0; i < 5; i++) c.put(wood([53 + 6.5 * i, -52 - ((i * 7) % 4) * .6, 33.85 + .2 * (i % 2)], [53 + 6.5 * i + .2, 52 + ((i * 5) % 4) * .7, 33.75 + .25 * ((i + 1) % 2)], 6.2, 2.3, { seed: 31 + i, worn: .24 })); for (const y of [-46, 0, 46]) c.put(wood([51, y, 31.4], [83, y, 31.4], 4, 2.6, { seed: 41 + y }));
   for (const y of [-48.5, 48.5]) for (const x of [55, 78]) c.put(pole([x, y, 0], [x, y, 31], 1.9, 1.8, { seed: 51 + y + x })); for (let i = 0; i < 4; i++) c.put(wood([81.4, -52.5 + (i * 3) % 2.6, 9.3 + 7.3 * i], [81.3, 52.5 - (i * 5) % 2.2, 9.2 + 7.3 * i], 6.9, 1.5, { up: [1, 0, 0], seed: 61 + i })); return c;
 }
 function awning(seed) {  // 120 wide, over the poles. It sags between them, and its edge is cut in scallops
-  const top = (u, y) => { const q = u * 88 + 4, z = 108.4 - 25.6 * u, span = (Math.abs(y) % 55) / 55, near = Math.sin(Math.PI * span) ** .7, side = ramp(54, 61, Math.abs(y)), sag = (5.2 + 1.1 * Math.sin(y * .05 + seed)) * near * Math.sin(Math.PI * clamp(u * 1.02)) + 3.2 * side * (.4 + .6 * Math.sin(Math.PI * u)), pull = .55 * noise(y * .13 + seed, u * 2.2, 2) + .3 * Math.sin(y * .42 + 5 * u + seed) * near; return [q, y, z - sag + pull + .5]; };
+  const top = (u, y) => { const q = u * 88 + 4, z = 110.0 - 25.4 * u, span = (Math.abs(y) % 55) / 55, near = Math.sin(Math.PI * span) ** .7, side = ramp(54, 61, Math.abs(y)), sag = (5.2 + 1.1 * Math.sin(y * .05 + seed)) * near * Math.sin(Math.PI * clamp(u * 1.02)) + 3.2 * side * (.4 + .6 * Math.sin(Math.PI * u)), pull = .55 * noise(y * .13 + seed, u * 2.2, 2) + .3 * Math.sin(y * .42 + 5 * u + seed) * near; return [q, y, z - sag + pull + .5]; };
   return sheet((a, v) => { const y = a * 122 - 61; if (v <= .74) return top(v / .74, y); const h = (v - .74) / .26, [x, , z] = top(1, y), st = (y + 61) % 15.25 / 15.25, long = 7.2 + 4.6 * Math.sin(Math.PI * st) ** .55 + .8 * noise(y * .2, seed, 1); return [x + .9 * Math.sin(h * 2.2) + .9 * h * Math.sin(y * .41 + seed) + .5 * h * noise(y * .3, h * 2, seed), y + .3 * h * Math.sin(y * .8), z - h * long]; }, 64, 23, { stuff: 'stripes', seed });
 }
 const BELL = [[0, 17.5], [2.2, 17.3], [4.3, 16.3], [5.5, 14.3], [6.15, 11], [7, 6.6], [8.2, 3.1], [9.5, 1.3], [10, .2], [9.1, 0], [8.3, .9], [7.2, 3], [6.1, 6.6], [5.2, 10.8], [4.5, 13.6], [3.2, 15.2], [0, 15.9]];
@@ -136,19 +142,19 @@ function bell(stuff) {
   const c = new Lump({ stuff }); c.put(lathe([0, 0, 0], BELL, .06)); c.put(hoop([0, 0, 19.1], [1, 0, 0], 1.7, .55), .3); c.put(stick([0, 0, 17], [0, 0, 17.9], 1.2), .3); for (const [h, r, t] of [[3.5, 8.15, .2], [4.3, 7.85, .13], [12.4, 5.95, .17], [13.2, 5.8, .12]]) c.add(hoop([0, 0, h], [0, 0, 1], r, t), .12); c.of({ stuff: 'iron' }); c.put(stick([0, 0, 15.6], [.9, .5, 3], .38), .1); c.put(egg([1.05, .6, 1.5], [1.5, 1.5, 1.8]), .3); return c;
 }
 function pie(ask) {
-  const c = new Lump({ stuff: 'pot' }); c.put(lathe([0, 0, 0], [[0, 0], [4.9, 0], [5.3, .4], [6.7, 2.9], [6.5, 3.25], [5.9, 3], [0, 2.9]], .1)); c.of({ stuff: 'crust' }); c.put({ ...egg([.1, 0, 2.5], [6, 6.1, 3]), f: (x, y, z) => Math.max(egg([.1, 0, 2.5], [6, 6.1, 3]).f(x, y, z) + .16 * noise(x * .5, y * .5, z) + .06 * noise(x * 1.6, y * 1.6, z * 1.6), 2.6 - z) }); c.put(hoop([0, 0, 3.35], [0, 0, 1], 6.1, .6, a => .17 * Math.cos(21 * a) + .1 * noise(Math.cos(a) * 3, Math.sin(a) * 3, 1)), .25);
+  const c = new Lump({ stuff: 'pot' }), dome = egg([.1, 0, 2.5], [6, 6.1, 3]); c.put(lathe([0, 0, 0], [[0, 0], [4.9, 0], [5.3, .4], [6.7, 2.9], [6.5, 3.25], [5.9, 3], [0, 2.9]], .1)); c.of({ stuff: 'crust' }); c.put({ ...dome, f: (x, y, z) => Math.max(dome.f(x, y, z) + .16 * noise(x * .5, y * .5, z) + .06 * noise(x * 1.6, y * 1.6, z * 1.6), 2.6 - z) }); c.put(hoop([0, 0, 3.35], [0, 0, 1], 6.1, .6, a => .17 * Math.cos(21 * a) + .1 * noise(Math.cos(a) * 3, Math.sin(a) * 3, 1)), .25);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .5, r = ask ? 3 : 1.1; c.cut(stick([Math.cos(a) * r, Math.sin(a) * r, 5.6], [Math.cos(a) * 3.9, Math.sin(a) * 3.9, 4.9], .32, .16), .18); } if (ask) { c.cut(egg([.4, .2, 5.4], [1.5, 1.2, 1.3]), .3); c.of({ stuff: 'bone' }); for (const [y, l, t] of [[-.35, 3.6, -.12], [.6, 2.8, .2]]) { const a = [.3, y, 4], b = [.5, y + t, 4 + l * .62], d = [1.15, y + t * 2, 4 + l]; c.put(stick(a, b, .36, .28)); c.put(ball(b, .4), .12); c.put(stick(b, d, .28, .22)); c.put(egg(d, [.3, .27, .36]), .1); } }
   else { const out = flatShape([[-1.5, -1.2], [1.5, -1.2], [1.15, -.5], [.9, 1.1], [.4, 1.7], [-.4, 1.7], [-.9, 1.1], [-1.15, -.5]]); c.add({ c: [0, 0, 5.5], r: 3, f: (x, y, z) => Math.max(out(y, x) - .1, Math.abs(z - 5.45 + .07 * (x * x + y * y)) - .24) }, .12); } return c;
 }
 
 // --- The toll booth ---------------------------------------------------------------------------------
 function counter() {  // two thick old boards on a front of upright planks, 128 wide. 0 is the front of the planks
-  const c = new Lump(); c.put(wood([-7.5, -64, 39.5], [-7.3, 63.4, 39.8], 15, 3.3, { seed: 71, worn: .4, round: .7 })); c.put(wood([6.9, -63.2, 39.7], [7.2, 64.4, 39.4], 13.6, 3.5, { seed: 72, worn: .4, round: .8 })); for (let i = 0; i < 12; i++) c.put(wood([-.3 + .3 * (i % 2), -52.2 + 9.5 * i, (i * 5) % 3 * .5], [-.3 + .25 * ((i + 1) % 2), -52.4 + 9.5 * i, 38], 9.1, 1.7, { up: [1, 0, 0], seed: 81 + i, worn: .22 }));
+  const c = new Lump(); c.put(wood([-7.5, -64, 39.75], [-7.3, 63.4, 39.95], 15, 3.3, { seed: 71, worn: .4, round: .7 })); c.put(wood([6.9, -63.2, 39.85], [7.2, 64.4, 39.65], 13.6, 3.5, { seed: 72, worn: .4, round: .8 })); for (let i = 0; i < 12; i++) c.put(wood([-.3 + .3 * (i % 2), -52.2 + 9.5 * i, (i * 5) % 3 * .5], [-.3 + .25 * ((i + 1) % 2), -52.4 + 9.5 * i, 38], 9.1, 1.7, { up: [1, 0, 0], seed: 81 + i, worn: .22 }));
   for (const z of [9, 30]) { c.put(wood([1.7, -57, z], [1.6, 57, z + .6], 4.4, 1.6, { up: [1, 0, 0], seed: 95 + z })); for (let i = 0; i < 12; i++) c.add({ ...ball([2.45, -52.3 + 9.5 * i, z + .3 + .8 * (i % 2)], .42), tag: { stuff: 'iron' } }, .05); } for (const y of [-44, 0, 44]) { c.put(wood([3, y, 24], [3, y, 37.6], 3.4, 3, { up: [0, 1, 0], seed: 99 + y })); c.put(wood([3, y, 31], [10.5, y, 37.4], 3, 2.6, { up: [0, 1, 0], seed: 103 + y })); } return c;
 }
 function strongbox() {
   const c = new Lump(); c.put(wood([0, -9.2, 4.7], [0, 9.2, 4.7], 12, 9.2, { seed: 5, round: .4, worn: .1 })); const lid = wood([0, -9.4, 9.4], [0, 9.4, 9.4], 12.4, 1, { seed: 6 }); c.put({ c: [0, 0, 10], r: 12, tag: { stuff: 'wood', F: [[0, 1, 0], [1, 0, 0], [0, 0, -1]], seed: 7 }, f: (x, y, z) => Math.max(Math.hypot(x * .82, z - 8.2) - 5.1, 9.5 - z, Math.abs(y) - 9.5) + .1 * noise(x * .5, y * .2, z * .5) }, .05); c.of({ stuff: 'iron' });
-  for (const y of [-6.4, 0, 6.4]) { c.put({ c: [0, y, 6], r: 11, f: (x, yy, z) => Math.max(Math.abs(yy - y) - .85, Math.min(Math.max(Math.abs(x) - 6.35, Math.abs(z - 4.7) - 4.85), Math.max(Math.hypot(x * .82, z - 8.2) - 5.38, 9.4 - z))) + .05 * noise(x, yy, z) }, .05); for (const z of [2, 7.4]) c.add(ball([6.45, y, z], .36), .05); for (const t of [.5, 1.1]) c.add(ball([Math.cos(t) * 6.5, y, 8.2 + Math.sin(t) * 5.4], .34), .05); }
+  for (const y of [-6.4, 0, 6.4]) { c.put({ c: [0, y, 6], r: 11, f: (x, yy, z) => Math.max(Math.abs(yy - y) - .85, Math.min(Math.max(Math.abs(x) - 6.35, Math.abs(z - 4.7) - 4.85), Math.max(Math.hypot(x * .82, z - 8.2) - 5.38, 9.4 - z))) + .05 * noise(x, yy, z) }, .05); for (const z of [2, 7.4]) c.add(ball([6.45, y, z], .36), .05); for (const t of [.5, 1.1, Math.PI - 1.1, Math.PI - .5]) c.add(ball([Math.cos(t) * 6.5, y, 8.2 + Math.sin(t) * 5.4], .34), .05); }
   c.put(brick([6.5, 0, 7.4], [.45, 1.9, 2.3], .3), .1); c.nick(stick([7.2, 0, 7.5], [6.4, 0, 7.5], .42), .05); c.nick(brick([7, 0, 6.6], [.5, .18, .8], .05), .05); c.put(stick([6.9, -1.2, 9.7], [6.9, 1.2, 9.7], .5), .1); for (const s of [-1, 1]) c.put(hoop([0, s * 9.9, 6], [.5, s, 0], 1.8, .3), .05); return c;
 }
 function skull() {  // life size. 0 is the middle of his head
@@ -168,12 +174,12 @@ const ARMS = [{ s: 1, elbow: [15, 18.6, 44.6], wrist: [29, 14.6, 44.1], way: [1,
 function bones() {  // his neck, collarbones, a few ribs, and his arms
   const c = new Lump({ stuff: 'bone' }); for (let i = 0; i < 7; i++) { const z = 53.5 + 1.38 * i, x = -.5 + .22 * i - .02 * i * i; c.put(egg([x, 0, z], [1, 1.1, .6]), .12); c.put(stick([x - .6, 0, z], [x - 2, 0, z - .6], .33, .24), .15); for (const s of [-1, 1]) c.put(stick([x, s * .7, z], [x - .3, s * 1.6, z - .1], .3, .24), .15); }
   for (const s of [-1, 1]) { c.chain([[3.4, s * .8, 52.6], [3.5, s * 3.4, 53.3], [1.4, s * 6.6, 54], [.2, s * 9.4, 54]], [.55, .4, .42, .5], .2); for (let k = 0; k < 4; k++) c.put({ ...hoop([-.2, s * .2, 51.6 - 2 * k], [.34, 0, 1], 4 + .45 * k, .34) }, .1); } c.put(egg([3.9, 0, 49], [.5, .95, 4]), .2);
-  for (const { s, elbow: E, wrist: W, way, palm, curl } of ARMS) { const H = [.5, s * 11, 52]; c.put(stick(H, E, .72, .6)); c.put(ball(E, .92), .3); const side = unit(cross(less(W, E), palm)); c.chain([plus(E, side, .45), plus(plus(E.map((v, i) => (v + W[i]) / 2), side, .75), palm, -.15), plus(W, side, .42)], [.46, .36, .42], .1); c.chain([plus(E, side, -.45), plus(E.map((v, i) => (v + W[i]) / 2), side, -.72), plus(W, side, -.42)], [.5, .38, .4], .1); handBones(c, plus(W, unit(way), .3), way, palm, curl, s * (palm[2] > 0 ? 1 : 1)); } return c;
+  for (const { s, elbow: E, wrist: W, way, palm, curl } of ARMS) { const H = [.5, s * 11, 52]; c.put(stick(H, E, .72, .6)); c.put(ball(E, .92), .3); const side = unit(cross(less(W, E), palm)); c.chain([plus(E, side, .45), plus(plus(E.map((v, i) => (v + W[i]) / 2), side, .75), palm, -.15), plus(W, side, .42)], [.46, .36, .42], .1); c.chain([plus(E, side, -.45), plus(E.map((v, i) => (v + W[i]) / 2), side, -.72), plus(W, side, -.42)], [.5, .38, .4], .1); handBones(c, plus(W, unit(way), .3), way, palm, curl, -s); } return c;
 }
 function tunic() {  // wool, and far too big for him now
   const c = new Lump({ stuff: 'wool' }), col = new Column([[6, 15, 13, 17, 17, 0, 0], [16, 13.4, 11, 15.4, 15.4, .5, 0], [26, 9.6, 8.6, 12, 12, .2, 0], [30.5, 7.4, 7.2, 10.4, 10.4, 0, 0], [34, 8.2, 7.6, 11, 11, 0, 0], [42, 7.4, 7.6, 11.4, 11.4, -.3, 0], [48.5, 6, 6.6, 11.6, 11.6, -.4, 0], [52.4, 4.7, 5.2, 10.4, 10.4, -.3, 0], [54.6, 3.6, 4, 7, 7, 0, 0], [56, 3.3, 3.6, 4.4, 4.4, .2, 0]]);
   const fall = (a, z) => { const k = ramp(54, 44, z), b = Math.exp(-Math.abs(z - 30.5) / 4.5), q = noise(Math.cos(a) * 1.5, Math.sin(a) * 1.5, z * .05 + 3); return k * (.75 + .5 * ramp(34, 12, z)) * (.72 * Math.sin(8 * a + 3 * q) + .55 * noise(Math.cos(a) * 3.1, Math.sin(a) * 3.1, z * .045)) + b * .55 * Math.sin(17 * a + 4 * q) + .3 * noise(Math.cos(a) * 2.4, Math.sin(a) * 2.4, z * .3); };
-  c.put(col.solid(fall, .72)); for (const { s, elbow: E, wrist: W } of ARMS) { const end = plus(E, unit(less(W, E)), 6.2), low = [0, 0, -.9]; c.chain([[-.2, s * 8.4, 51], [3.4, s * 13.2, 49.2], plus(E.map((v, i) => mix([.5, s * 11, 52][i], v, .68)), low, .7), plus(E, low, .8), plus(end, low, .9)], [4, 3.7, 3.5, 3.6, 4], 1.6); const d = unit(less(W, E)), m = plus(E, low, .5); c.cut(stick(plus(E, d, 2.6), plus(W, d, 4), 2.7, 3.5), .4); c.cut({ c: plus(end, d, 4), r: 6, f: (x, y, z) => Math.max(size(less([x, y, z], plus(end, d, 4))) - 6, -dot(less([x, y, z], end), d) + .35 * Math.sin(3 * Math.atan2(z - end[2], y - end[1]))) }, .3); c.press((x, y, z) => .46 * noise(x * .3 + s, y * .5, z * .45) + .3 * Math.sin((x - y * .4 * s) * 1.25 + 2 * noise(x * .2, y * .3, z * .3)) * ramp(8, 3, size(less([x, y, z], m))), m, 9); }
+  c.put(col.solid(fall, .72)); for (const { s, elbow: E, wrist: W } of ARMS) { const end = plus(E, unit(less(W, E)), 6.2), low = [0, 0, -.9]; c.chain([[-.2, s * 8.4, 51], [3.4, s * 13.2, 49.2], plus(E.map((v, i) => mix([.5, s * 11, 52][i], v, .68)), low, .7), plus(E, low, .8), plus(end, low, .9)], [4, 3.7, 3.5, 3.6, 4], 1.6); const d = unit(less(W, E)), m = plus(E, low, .5); c.cut(stick(plus(E, d, 2.8), plus(W, d, 4), 2.2, 2.9), .35); c.cut({ c: plus(end, d, 4), r: 6, f: (x, y, z) => Math.max(size(less([x, y, z], plus(end, d, 4))) - 6, -dot(less([x, y, z], end), d) + .35 * Math.sin(3 * Math.atan2(z - end[2], y - end[1]))) }, .3); c.press((x, y, z) => .46 * noise(x * .3 + s, y * .5, z * .45) + .3 * Math.sin((x - y * .4 * s) * 1.25 + 2 * noise(x * .2, y * .3, z * .3)) * ramp(8, 3, size(less([x, y, z], m))), m, 9); }
   c.cut(egg([1.9, 0, 56.6], [3.5, 3, 4.6], frame([1, 0, .45])), .5); c.cut(stick([5.4, 0, 53], [7, 0, 46.4], 1.25, .15), .5); c.put(hoop([.2, 0, 54.9], [-.42, 0, 1], 3.9, .48, a => .14 * Math.sin(5 * a)), .7); c.of({ stuff: 'leather' }); c.put({ ...hoop([0, 0, 30.5], [0, 0, 1], 9, 2), f: (x, y, z) => { const [d] = col.side(x, y, z); return Math.max(Math.abs(d - .1) - .5, Math.abs(z - 30.5 - .05 * x) - 1.15) * .8; } }, .15);
   c.of({ stuff: 'brass' }); const o = c.land([20, 3.6, 46.5], [-1, 0, 0]), B = flatShape([[-1.9, -1.6], [1.9, -1.6], [1.45, -.8], [1.1, 1], [.5, 1.8], [-.5, 1.8], [-1.1, 1], [-1.45, -.8]]); c.put({ c: plus(o, [.2, 0, 0]), r: 2.8, f: (x, y, z) => Math.max(B(y - o[1], z - o[2]) - .08, Math.abs(x - o[0] - .1) - .36) }, .06); c.put(ball(plus(o, [.2, 0, -1.9]), .42), .1); return c;
 }
@@ -184,23 +190,867 @@ function hat() {  // red felt. It used to have a better shape
 }
 function feather() { const line = t => [-1.5 - 5.5 * t - 5 * t * t, 5 + 3.5 * t - 1.2 * t * t, 2 + 10.5 * t - 5.2 * t * t]; return sheet((u, v) => { const p = line(v), d = unit(less(line(v + .02), line(v - .02))), side = unit(cross(d, [.5, .8, .1])), w = 1.25 * Math.sin(Math.PI * clamp(v * .93 + .05)) ** .7 * ramp(-.05, .25, v), q = u * 2 - 1, n = cross(side, d); return plus(plus(p, side, q * w + .1 * noise(v * 14, q, 2)), n, -.35 * q * q * w - .2 * q * noise(v * 9, u, 1)); }, 6, 16, { stuff: 'feather', line }); }
 
-// --- Every prop: which lumps, how finely they're cut, how many triangles they keep, and how much of the picture they get ------------------
+// --- Cabbages, Banners, Flags, Herbs, Tableware & Yard Props ----------------------------------------
+function cabbageCore() {  // tight crinkled inner cabbage head + short cut stem
+  const c = new Lump({ stuff: 'cabbage' });
+  const base = egg([0, 0, 4.45], [4.35, 4.4, 4.15]);
+  c.put({ c: [0, 0, 4.45], r: 5.6, f: (x, y, z) => {
+    const a = Math.atan2(y, x), h = (z - 4.45) / 4.15;
+    const spiral = .24 * Math.sin(a * 3 + h * 3.5 + .8 * noise(x * .5, y * .5, z * .5)) * ramp(-.8, .6, h);
+    const crinkle = .14 * noise(x * 1.35, y * 1.35, z * 1.35) + .06 * noise(x * 3.2, y * 3.2, z * 3.2);
+    return base.f(x, y, z) - spiral - crinkle;
+  } });
+  c.of({ stuff: 'stem' }); c.put(stick([0, 0, .4], [0, 0, 1.5], 1.35, 1.75), .35);
+  return c;
+}
+function cabbageLeaves() {  // 7 cupped, crinkled Savoy outer cabbage leaves wrapping the head, sharing one painted leaf swatch
+  const P = [], T = [], N = [], uv = [];
+  const nu = 12, nv = 10;
+  for (let k = 0; k < 7; k++) {
+    const az = k * 2.39996 + .3, outer = k >= 3 ? 1 : 0, tilt = outer ? .42 : .20, rBase = outer ? 4.55 : 4.20;
+    const spread = outer ? 1.24 : 1.06, hSpan = outer ? 8.35 : 8.05;
+    const pts = [];
+    for (let j = 0; j <= nv; j++) {
+      const v = j / nv;
+      for (let i = 0; i <= nu; i++) {
+        const u = i / nu, q = u * 2 - 1;
+        const wAng = q * spread * Math.sin(Math.PI * clamp(v * .86 + .12)) ** .62;
+        const ang = az + wAng;
+        const cup = Math.sin(v * Math.PI * .90);
+        const flare = outer ? (v ** 2.6) * 1.55 : (v ** 3.0) * .55;
+        const ruff = (v > .5 ? .24 * Math.sin(q * 11 + k * 2.1) * ((v - .5) / .5) : 0) + .14 * noise(q * 3 + k * 5, v * 4, k);
+        const rad = Math.max(.8, rBase * (0.36 + .70 * cup) + flare + ruff + .16 * (1 - q * q) * (1 - v) - tilt * q * q * v);
+        const z = Math.max(.2, .65 + v * hSpan - (outer ? .95 * (v ** 3.2) : .38 * (v ** 3)) - .42 * q * q * v);
+        pts.push([Math.cos(ang) * rad, Math.sin(ang) * rad, z]);
+      }
+    }
+    const localT = [];
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+      localT.push([a, b, d], [a, d, c]);
+    }
+    const localN = pts.map(() => [0, 0, 0]);
+    for (const t of localT) { const n = cross(less(pts[t[1]], pts[t[0]]), less(pts[t[2]], pts[t[0]])); t.forEach(v => localN[v] = plus(localN[v], n)); }
+    // Emit both sides so inner cup and outer leaf both shade properly
+    for (const side of [1, -1]) {
+      const off = P.length;
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const idx = j * (nu + 1) + i;
+        P.push(pts[idx]);
+        N.push(unit(localN[idx].map(v => v * side)));
+        uv.push([i / nu, j / nv]);
+      }
+      for (const t of localT) T.push(side > 0 ? [off + t[0], off + t[1], off + t[2]] : [off + t[0], off + t[2], off + t[1]]);
+    }
+  }
+  return { P, T, N, uv, swatch: 'leaf' };
+}
+
+function bannerPole() {  // turned oak crossbar + forged iron finials + 5 iron hanging rings
+  const c = new Lump();
+  c.put(pole([2.4, -26.5, 0], [2.4, 26.5, 0], 1.45, 1.45, { seed: 41 }));
+  c.of({ stuff: 'iron' });
+  for (const s of [-1, 1]) {
+    c.put(ball([2.4, s * 27.6, 0], 1.85), .2);
+    c.put(stick([2.4, s * 28.4, 0], [2.4, s * 30.2, 0], .85, .35), .15);
+  }
+  for (const y of [-18, -9, 0, 9, 18]) c.put(hoop([2.4, y, -.2], [0, 1, 0], 1.85, .36), .08);
+  return c;
+}
+function bannerCloth(field, sign, seed) {  // draped swallowtail wool/linen banner hanging down from z = 0 to -104
+  const zBot = u => -78 - 26 * Math.abs(u * 2 - 1) ** 1.08;
+  return sheet((u, v) => {
+    const y = (u - .5) * 44;
+    const z = -1.2 + v * (zBot(u) + 1.2);
+    const folds = 1.25 * Math.sin(u * Math.PI * 5 + .35 * seed) * ramp(0, .18, v) * ramp(1.1, .35, v);
+    const wind = 3.1 * (v ** 1.45) + 1.35 * Math.sin(v * 5.2 + u * 3.1 + seed) * v + .4 * noise(u * 4 + seed, v * 4, seed);
+    const pinch = -.35 * Math.sin(Math.PI * ((u * 4.8) % 1)) * ramp(.22, 0, v);
+    return [2.5 + folds + wind + pinch, y * (1 - .025 * Math.sin(v * Math.PI)), z];
+  }, 26, 36, { stuff: 'banner', field, sign, seed });
+}
+function pennantCloth(hueName, seed) {  // wind-fluttered medieval triangular pennant hanging from z = 0 to -25.5
+  return sheet((u, v) => {
+    const halfW = 9.4 * Math.pow(Math.max(0, 1 - v), .92);
+    const y = (u * 2 - 1) * halfW;
+    const z = -.4 - v * 25.2;
+    const wave = 2.1 * Math.pow(v, 1.25) * Math.sin(v * 4.8 + seed * 1.7 + u * 1.4) + .6 * Math.sin(u * Math.PI * 3 + seed) * v;
+    return [wave, y + .7 * v * Math.sin(v * 3.5 + seed), z];
+  }, 10, 14, { stuff: 'flag', hueName, seed });
+}
+function herbBundle() {  // dried tied bundle of culinary/medicinal herbs hanging upside-down, z = 0..15
+  const c = new Lump({ stuff: 'herbs' });
+  const rows = [[.5, 4.4, 4.4, 4.8, 4.6, 0, 0], [3.5, 5.1, 4.9, 5.2, 5.0, .2, -.1], [7.5, 4.0, 4.1, 4.2, 3.9, 0, .1], [11.2, 2.2, 2.2, 2.3, 2.2, 0, 0], [13.2, 1.3, 1.3, 1.4, 1.3, 0, 0], [15.0, 1.9, 1.8, 1.9, 1.8, 0, 0]];
+  const col = new Column(rows);
+  c.put(col.solid((a, z) => .85 * Math.sin(9 * a + z * .32) * ramp(13.5, 2, z) + .52 * Math.sin(17 * a - z * .2) * ramp(11, 1, z) + .45 * noise(Math.cos(a) * 2.8, Math.sin(a) * 2.8, z * .55) + .22 * noise(Math.cos(a) * 6, Math.sin(a) * 6, z * 1.1), .72));
+  tie(c, loop([0, 0, 13.0], [0, 0, 1], 1.55, 1.55, 3, 1.2, 11, 16), .32);
+  return c;
+}
+function jugShape() {  // medieval stoneware pitcher, z = 0..12.6, handle on +y
+  const c = new Lump({ stuff: 'glaze' });
+  const poly = [[0, 0], [3.3, 0], [3.6, .6], [4.75, 4.4], [4.65, 6.8], [3.1, 9.2], [2.25, 10.6], [2.65, 12.1], [2.45, 12.6], [1.9, 12.3], [1.75, 10.4], [2.5, 9.0], [0, 8.6]];
+  c.put(lathe([0, 0, 0], poly, .08, null, (a, h) => .06 * Math.sin(h * 7.5) + .05 * noise(Math.cos(a) * 2, Math.sin(a) * 2, h * .5)));
+  c.chain([[0, 2.2, 10.8], [0, 4.8, 10.6], [0, 5.6, 8.2], [0, 4.8, 5.6], [0, 3.8, 4.4]], [.55, .62, .65, .62, .6], .25);
+  return c;
+}
+function gobletShape(stuff) {  // medieval chalice with knopped stem & hollow cup, z = 0..8.6
+  const c = new Lump({ stuff });
+  const poly = [[0, 0], [2.55, 0], [2.55, .68], [1.95, 1.05], [1.0, 1.5], [.72, 2.15], [1.22, 2.85], [.72, 3.55], [1.08, 4.25], [2.25, 5.15], [2.8, 6.95], [2.9, 8.4], [2.5, 8.6], [2.22, 8.25], [2.05, 6.45], [1.3, 5.2], [0, 4.9]];
+  c.put(lathe([0, 0, 0], poly, .06));
+  return c;
+}
+function plateShape(stuff) {  // hammered medieval trencher plate, r = 6.2, h = 1.5
+  const c = new Lump({ stuff });
+  const poly = [[0, 0], [4.4, 0], [5.1, .28], [6.2, .95], [6.2, 1.48], [5.68, 1.52], [4.55, .74], [0, .68]];
+  c.put(lathe([0, 0, 0], poly, .06, null, (a, h) => .025 * noise(Math.cos(a) * 3, Math.sin(a) * 3, h * 4)));
+  return c;
+}
+function loafShape() {  // crusty rustic medieval country boule, x = ±4.5, y = ±6.2, z = 0..4.8
+  const c = new Lump({ stuff: 'loaf' }), base = egg([0, 0, 1.5], [4.6, 6.2, 3.3]);
+  c.put({ c: [0, 0, 2.4], r: 7, f: (x, y, z) => Math.max(base.f(x, y, z) + .18 * noise(x * .55, y * .55, z * .7) + .06 * noise(x * 1.8, y * 1.8, z * 1.8), -z) });
+  c.cut(stick([-2.4, -3.2, 5.0], [2.4, 3.2, 5.0], .55, .45), .15);
+  c.cut(stick([-2.4, 3.0, 5.0], [2.4, -3.0, 5.0], .52, .45), .15);
+  return c;
+}
+function pigeonShape() {  // plump feathered rock dove facing +x, z = 0..9.2
+  const c = new Lump({ stuff: 'pigeon' });
+  c.put(egg([0, 0, 4.1], [4.6, 2.6, 2.7], spin(0, -14, 0)), .4);
+  for (const s of [-1, 1]) c.put(egg([-.4, s * 2.15, 4.0], [3.8, 1.15, 1.85], spin(s * 6, -16, s * 12)), .35); // folded wings
+  c.put(egg([-5.6, 0, 2.4], [3.3, 1.65, .55], spin(0, -24, 0)), .35);                                        // fanned tail
+  c.put(stick([2.2, 0, 4.9], [3.4, 0, 7.2], 1.75, 1.35), .45);                                               // neck
+  c.put(egg([3.65, 0, 7.75], [1.65, 1.25, 1.3]), .35);                                                       // head
+  c.of({ stuff: 'beak' }); c.put(stick([4.9, 0, 7.55], [6.5, 0, 7.15], .45, .14), .1);                       // beak
+  c.of({ stuff: 'feet' });
+  for (const s of [-1, 1]) {
+    c.put(stick([-.2, s * 1.1, 2.2], [.2, s * 1.1, .35], .3, .24), .1);
+    c.put(stick([-.4, s * 1.1, .28], [1.3, s * 1.2, .22], .22, .16), .08);
+  }
+  return c;
+}
+function quintainShape() {  // hand-hewn oak quintain post + diagonal braces + forged iron pivot + crossbar
+  const c = new Lump();
+  c.put(wood([0, 0, 0], [.2, -.1, 83], 7.0, 6.8, { up: [1, 0, 0], seed: 111, worn: .26, round: .6 }));
+  for (const [x, y, s] of [[18, 0, 112], [-18, 0, 113], [0, 18, 114], [0, -18, 115]]) {
+    c.put(wood([x, y, 1.5], [x * .12, y * .12, 23], 3.4, 3.0, { up: [0, 0, 1], seed: s, worn: .2, round: .4 }));
+  }
+  c.put(wood([0, -44.5, 87.5], [.2, 44.5, 87.5], 5.2, 5.0, { up: [0, 0, 1], seed: 116, worn: .28, round: .55 }));
+  c.of({ stuff: 'iron' });
+  c.put(stick([0, 0, 81.2], [0, 0, 85.4], 4.35, 4.35), .15);
+  c.put(hoop([0, 0, 83.3], [0, 0, 1], 4.5, .45), .1);
+  c.put(stick([0, 0, 89.5], [0, 0, 91.6], 1.6, 1.3), .1);
+  return c;
+}
+function inkwellPot() {  // small pewter/stone inkpot with dark ink well, z = 0..3.3
+  const c = new Lump({ stuff: 'iron' });
+  c.put(lathe([0, 0, 0], [[0, 0], [1.9, 0], [2.1, .35], [1.85, 2.3], [1.25, 2.7], [1.4, 3.25], [.8, 3.25], [.75, 2.4], [0, 2.3]], .06));
+  c.of({ stuff: 'thread' }); c.put(stick([0, 0, 2.3], [0, 0, 2.6], .78, .78), .05); // dark ink
+  return c;
+}
+function quillFeather() {
+  const line = t => [-.4 - 4.2 * t - 1.5 * t * t, .3 + 2.6 * t, 2.4 + 8.2 * t - 1.2 * t * t];
+  return sheet((u, v) => {
+    const p = line(v), d = unit(less(line(v + .02), line(v - .02))), side = unit(cross(d, [0, 0, 1]));
+    const w = 1.05 * Math.sin(Math.PI * clamp((v - .18) / .82)) ** .65 * ramp(.15, .32, v);
+    const q = u * 2 - 1, n = cross(side, d);
+    return plus(plus(p, side, q * w), n, -.22 * q * q * w);
+  }, 6, 14, { stuff: 'feather', line });
+}
+
+// --- Atlas 1 (props.json): 17 Yard Structures, Dummies, Matous, Stalls, Bells & Pies ------------------
 const PROPS = {
-  dummy: () => ({ body: { clay: stuffed(false), box: [-14, -27, 13, 15, 27, 60], step: .5, want: 4200 }, head: { clay: sackHead(new Lump(SACK), 56.3, 2), box: [-9, -9, 50, 9, 9, 74], step: .36, want: 2200, dense: 1.25 }, stand: { clay: stand(new Lump()), box: [-18, -19, -1, 19, 19, 64], step: .5, want: 1300, dense: .7 },
-    straw: { skin: straw([[[.2, 24, 47.3], [0, 1, -.06], 52, 8.5, .42, 1.5], [[.2, -24, 47.3], [0, -1, -.1], 52, 8.5, .42, 1.5], [[0, 0, 16.5], [0, 0, -1], 92, 8, .5, 5.6], [[.1, 0, 55], [.4, 0, -.9], 22, 4.5, 1, 2.3], [[1, 0, 72.4], [0, 0, 1], 12, 3.4, .6, 1.2]], 3) } }),
-  dummy2: () => ({ body: { clay: stuffed(true), box: [-14, -27, 13, 15, 27, 60], step: .5, want: 4400 }, stand: { clay: stand(new Lump()), box: [-18, -19, -1, 19, 19, 64], step: .5, want: 1300, dense: .7 },
+  dummy: () => ({ body: { clay: stuffed(false), box: [-14, -27, 13, 15, 27, 60], step: .5, want: 4200 }, head: { clay: sackHead(new Lump(SACK), 56.3, 2), box: [-9, -9, 50, 9, 9, 74], step: .36, want: 2200, dense: 1.25 }, stand: { clay: stand(new Lump()), box: [-18, -19, -1, 19, 19, 64], step: .5, want: 1300, dense: .75 },
+    straw: { skin: straw([[[.2, 24, 47.3], [0, 1, -.06], 52, 8.5, .42, 1.5], [[.2, -24, 47.3], [0, -1, -.1], 52, 8.5, .42, 1.5], [[0, 0, 16.5], [0, 0, -1], 92, 8, .5, 5.6], [[.1, 0, 55], [.4, 0, -.9], 22, 4.5, 1, 2.3]], 3) } }),
+  dummy2: () => ({ body: { clay: stuffed(true), box: [-14, -27, 13, 15, 27, 60], step: .5, want: 4400 }, stand: { clay: stand(new Lump()), box: [-18, -19, -1, 19, 19, 64], step: .5, want: 1300, dense: .75 },
     straw: { skin: straw([[[.2, 24, 47.3], [0, 1, -.35], 46, 8, .5, 1.5], [[.2, -24, 47.3], [0, -1, -.05], 56, 9, .42, 1.5], [[0, 0, 16.5], [0, 0, -1], 92, 8, .5, 5.6], [[0, 0, 56.5], [.1, .1, 1], 84, 7.5, .75, 2.2], [[8.4, -4, 44], [1, -.1, -.3], 26, 5.5, .8, 1.4], [[8.2, 3.4, 40.4], [1, .1, -.5], 18, 4.5, .8, 1.1], [[9, -1.5, 24], [1, 0, -.5], 24, 5.5, .8, 1.3]], 8) } }),
   dummyhead: () => ({ head: { clay: sackHead(new Lump(SACK), -7.5, 9), box: [-9, -9, -14, 9, 9, 10.5], step: .36, want: 2200, dense: 1.15 }, straw: { skin: straw([[[0, 0, -8.4], [0, 0, -1], 58, 6.5, .7, 2]], 4) } }),
   hat: () => ({ iron: { clay: kettle(), box: [-11, -11, -3.4, 11, 11, 10], step: .3, want: 1300, dense: 1.1, metal: 'iron' } }),
   sword: () => ({ blade: { clay: sword(), box: [-3, -8, -1, 3, 8, 45], step: .2, want: 900, dense: 1.1, metal: 'iron' } }),
   hungsack: () => ({ sack: { clay: hungSack(), box: [-9, -9, -33, 9, 9, 5], step: .36, want: 3000, dense: 1.1 } }),
   strawpile: () => ({ straw: { skin: (() => { const r = lots(5), t = []; for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 15, w = r() * 6.283; t.push([[Math.cos(a) * d, Math.sin(a) * d, .7 + 1.9 * (1 - d / 16) * r()], [Math.cos(w), Math.sin(w), .1 * r()], 4, 9, .2, 1.1]); } return straw(t, 6); })() } }),
-  strongbox: () => ({ box: { clay: strongbox(), box: [-8.5, -13, -1, 8.5, 13, 15], step: .3, want: 1500, dense: 1 } }),
+  strongbox: () => ({ box: { clay: strongbox(), box: [-8.5, -13, -1, 8.5, 13, 15], step: .3, want: 1500, dense: 1.15 } }),
   matous: () => ({ skull: { clay: skull(), box: [-5.2, -4, -6.7, 4.6, 4, 4.5], step: .15, want: 4200, dense: 3, place: [[2.3, 0, 66.2], spin(-9, 7, 5), 1.12] }, bones: { clay: bones(), box: [-7, -24, 42, 41, 24, 64], step: .25, want: 5200, dense: 1.4 }, tunic: { clay: tunic(), box: [-16, -25, 5, 25, 25, 60], step: .5, want: 3600 }, hat: { clay: hat(), box: [-12, -12, -4, 12, 12, 8.4], step: .36, want: 1500, place: [[1.7, .3, 68.6], spin(-4, 4, 9), 1] }, feather: { skin: feather(), place: [[1.7, .3, 68.6], spin(-4, 4, 9), 1], dense: 1.4 } }),
-  counter: () => ({ wood: { clay: counter(), box: [-17, -67, -1, 16, 67, 43], step: .6, want: 3200, dense: .62 } }),
-  stall: () => ({ wood: { clay: stall(), box: [1, -63, -2, 92, 63, 110], step: .6, want: 4200, dense: .5 } }),
-  awningred: () => ({ cloth: { skin: { ...awning(1), tag: { stuff: 'stripes', hue: [.40, .07, .05], seed: 1 } }, dense: .62 } }), awninggreen: () => ({ cloth: { skin: { ...awning(4), tag: { stuff: 'stripes', hue: [.12, .24, .11], seed: 4 } }, dense: .62 } }),
-  bell: () => ({ brass: { clay: bell('brass'), box: [-11.5, -11.5, -1.5, 11.5, 11.5, 22.5], step: .38, want: 1500, dense: .6, metal: 'brass' } }), tinbell: () => ({ tin: { clay: bell('tin'), box: [-11.5, -11.5, -1.5, 11.5, 11.5, 22.5], step: .38, want: 1500, dense: .6, metal: 'iron' } }),
-  pie: () => ({ pie: { clay: pie(false), box: [-8, -8, -1, 8, 8, 7], step: .26, want: 1300, dense: 1.3 } }), piefinger: () => ({ pie: { clay: pie(true), box: [-8, -8, -1, 8, 8, 9], step: .24, want: 1700, dense: 1.3 } }),
+  counter: () => ({ wood: { clay: counter(), box: [-17, -67, -1, 16, 67, 43], step: .6, want: 3200, dense: .72 } }),
+  stall: () => ({ wood: { clay: stall(), box: [1, -63, -2, 92, 63, 110], step: .6, want: 4200, dense: .6 } }),
+  awningred: () => ({ cloth: { skin: { ...awning(1), tag: { stuff: 'stripes', hue: [.40, .07, .05], seed: 1 } }, dense: .65 } }), awninggreen: () => ({ cloth: { skin: { ...awning(4), tag: { stuff: 'stripes', hue: [.12, .24, .11], seed: 4 } }, dense: .65 } }),
+  bell: () => ({ brass: { clay: bell('brass'), box: [-11.5, -11.5, -1.5, 11.5, 11.5, 22.5], step: .38, want: 1500, dense: .75, metal: 'brass' } }), tinbell: () => ({ tin: { clay: bell('tin'), box: [-11.5, -11.5, -1.5, 11.5, 11.5, 22.5], step: .38, want: 1500, dense: .75, metal: 'iron' } }),
+  pie: () => ({ pie: { clay: pie(false), box: [-8, -8, -1, 8, 8, 7], step: .26, want: 1300, dense: 1.35 } }), piefinger: () => ({ pie: { clay: pie(true), box: [-8, -8, -1, 8, 8, 9], step: .24, want: 1700, dense: 1.35 } }),
 };
-let N0 = 0; for (const f of ['red', 'green']) for (const s of ['bell', 'band', 'cross']) { const n = ++N0; PROPS[`shield${f}${s}`] = () => ({ wood: { clay: heater(f, s, n), box: [-1, -15, -2, 8, 15, 40], step: .36, want: 1100, dense: .9 } }); }
+
+// --- Atlas 2 (props2.json): 25 Heraldry, Cabbages, Banners, Flags, Herbs, Tableware & Yard Props -------
+const PROPS2 = {
+  cabbage: () => ({ core: { clay: cabbageCore(), box: [-6, -6, -.5, 6, 6, 9], step: .26, want: 800, dense: 1.3 }, leaves: { skin: cabbageLeaves() } }),
+  bannerredbell: () => ({ pole: { clay: bannerPole(), box: [-2, -31, -3, 7, 31, 4], step: .3, want: 650, dense: .8 }, cloth: { skin: bannerCloth('red', 'bell', 1), dense: .75 } }),
+  bannerredcross: () => ({ pole: { clay: bannerPole(), box: [-2, -31, -3, 7, 31, 4], step: .3, want: 650, dense: .8 }, cloth: { skin: bannerCloth('red', 'cross', 2), dense: .75 } }),
+  bannergreenbell: () => ({ pole: { clay: bannerPole(), box: [-2, -31, -3, 7, 31, 4], step: .3, want: 650, dense: .8 }, cloth: { skin: bannerCloth('green', 'bell', 3), dense: .75 } }),
+  bannergreencross: () => ({ pole: { clay: bannerPole(), box: [-2, -31, -3, 7, 31, 4], step: .3, want: 650, dense: .8 }, cloth: { skin: bannerCloth('green', 'cross', 4), dense: .75 } }),
+  flagred: () => ({ cloth: { skin: pennantCloth('red', 1), dense: .9 } }),
+  flaggold: () => ({ cloth: { skin: pennantCloth('gold', 2), dense: .9 } }),
+  flaggreen: () => ({ cloth: { skin: pennantCloth('green', 3), dense: .9 } }),
+  flaglinen: () => ({ cloth: { skin: pennantCloth('linen', 4), dense: .9 } }),
+  herbs: () => ({ bundle: { clay: herbBundle(), box: [-7, -7, -.5, 7, 7, 16], step: .26, want: 1100, dense: 1.2 } }),
+  jug: () => ({ clay: { clay: jugShape(), box: [-6, -7, -.5, 6, 7, 13.5], step: .24, want: 900, dense: 1.25 } }),
+  goblet: () => ({ brass: { clay: gobletShape('brass'), box: [-3.5, -3.5, -.5, 3.5, 3.5, 9.2], step: .14, want: 850, dense: 1.3, metal: 'brass' } }),
+  silvergoblet: () => ({ tin: { clay: gobletShape('tin'), box: [-3.5, -3.5, -.5, 3.5, 3.5, 9.2], step: .14, want: 850, dense: 1.3, metal: 'iron' } }),
+  plate: () => ({ tin: { clay: plateShape('tin'), box: [-7, -7, -.5, 7, 7, 2.4], step: .16, want: 650, dense: 1.1, metal: 'iron' } }),
+  brassplate: () => ({ brass: { clay: plateShape('brass'), box: [-7, -7, -.5, 7, 7, 2.4], step: .16, want: 650, dense: 1.1, metal: 'brass' } }),
+  loaf: () => ({ bread: { clay: loafShape(), box: [-5.5, -7.2, -.5, 5.5, 7.2, 5.6], step: .22, want: 700, dense: 1.3 } }),
+  pigeon: () => ({ bird: { clay: pigeonShape(), box: [-10, -4, -.5, 7.5, 4, 9.8], step: .2, want: 1000, dense: 1.35 } }),
+  quintain: () => ({ wood: { clay: quintainShape(), box: [-22, -46, -.5, 22, 46, 93], step: .48, want: 2200, dense: .62 } }),
+  inkwell: () => ({ pot: { clay: inkwellPot(), box: [-2.8, -2.8, -.5, 2.8, 2.8, 4], step: .15, want: 400, dense: 1.6, metal: 'iron' }, quill: { skin: quillFeather(), dense: 1.5 } }),
+};
+let N0 = 0; for (const f of ['red', 'green']) for (const s of ['bell', 'band', 'cross']) { const n = ++N0; PROPS2[`shield${f}${s}`] = () => ({ wood: { clay: heater(f, s, n), box: [-1, -15, -2, 8, 15, 40], step: .36, want: 1100, dense: 1.0 } }); }
+// --- Atlas 3 (props3.json): 8 Weathered Timber Structures, Carts, Wheels, Pillory & Signboards --------
+function wheelShape(r = 22) {  // hand-carved 8-spoke weathered oak cart wheel with rusted iron tire & hub (Y-Z plane, axle +X)
+  const c = new Lump(), s = r / 22;
+  c.put(pole([-3.8 * s, 0, 0], [3.8 * s, 0, 0], 3.7 * s, 3.4 * s, { seed: 201 }));
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + .06 * Math.sin(k * 2.7);
+    const dy = Math.cos(a), dz = Math.sin(a), ox = .15 * Math.sin(k * 1.9) * s;
+    c.put(pole([ox, dy * 3.1 * s, dz * 3.1 * s], [ox, dy * 19.6 * s, dz * 19.6 * s], 1.25 * s, 1.05 * s, { seed: 202 + k }), .15);
+  }
+  c.put({ c: [0, 0, 0], r: r + 2, tag: { stuff: 'wood', F: [[0, 1, 0], [0, 0, 1], [1, 0, 0]], seed: 211 }, f: (x, y, z) => {
+    const rad = Math.hypot(y, z), a = Math.atan2(z, y);
+    const w = .22 * s * noise(Math.cos(a) * 3, Math.sin(a) * 3, x * .5);
+    return Math.max(Math.abs(rad - 19.9 * s) - 1.45 * s + w, Math.abs(x) - 1.75 * s + w * .6);
+  } }, .12);
+  c.of({ stuff: 'iron' });
+  c.put({ c: [0, 0, 0], r: r + 2, f: (x, y, z) => Math.max(Math.abs(Math.hypot(y, z) - 21.65 * s) - .55 * s, Math.abs(x) - 1.6 * s) }, .08);
+  for (const sx of [-2.4 * s, 2.4 * s]) c.put(hoop([sx, 0, 0], [1, 0, 0], 3.7 * s, .42 * s), .06);
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + Math.PI / 8;
+    c.add(ball([0, Math.cos(a) * 22.1 * s, Math.sin(a) * 22.1 * s], .42 * s), .05);
+  }
+  return c;
+}
+
+function tollBoothShape() {  // weathered oak toll booth shell (origin d=51, w=0, z=0 -> x=d-51, y=-w)
+  const c = new Lump(), r = lots(301);
+  // 9 uneven weathered floor planks
+  for (let i = 0; i < 9; i++) {
+    const x = -44 + i * 10.6 + (r() - .5) * .4, zt = 3.0 + (r() - .5) * .45;
+    c.put(wood([x, -63, zt * .5], [x + (r() - .5) * .5, 63, zt * .5], 10.1, zt, { up: [0, 0, 1], seed: 301 + i, worn: .28, round: .4 }));
+  }
+  // 4 heavy hand-hewn corner posts with slight settling lean
+  for (const [px, py, s] of [[-46, -60, 310], [-46, 60, 311], [46, -60, 312], [46, 60, 313]]) {
+    const leanX = (r() - .5) * .9, leanY = (r() - .5) * .9;
+    c.put(wood([px, py, 0], [px + leanX, py + leanY, 107], 6.4, 6.2, { up: [1, 0, 0], seed: s, worn: .34, round: .55 }), .12);
+  }
+  // Back wall: 12 uneven vertical weathered oak boards + 2 cross ledgers
+  for (let i = 0; i < 12; i++) {
+    const y = -52.5 + i * 9.55 + (r() - .5) * .35, bx = -46.8 + (r() - .5) * .4;
+    c.put(wood([bx, y, 2.5 + r() * .8], [bx + (r() - .5) * .5, y + (r() - .5) * .4, 106], 9.2, 2.6, { up: [1, 0, 0], seed: 320 + i, worn: .32, round: .38 }));
+  }
+  for (const z of [26, 76]) c.put(wood([-44.5, -58, z], [-44.5, 58, z + .5], 4.6, 2.4, { up: [1, 0, 0], seed: 335 + z, worn: .28 }));
+  // Left wall (y = +60, full height): 9 uneven vertical boards + rails
+  for (let i = 0; i < 9; i++) {
+    const x = -38.5 + i * 9.6 + (r() - .5) * .35, wy = 59.8 + (r() - .5) * .4;
+    c.put(wood([x, wy, 2.5 + r() * .8], [x + (r() - .5) * .4, wy + (r() - .5) * .5, 106], 9.2, 2.6, { up: [0, 1, 0], seed: 340 + i, worn: .32, round: .38 }));
+  }
+  for (const z of [28, 76]) c.put(wood([-43, 57.6, z], [43, 57.6, z - .4], 4.4, 2.4, { up: [0, 1, 0], seed: 352 + z, worn: .28 }));
+  // Right wall (y = -60, half height with chipped oak sill beam)
+  for (let i = 0; i < 9; i++) {
+    const x = -38.5 + i * 9.6 + (r() - .5) * .35, wy = -59.8 + (r() - .5) * .4;
+    c.put(wood([x, wy, 2.5 + r() * .8], [x + (r() - .5) * .4, wy + (r() - .5) * .4, 60.5], 9.2, 2.6, { up: [0, 1, 0], seed: 360 + i, worn: .32, round: .38 }));
+  }
+  c.put(wood([-44, -60, 62.2], [44, -60, 62.0], 5.6, 4.4, { up: [0, 0, 1], seed: 372, worn: .36, round: .55 }));
+  // Front header lintel beam + pegged knee braces
+  c.put(wood([46, -58, 102], [46, 58, 102.4], 7.4, 8.2, { up: [1, 0, 0], seed: 375, worn: .38, round: .6 }));
+  for (const sy of [-1, 1]) {
+    c.put(wood([46, sy * 57, 83], [46, sy * 41, 99], 4.2, 3.8, { up: [1, 0, 0], seed: 377 + sy, worn: .28 }));
+    c.put(wood([45, sy * 59, 84], [30, sy * 59, 101], 4.0, 3.6, { up: [0, 1, 0], seed: 380 + sy, worn: .28 }));
+  }
+  // Hanging TOLL sign weathered oak backing (3 horizontal planks, front face at x = 56.4 -> d = 107.4)
+  for (let i = 0; i < 3; i++) {
+    const z = 81.4 + i * 6.6;
+    c.put(wood([55.1, -34.2, z], [55.2, 34.2, z + (r() - .5) * .4], 6.3, 2.4, { up: [1, 0, 0], seed: 385 + i, worn: .30, round: .32 }));
+  }
+  c.of({ stuff: 'iron' });
+  for (const sy of [-1, 1]) {
+    c.put(stick([55.4, sy * 30, 96], [55.4, sy * 30, 108.5], .85, .85), .1);
+    for (const z of [82, 94]) c.add(ball([56.5, sy * 30, z], .5), .05);
+  }
+  return c;
+}
+
+function tollPoleShape() {  // weathered toll gate post, striped oak barrier arm & carved stone counterweight (sculpted at 1/1.4 scale)
+  const c = new Lump(), k = 1 / 1.4;
+  // Rough notched oak fork post
+  c.put(wood([0, 0, 0], [.2, -.1, 48 * k], 9.8 * k, 9.6 * k, { up: [1, 0, 0], seed: 401, worn: .34, round: .7 * k }));
+  c.of({ stuff: 'iron' });
+  c.put(stick([-7.2 * k, 0, 44 * k], [7.2 * k, 0, 44 * k], 1.75 * k, 1.75 * k), .1);
+  for (const sx of [-1, 1]) c.put(brick([sx * 5.2 * k, 0, 44 * k], [.6 * k, 3.2 * k, 4.4 * k], .25), .08);
+  // Leaning red-and-cream painted oak lifting bar (angle 128 deg: +q goes to +y, +z)
+  const lean = 128 * rad, cy = -Math.cos(lean), sz = Math.sin(lean);
+  const p0 = [0, cy * (-28 * k), (44 + sz * -28) * k], p1 = [0, cy * (152 * k), (44 + sz * 152) * k];
+  const bar = pole(p0, p1, 3.1 * k, 2.35 * k, { seed: 405 });
+  bar.tag = { stuff: 'stripewood', p0, dir: [0, cy, sz], seed: 405 };
+  c.put(bar, .12);
+  // Chiseled mossy limestone counterweight bound onto the tail end
+  const cw = [0, cy * (-22 * k), (44 + sz * -22) * k];
+  c.of({ stuff: 'stone' });
+  c.put({ c: cw, r: 11 * k, f: (x, y, z) => brick(cw, [6.4 * k, 7.2 * k, 6.8 * k], 1.4 * k).f(x, y, z) + .45 * noise(x * .6, y * .6, z * .6) }, .15);
+  c.of({ stuff: 'iron' });
+  c.put(hoop(cw, [0, cy, sz], 7.1 * k, .55 * k), .1);
+  return c;
+}
+
+function crashedCartShape() {  // tipped-over weathered cart on its side, snapped shaft, crooked slats & broken spokes
+  const c = new Lump(), r = lots(420);
+  // 7 uneven weathered vertical bed planks (d=11.4..14.4, w=-54..+54 -> y=-54..+54, z=2.5..49.5)
+  for (let i = 0; i < 7; i++) {
+    const z = 6.2 + i * 6.6 + (r() - .5) * .35, dx = 12.9 + (r() - .5) * .45;
+    c.put(wood([dx, -54, z], [dx + (r() - .5) * .6, 54, z + (r() - .5) * .8], 6.2, 2.8, { up: [1, 0, 0], seed: 421 + i, worn: .36, round: .42 }));
+  }
+  // Longitudinal runner beams behind bed + snapped front shafts (+y is -w -> -54..-84)
+  c.put(wood([15.8, -56, 7.2], [15.8, 56, 7.5], 4.2, 4.0, { up: [1, 0, 0], seed: 430, worn: .32, round: .5 }));
+  c.put(wood([15.8, -56, 45.2], [15.8, 56, 44.8], 4.2, 4.0, { up: [1, 0, 0], seed: 431, worn: .32, round: .5 }));
+  c.put(wood([15.8, 53, 7.2], [17.4, 84, 3.2], 3.8, 3.6, { up: [0, 0, 1], seed: 432, worn: .38, round: .48 }));   // bent lower shaft
+  c.put(wood([15.8, 53, 45.0], [18.5, 73, 39.2], 3.8, 3.5, { up: [0, 0, 1], seed: 433, worn: .45, round: .4 }));  // snapped jagged upper shaft
+  c.put(wood([2, 86, 2.2], [26, 98, 2.0], 3.8, 3.6, { up: [0, 0, 1], seed: 434, worn: .42, round: .45 }));        // broken shaft piece on cobbles
+  // Crushed lower side rail & crooked top side rail (with one loose plank dangling askew!)
+  for (let k = 0; k < 4; k++) {
+    const y = -50 + 33 * k;
+    c.put(pole([14, y, 1.8], [-10, y + (r() - .5) * 1.5, 1.8], 1.45, 1.35, { seed: 440 + k }));
+    c.put(pole([14, y, 50.8], [-10, y + (r() - .5) * 2.5, 53.8 + (k === 1 ? 2.2 : 0)], 1.45, 1.35, { seed: 445 + k }));
+  }
+  c.put(wood([1.5, -54, 3.2], [1.2, 54, 3.0], 19.5, 2.5, { up: [0, 0, 1], seed: 450, worn: .35, round: .38 }));
+  c.put(wood([-3.5, -54, 52.8], [-3.0, 22, 53.4], 11.2, 2.5, { up: [0, 0, 1], seed: 451, worn: .38, round: .38 }));
+  c.put(wood([-4.5, 18, 52.5], [10.5, 52, 41.0], 7.4, 2.3, { up: [1, 0, 0], seed: 452, worn: .42, round: .35 })); // hanging broken side board!
+  // Vertical timber axle + iron axle straps + 3 splintered bottom wheel spokes
+  c.put(pole([21, -2, 2], [21, -2, 61.5], 2.55, 2.45, { seed: 455 }));
+  for (let k = 0; k < 3; k++) {
+    const a = 2.1 * k + .3;
+    c.put(pole([21, -2, 4.2], [21 + 21 * Math.cos(a), -2 + 21 * Math.sin(a), 2.8], 1.35, .95, { seed: 456 + k }));
+  }
+  c.of({ stuff: 'iron' });
+  for (const z of [7.5, 45]) c.put(hoop([21, -2, z], [0, 0, 1], 3.1, .55), .08);
+  for (let i = 0; i < 6; i++) c.add(ball([11.4, -46 + i * 18.5, 12 + (i % 2) * 24], .5), .05);
+  return c;
+}
+
+function cartShape() {  // upright 2-wheeled weathered handcart (half = 48, shafts along -y = +w)
+  const c = new Lump(), r = lots(465);
+  // 6 rough sawn oak floor boards (x = -23..+23, y = -48..+48, z = 29.8..32.5)
+  for (let i = 0; i < 6; i++) {
+    const x = -19 + i * 7.6 + (r() - .5) * .3;
+    c.put(wood([x, -48, 31.1], [x + (r() - .5) * .4, 48, 31.1 + (r() - .5) * .3], 7.3, 2.6, { up: [0, 0, 1], seed: 465 + i, worn: .32, round: .38 }));
+  }
+  // Undercarriage runners, front shafts (-y), slatted flared side rails
+  for (const s of [-1, 1]) {
+    c.put(wood([s * 20, -48, 28], [s * 20, 51, 28], 4.4, 4.2, { up: [0, 0, 1], seed: 472 + s, worn: .3, round: .48 }));
+    c.put(wood([s * 20, -47, 28], [s * 15, -94, 3.2], 4.0, 3.8, { up: [0, 0, 1], seed: 475 + s, worn: .34, round: .45 }));
+    for (let k = 0; k < 5; k++) {
+      const y = -45 + 22.5 * k;
+      c.put(pole([s * 23, y, 27], [s * 27.2, y + (r() - .5) * .8, 52.5], 1.45, 1.35, { seed: 480 + k + (s > 0 ? 5 : 0) }));
+    }
+    c.put(wood([s * 24.4, -48, 37.5], [s * 24.6, 48, 37.8], 7.4, 2.3, { up: [1, 0, 0], seed: 492 + s, worn: .34, round: .35 }));
+    c.put(wood([s * 25.8, -48, 47.6], [s * 26.1, 48, 47.2], 7.4, 2.3, { up: [1, 0, 0], seed: 495 + s, worn: .36, round: .35 }));
+  }
+  // Rear tailgate (y = +48.5), axle (y = +4, z = 22), front resting prop stick (y = -40)
+  c.put(wood([-22.5, 48.6, 38], [22.5, 48.6, 38.2], 12.2, 2.4, { up: [0, 1, 0], seed: 498, worn: .32, round: .36 }));
+  c.put(pole([-34, 4, 22], [34, 4, 22], 2.55, 2.55, { seed: 499 }));
+  c.put(pole([0, -40, 29], [4, -46, 0], 1.8, 1.6, { seed: 500 }));
+  c.of({ stuff: 'iron' });
+  for (const s of [-1, 1]) {
+    c.put(hoop([s * 20, 4, 22], [1, 0, 0], 3.1, .55), .08);
+    c.put(brick([s * 23, 49.4, 38], [2.2, .5, 1.8], .15), .06);
+  }
+  return c;
+}
+
+function pilloryShape() {  // weathered oak pillory with REAL carved neck & wrist holes, iron hardware & top sign board (origin d=78, w=0, z=0)
+  const c = new Lump(), r = lots(510);
+  // 2 sleeper timbers + 8 uneven platform planks (x=-30..+30, y=-40..+40, z=0..11.2)
+  for (const [sx, s] of [[-25, 511], [25, 512]]) c.put(wood([sx, -39, 4], [sx, 39, 4], 5.6, 8.2, { up: [0, 0, 1], seed: s, worn: .34, round: .55 }));
+  for (let i = 0; i < 8; i++) {
+    const x = -26.5 + i * 7.6 + (r() - .5) * .3;
+    c.put(wood([x, -40, 9.6], [x + (r() - .5) * .4, 40, 9.6 + (r() - .5) * .3], 7.2, 3.2, { up: [0, 0, 1], seed: 515 + i, worn: .34, round: .42 }));
+  }
+  // 2 heavy hand-hewn uprights + side knee braces
+  for (const s of [-1, 1]) {
+    c.put(wood([0, s * 33.5, 10], [.3 * s, s * 33.2, 78], 7.2, 7.2, { up: [1, 0, 0], seed: 525 + s, worn: .36, round: .6 }));
+    c.put(wood([0, s * 33.5, 29], [16, s * 33.5, 11], 4.2, 4.0, { up: [0, 1, 0], seed: 528 + s, worn: .3 }));
+  }
+  // Lower & upper yoke beams (x=-2.6..+2.6, y=-30..+30, z=48..57.5 and 58..67.5) with REAL carved head & wrist holes!
+  c.put(wood([0, -30, 52.7], [0, 30, 52.8], 9.4, 5.2, { up: [1, 0, 0], seed: 532, worn: .32, round: .48 }));
+  c.put(wood([0, -30, 62.8], [0, 30, 62.6], 9.4, 5.2, { up: [1, 0, 0], seed: 533, worn: .32, round: .48 }));
+  c.cut(stick([-5, 0, 57.8], [5, 0, 57.8], 5.6, 5.6), .25);          // carved neck hole
+  for (const sy of [-1, 1]) c.cut(stick([-5, sy * 17, 57.8], [5, sy * 17, 57.8], 3.0, 3.0), .2);  // carved wrist holes
+  // Upper weathered plank sign backing (front face x = 1.3 -> d = 79.3, right behind board(a, 79.4, ...))
+  for (let i = 0; i < 3; i++) {
+    const z = 81.8 + i * 7.6;
+    c.put(wood([.1, -36, z], [.1, 36, z + (r() - .5) * .3], 7.3, 2.4, { up: [1, 0, 0], seed: 536 + i, worn: .30, round: .32 }));
+  }
+  // Forged iron hinge strap & padlock hasp
+  c.of({ stuff: 'iron' });
+  c.put(brick([2.7, -26.5, 58], [.7, 2.4, 6.2], .2), .08);
+  c.put(brick([2.7, 26.5, 58], [.7, 2.2, 5.6], .2), .08);
+  c.put(hoop([3.3, -26.5, 55.5], [1, 0, 0], 1.5, .42), .06);
+  return c;
+}
+
+function priceBoardShape() {  // weathered oak posts, rough plank backing & mossy shingled gable cap for PAY HERE
+  const c = new Lump(), r = lots(550);
+  for (const sy of [-1, 1]) c.put(wood([-2.2, sy * 44.5, 0], [-2.0 + .3 * sy, sy * 44.2, 102], 5.4, 4.8, { up: [1, 0, 0], seed: 551 + sy, worn: .36, round: .55 }));
+  for (let i = 0; i < 7; i++) {
+    const z = 30.8 + i * 10.2;
+    c.put(wood([.2, -50, z], [.2, 50, z + (r() - .5) * .35], 9.9, 2.5, { up: [1, 0, 0], seed: 555 + i, worn: .32, round: .35 }));
+  }
+  // Shingled gable rain cap (y = -56..+56, z = 95..112)
+  for (const sy of [-1, 1]) {
+    const p = wood([0, 0, 110.2], [0, sy * 56.5, 96.5], 17.5, 4.0, { up: [0, 0, 1], seed: 565 + sy, worn: .32, round: .4 });
+    p.tag = { stuff: 'shingle', seed: 565 + sy };
+    c.put(p, .15);
+  }
+  c.put(pole([-8.5, 0, 111.5], [8.5, 0, 111.5], 2.0, 2.0, { seed: 570 }), .12);
+  c.of({ stuff: 'iron' });
+  for (const sy of [-1, 1]) for (const z of [34, 62, 90]) c.add(ball([1.5, sy * 44.5, z], .45), .05);
+  return c;
+}
+
+function noticeBoardShape() {  // weathered oak noticeboard frame, vertical boards & sloped shingled rain hood
+  const c = new Lump(), r = lots(575);
+  for (const sy of [-1, 1]) c.put(wood([3.0, sy * 44, 0], [3.0, sy * 43.8, 97], 4.6, 4.4, { up: [1, 0, 0], seed: 576 + sy, worn: .35, round: .5 }));
+  for (const z of [32, 90]) c.put(wood([3.4, -45.5, z], [3.4, 45.5, z + .3], 4.4, 3.6, { up: [1, 0, 0], seed: 580 + z, worn: .30 }));
+  for (let i = 0; i < 9; i++) {
+    const y = -37.2 + i * 9.3 + (r() - .5) * .25;
+    c.put(wood([2.6, y, 33.5], [2.6, y, 88.5], 9.0, 2.4, { up: [1, 0, 0], seed: 585 + i, worn: .32, round: .32 }));
+  }
+  const hood = wood([-.5, 0, 101.5], [16.5, 0, 94.8], 101, 3.2, { up: [0, 0, 1], seed: 595, worn: .30, round: .4 });
+  hood.tag = { stuff: 'shingle', seed: 595 };
+  c.put(hood, .15);
+  return c;
+}
+
+// --- Atlas 4 (props4.json): 9 Weathered Chapel & Yard Furniture Pieces --------------------------------
+function pewShape() {  // carved medieval oak chapel pew with gothic poppyhead finials (y=-52..+52, x=0..19, z=0..50)
+  const c = new Lump(), r = lots(601);
+  // Two carved bench ends (y = ±50.5) with sloped back & poppyhead trefoil finials
+  for (const sy of [-1, 1]) {
+    const y = sy * 50.2;
+    c.put(wood([9.0, y, 0], [8.8, y, 20.5], 17.6, 3.4, { up: [0, 1, 0], seed: 602 + sy, worn: .30, round: .45 }));
+    c.put(wood([2.5, y, 19.5], [1.6, y, 41.5], 5.2, 3.4, { up: [0, 1, 0], seed: 605 + sy, worn: .28, round: .45 }), .2);
+    // Sculpted Gothic poppyhead trefoil finial on top of each bench end
+    c.put(egg([1.6, y, 45.2], [2.7, 1.85, 4.6]), .35);
+    c.put(egg([1.6, y, 49.4], [1.3, 1.5, 1.9]), .25);
+    for (const sx of [-1, 1]) c.put(egg([1.6 + sx * 2.1, y, 44.6], [1.3, 1.55, 1.6]), .25);
+    c.put(wood([-1.2, y, 1.8], [19.5, y, 1.8], 4.4, 3.6, { up: [0, 0, 1], seed: 608 + sy, worn: .32, round: .4 }));
+  }
+  // Slightly worn hand-planed seat plank (x = 2.6..18.6, z = 15.8..18.8) + under-stretcher
+  c.put(wood([10.5, -49.5, 17.3], [10.5, 49.5, 17.2], 15.8, 3.0, { up: [0, 0, 1], seed: 612, worn: .34, round: .45 }));
+  c.put(wood([10.0, -49.5, 8.2], [10.0, 49.5, 8.1], 4.2, 2.8, { up: [1, 0, 0], seed: 613, worn: .26, round: .38 }));
+  // Two weathered backrest planks with iron nail studs
+  c.put(wood([1.4, -49.5, 26.2], [1.3, 49.5, 26.4], 6.8, 2.2, { up: [1, 0, 0], seed: 614, worn: .32, round: .35 }));
+  c.put(wood([1.2, -49.5, 35.2], [1.1, 49.5, 35.0], 6.8, 2.2, { up: [1, 0, 0], seed: 615, worn: .32, round: .35 }));
+  c.of({ stuff: 'iron' });
+  for (const sy of [-1, 1]) for (const z of [17.3, 26.2, 35.2]) c.add(ball([2.6, sy * 48.2, z], .42), .05);
+  return c;
+}
+
+function tableShape() {  // heavy medieval 3-plank oak trestle table (x=-16..+16, y=-32..+32, z=0..31)
+  const c = new Lump(), r = lots(620);
+  for (let i = 0; i < 3; i++) {
+    const x = -10.5 + i * 10.5;
+    c.put(wood([x, -32, 29.3], [x + (r() - .5) * .3, 32, 29.3], 10.2, 3.4, { up: [0, 0, 1], seed: 621 + i, worn: .34, round: .48 }));
+  }
+  for (const sy of [-1, 1]) {
+    const y = sy * 24.5;
+    for (const sx of [-1, 1]) c.put(wood([sx * 10.5, y, 0], [sx * 9.8, y, 28], 4.6, 4.4, { up: [1, 0, 0], seed: 626 + sy * 2 + sx, worn: .32, round: .5 }));
+    c.put(wood([-13.5, y, 2.2], [13.5, y, 2.2], 4.8, 4.2, { up: [0, 0, 1], seed: 632 + sy, worn: .34, round: .5 }));
+    c.put(wood([-11, y, 24.5], [11, y, 24.5], 4.2, 3.6, { up: [0, 0, 1], seed: 635 + sy, worn: .28 }));
+  }
+  c.put(wood([0, -26.5, 9.2], [0, 26.5, 9.2], 4.4, 4.0, { up: [0, 0, 1], seed: 638, worn: .36, round: .48 }));
+  return c;
+}
+
+function benchShape() {  // weathered medieval oak trestle bench (x=-7..+7, y=-29..+29, z=0..18)
+  const c = new Lump();
+  c.put(wood([0, -29, 16.5], [.2, 29, 16.5], 14.2, 3.2, { up: [0, 0, 1], seed: 641, worn: .38, round: .52 }));
+  for (const sy of [-1, 1]) {
+    c.put(wood([0, sy * 22.5, 0], [0, sy * 20.0, 15.5], 12.2, 3.8, { up: [0, 1, 0], seed: 643 + sy, worn: .34, round: .48 }));
+    c.put(wood([0, sy * 20.8, 8.5], [0, sy * 12, 15.2], 3.4, 2.8, { up: [1, 0, 0], seed: 646 + sy, worn: .28 }));
+  }
+  c.put(wood([0, -22, 7.2], [0, 22, 7.2], 3.4, 2.8, { up: [0, 0, 1], seed: 649, worn: .30 }));
+  return c;
+}
+
+function chairShape() {  // medieval oak ladder-back chair (back at x=-7, facing +x, z=0..42)
+  const c = new Lump();
+  for (const sy of [-1, 1]) {
+    c.put(pole([-6.8, sy * 6.8, 0], [-7.6, sy * 6.9, 42.2], 1.4, 1.25, { seed: 652 + sy }));
+    c.put(ball([-7.6, sy * 6.9, 42.6], 1.5), .15);
+    c.put(pole([6.5, sy * 6.6, 0], [6.4, sy * 6.6, 16.5], 1.35, 1.25, { seed: 655 + sy }));
+    c.put(pole([-6.8, sy * 6.7, 6.2], [6.4, sy * 6.6, 6.4], .95, .95, { seed: 658 + sy }));
+  }
+  c.put(pole([6.4, -6.6, 8.5], [6.4, 6.6, 8.5], .95, .95, { seed: 661 }));
+  c.put(pole([-6.8, -6.8, 8.2], [-6.8, 6.8, 8.2], .95, .95, { seed: 662 }));
+  // 2-plank worn seat
+  c.put(wood([-3.4, -8.2, 17.2], [-3.4, 8.2, 17.2], 7.8, 2.6, { up: [0, 0, 1], seed: 663, worn: .34, round: .42 }));
+  c.put(wood([4.2, -8.4, 17.2], [4.2, 8.4, 17.2], 7.8, 2.6, { up: [0, 0, 1], seed: 664, worn: .36, round: .45 }));
+  // 2 weathered backrest slats
+  for (const z of [26.8, 36.6]) c.put(wood([-7.2, -6.8, z], [-7.2, 6.8, z + .2], 5.4, 1.8, { up: [1, 0, 0], seed: 665 + z, worn: .30, round: .32 }));
+  return c;
+}
+
+function chestShape() {  // arched weathered oak & iron-bound storage chest (x=-11..+11, y=-20..+20, z=0..20)
+  const c = new Lump();
+  c.put(wood([0, -19.5, 7.6], [0, 19.5, 7.6], 21.2, 14.6, { seed: 5, round: .55, worn: .24 }));
+  c.put({ c: [0, 0, 15.5], r: 22, tag: { stuff: 'wood', F: [[0, 1, 0], [1, 0, 0], [0, 0, -1]], seed: 7 }, f: (x, y, z) =>
+    Math.max(Math.hypot(x * .62, z - 12.2) - 7.8, 14.6 - z, Math.abs(y) - 20.0) + .14 * noise(x * .4, y * .16, z * .4) }, .08);
+  c.of({ stuff: 'iron' });
+  for (const y of [-14.2, 0, 14.2]) {
+    c.put({ c: [0, y, 10], r: 16, f: (x, yy, z) =>
+      Math.max(Math.abs(yy - y) - 1.3, Math.min(Math.max(Math.abs(x) - 11.0, Math.abs(z - 7.5) - 7.5), Math.max(Math.hypot(x * .62, z - 12.2) - 8.2, 14.4 - z))) + .06 * noise(x, yy, z) }, .06);
+    for (const z of [3.2, 11.6]) c.add(ball([11.2, y, z], .5), .05);
+  }
+  c.put(brick([11.2, 0, 11.8], [.7, 2.8, 3.2], .3), .1);
+  c.nick(stick([12.2, 0, 12.1], [11.0, 0, 12.1], .5), .05);
+  for (const sy of [-1, 1]) c.put(hoop([0, sy * 20.4, 9.5], [.4, sy, 0], 2.5, .45), .06);
+  return c;
+}
+
+function throneShape() {  // Lord Snogomir's carved Gothic oak throne with crimson cushion & golden bell crest (x=0..25, y=-19..+19, z=0..83)
+  const c = new Lump();
+  // Heavy box base & side panels
+  c.put(wood([12.5, -16, 16.8], [12.5, 16, 16.8], 22.5, 4.4, { up: [0, 0, 1], seed: 670, worn: .26, round: .45 }));
+  for (const sy of [-1, 1]) {
+    const y = sy * 16.6;
+    c.put(wood([12.0, y, 0], [12.0, y, 22.5], 24.2, 3.8, { up: [0, 1, 0], seed: 672 + sy, worn: .28, round: .45 }));
+    c.put(wood([1.5, y, 32.5], [24.5, y, 32.5], 4.0, 3.6, { up: [0, 0, 1], seed: 675 + sy, worn: .30, round: .55 }));
+    c.put(pole([22.2, y, 21.5], [22.2, y, 32.0], 2.1, 1.8, { seed: 678 + sy }));
+    c.put(pole([1.8, y, 0], [1.8, y, 71], 2.2, 2.0, { seed: 680 + sy }));
+    c.put(egg([1.8, y, 73.2], [2.3, 2.3, 3.4]), .25);
+  }
+  // High Gothic pointed backrest (x = 0..3.6, y = -16..+16, z = 18..83)
+  const G = flatShape([[-16, 18], [16, 18], [16, 68], [0, 83], [-16, 68]]);
+  c.put({ c: [1.8, 0, 50], r: 38, tag: { stuff: 'wood', F: [[0, 0, 1], [0, 1, 0], [1, 0, 0]], seed: 684 }, f: (x, y, z) =>
+    Math.max(G(y, z) - .2, Math.abs(x - 1.8) - 1.9) + .16 * noise(x, y * .2, z * .2) }, .15);
+  // Crimson velvet/damask seat cushion & backrest upholstery
+  c.of({ stuff: 'felt' });
+  c.put(brick([13.5, 0, 20.6], [9.5, 13.0, 2.2], 1.4), .2);
+  c.put(brick([3.6, 0, 39.5], [1.2, 11.4, 15.2], .8), .15);
+  // Golden bell crest embossed on upper backrest
+  c.of({ stuff: 'brass' });
+  const B = flatShape([[-6.4, -5.6], [6.4, -5.6], [5.0, -3.2], [3.6, 2.8], [2.0, 5.4], [1.0, 6.2], [-1.0, 6.2], [-2.0, 5.4], [-3.6, 2.8], [-5.0, -3.2]]);
+  c.put({ c: [3.9, 0, 63], r: 8, f: (x, y, z) => Math.max(B(y, z - 63) - .1, Math.abs(x - 3.9) - .85) }, .08);
+  c.put(ball([4.0, 0, 56.2], 1.3), .1);
+  return c;
+}
+
+function spearRackShape() {  // weathered oak rack + 3 ash spears & 1 medieval halberd (y=-17..+17, x=0..15, z=0..101)
+  const c = new Lump();
+  for (const sy of [-1, 1]) c.put(wood([4.2, sy * 15.5, 0], [4.2, sy * 15.5, 62], 4.2, 4.0, { up: [1, 0, 0], seed: 691 + sy, worn: .32, round: .45 }));
+  for (const z of [14, 56]) c.put(wood([6.2, -16.5, z], [6.2, 16.5, z + .2], 7.6, 4.0, { up: [0, 0, 1], seed: 694 + z, worn: .30, round: .42 }));
+  // 4 tall ash shafts leaning gently into the rack
+  const ys = [-11.5, -3.8, 3.8, 11.5];
+  ys.forEach((y, k) => {
+    c.put(pole([12.2, y, .5], [5.2, y + (k % 2 ? .4 : -.4), 90], 1.05, .95, { seed: 700 + k }));
+  });
+  // Forged steel spearheads + halberd axe blade on shaft #2 (y = -3.8)
+  c.of({ stuff: 'steel' });
+  ys.forEach((y, k) => {
+    const ty = y + (k % 2 ? .4 : -.4);
+    c.put(stick([5.3, ty, 88.5], [4.6, ty, 100.8], 1.65, .25), .12);
+    c.put(egg([5.0, ty, 93.2], [1.9, .8, 4.2]), .12);
+  });
+  // Halberd axe head & back spike on shaft #2
+  const H = flatShape([[5.2, 76], [14.8, 72.5], [15.8, 86.5], [5.2, 84.5]]);
+  c.put({ c: [10, -3.4, 80], r: 10, f: (x, y, z) => Math.max(H(x, z), Math.abs(y + 3.4) - .65) }, .1);
+  c.put(stick([4.8, -3.4, 81], [0.5, -3.4, 83.2], 1.1, .3), .1);
+  return c;
+}
+
+function barrowShape() {  // weathered wooden wheelbarrow with spoked front wheel & dark garden soil (x=-44..+39, y=-16..+16, z=0..35)
+  const c = new Lump();
+  // Two long tapered rough oak handles + stub legs
+  for (const sy of [-1, 1]) {
+    c.put(pole([30, sy * 5.2, 9.5], [-44, sy * 12.2, 25], 1.8, 1.5, { seed: 711 + sy }));
+    c.put(pole([-15, sy * 11, 16], [-17, sy * 11.5, 0], 1.85, 1.55, { seed: 714 + sy }));
+  }
+  // Flared weathered plank tray (x=-17..+20, y=-14.5..+14.5, z=14..27)
+  c.put(wood([-14.5, 0, 15.2], [17.5, 0, 15.2], 23.0, 2.4, { up: [0, 0, 1], seed: 718, worn: .32, round: .4 }));
+  for (const sy of [-1, 1]) {
+    c.put(wood([-16, sy * 13.4, 21.4], [18.5, sy * 13.4, 21.4], 12.8, 2.4, { up: [0, sy * .96, -.28], seed: 720 + sy, worn: .36, round: .38 }));
+  }
+  c.put(wood([18.4, -13.5, 21.5], [18.4, 13.5, 21.5], 12.8, 2.4, { up: [.94, 0, -.34], seed: 723, worn: .34, round: .38 }));
+  c.put(wood([-15.8, -13.0, 21.4], [-15.8, 13.0, 21.4], 12.4, 2.4, { up: [-.96, 0, -.28], seed: 724, worn: .34, round: .38 }));
+  // Front spoked wheel in X-Z plane at (30, 0, 9.5), r = 8.8
+  c.put(pole([30, -3.5, 9.5], [30, 3.5, 9.5], 2.0, 2.0, { seed: 726 }));
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3;
+    c.put(pole([30, 0, 9.5], [30 + Math.cos(a) * 8.0, 0, 9.5 + Math.sin(a) * 8.0], .85, .75, { seed: 728 + k }), .1);
+  }
+  c.put({ c: [30, 0, 9.5], r: 10, tag: { stuff: 'wood', F: [[1, 0, 0], [0, 0, 1], [0, 1, 0]], seed: 735 }, f: (x, y, z) =>
+    Math.max(Math.abs(Math.hypot(x - 30, z - 9.5) - 7.8) - 1.0, Math.abs(y) - 1.35) }, .08);
+  c.of({ stuff: 'iron' });
+  c.put({ c: [30, 0, 9.5], r: 10, f: (x, y, z) => Math.max(Math.abs(Math.hypot(x - 30, z - 9.5) - 8.8) - .42, Math.abs(y) - 1.25) }, .06);
+  // Heaped mossy dark garden soil inside tray
+  c.of({ stuff: 'soil' });
+  c.put({ c: [1, 0, 25], r: 22, f: (x, y, z) => Math.max(egg([1, 0, 23.5], [16.5, 12.2, 10.2]).f(x, y, z) + .7 * noise(x * .25, y * .25, z * .35), 16.5 - z) }, .2);
+  return c;
+}
+
+function candlestickShape() {  // forged wrought-iron tripod floor candlestick (z = 0..47.8)
+  const c = new Lump({ stuff: 'iron' });
+  for (let k = 0; k < 3; k++) {
+    const a = (90 + 120 * k) * rad, cx = Math.cos(a), sy = Math.sin(a);
+    c.chain([[cx * 8.2, sy * 8.2, 1.0], [cx * 6.5, sy * 6.5, 3.6], [cx * 3.2, sy * 3.2, 6.2], [0, 0, 10.5]], [1.0, 1.1, 1.15, 1.25], .2);
+    c.put(ball([cx * 8.4, sy * 8.4, 1.1], 1.15), .1);
+  }
+  c.put(stick([0, 0, 7.5], [0, 0, 46.0], 1.3, 1.15), .15);
+  for (const [z, r] of [[11, 2.0], [26, 1.85], [40, 1.75]]) c.put(egg([0, 0, z], [r, r, 1.3]), .15);
+  c.put(lathe([0, 0, 45.2], [[0, 0], [2.4, 0], [5.8, 1.8], [5.9, 2.5], [5.1, 2.6], [2.4, 1.1], [0, 1.0]], .08), .1);
+  return c;
+}
+
+const PROPS3 = {
+  wheel: () => ({ wood: { clay: wheelShape(22), box: [-4.5, -23.5, -23.5, 4.5, 23.5, 23.5], step: .42, want: 2200, dense: .9 } }),
+  tollbooth: () => ({ wood: { clay: tollBoothShape(), box: [-52, -66, -1, 59, 66, 110], step: .85, want: 5600, dense: .52 } }),
+  tollpole: () => ({ pole: { clay: tollPoleShape(), box: [-10, -24, -1, 10, 76, 122], step: .52, want: 2200, dense: .75 } }),
+  crashedcart: () => ({ wood: { clay: crashedCartShape(), box: [-13, -60, -1, 30, 102, 64], step: .62, want: 4200, dense: .62 } }),
+  cart: () => ({ wood: { clay: cartShape(), box: [-36, -98, -1, 36, 54, 56], step: .62, want: 4200, dense: .62 } }),
+  pillory: () => ({ wood: { clay: pilloryShape(), box: [-33, -43, -1, 33, 43, 104], step: .62, want: 3600, dense: .68 } }),
+  priceboard: () => ({ wood: { clay: priceBoardShape(), box: [-12, -59, -1, 12, 59, 116], step: .68, want: 3200, dense: .62 } }),
+  noticeboard: () => ({ wood: { clay: noticeBoardShape(), box: [-3, -53, -1, 19, 53, 106], step: .65, want: 3000, dense: .65 } }),
+};
+
+const PROPS4 = {
+  pew: () => ({ wood: { clay: pewShape(), box: [-2, -54, -1, 22, 54, 53], step: .52, want: 3200, dense: .78 } }),
+  table: () => ({ wood: { clay: tableShape(), box: [-18, -34, -1, 18, 34, 33], step: .48, want: 2600, dense: .82 } }),
+  bench: () => ({ wood: { clay: benchShape(), box: [-9, -31, -1, 9, 31, 20], step: .40, want: 1800, dense: .92 } }),
+  chair: () => ({ wood: { clay: chairShape(), box: [-10, -10, -1, 10, 10, 45], step: .36, want: 1800, dense: 1.0 } }),
+  chest: () => ({ wood: { clay: chestShape(), box: [-13, -23, -1, 14, 23, 22], step: .38, want: 1900, dense: .95 } }),
+  throne: () => ({ wood: { clay: throneShape(), box: [-2, -21, -1, 27, 21, 86], step: .50, want: 3400, dense: .78 } }),
+  spearrack: () => ({ wood: { clay: spearRackShape(), box: [-2, -19, -1, 18, 19, 103], step: .48, want: 2800, dense: .82 } }),
+  barrow: () => ({ wood: { clay: barrowShape(), box: [-46, -18, -1, 41, 18, 37], step: .48, want: 2800, dense: .84 } }),
+  candlestick: () => ({ iron: { clay: candlestickShape(), box: [-10, -10, -1, 10, 10, 50], step: .32, want: 1400, dense: 1.0, metal: 'iron' } }),
+};
+
+// --- Atlas 5 (props5.json): 10 Siege, Decay & Environmental Storytelling Props -----------------------
+function debrisPileShape() {  // dense corner heap of splintered oak beams, jagged planks & broken limestone blocks (78x54x26)
+  const c = new Lump(), r = lots(801);
+  // Low irregular mound of dark dirt & mortar rubble
+  c.of({ stuff: 'soil' });
+  c.put({ c: [0, 0, 3], r: 42, f: (x, y, z) => Math.max(egg([0, 0, .5], [34, 24, 6.8]).f(x, y, z) + 1.5 * noise(x * .16, y * .16, z * .24), -z) }, .35);
+  // Jagged broken limestone masonry blocks piled high
+  c.of({ stuff: 'stone' });
+  for (let i = 0; i < 16; i++) {
+    const a = r() * 6.283, d = 3 + r() * 24, px = Math.cos(a) * d * 1.05, py = Math.sin(a) * d * .75, pz = 3.2 + (1 - d / 30) * 12 * r();
+    const s = 3.6 + r() * 4.0, F = spin(r() * 360, (r() - .5) * 45, (r() - .5) * 45);
+    c.put({ c: [px, py, pz], r: s * 1.9, f: (x, y, z) => brick([px, py, pz], [s * 1.25, s * .95, s * .75], .55, F).f(x, y, z) + .5 * noise(x * .5, y * .5, z * .5) }, .2);
+  }
+  // Chaotic criss-crossing splintered roof beams & broken planks jutting sharply up & out of the rubble
+  for (let i = 0; i < 18; i++) {
+    const a = r() * 6.283, len = 20 + r() * 28, cx = (r() - .5) * 26, cy = (r() - .5) * 18;
+    const z0 = 3.5 + r() * 9, z1 = z0 + (r() - .25) * 19;
+    const p0 = [cx - Math.cos(a) * len * .5, cy - Math.sin(a) * len * .5, Math.max(2.0, z0)];
+    const p1 = [cx + Math.cos(a) * len * .5, cy + Math.sin(a) * len * .5, Math.max(2.4, Math.min(25, z1))];
+    c.put(wood(p0, p1, 3.8 + r() * 3.4, 2.0 + r() * 1.6, { up: [0, 0, 1], seed: 805 + i, worn: .48, round: .30 }), .12);
+  }
+  return c;
+}
+
+function scatterFloorShape() {  // low walk-over floor clutter: splintered boards, broken shingles & cobble stones (64x48x5.5)
+  const c = new Lump(), r = lots(830);
+  for (let i = 0; i < 10; i++) {
+    const a = r() * 6.283, len = 14 + r() * 22, cx = (r() - .5) * 38, cy = (r() - .5) * 28;
+    const z0 = 1.0 + r() * 1.4, z1 = 1.0 + r() * 2.8;
+    const p0 = [cx - Math.cos(a) * len * .5, cy - Math.sin(a) * len * .5, z0];
+    const p1 = [cx + Math.cos(a) * len * .5, cy + Math.sin(a) * len * .5, z1];
+    c.put(wood(p0, p1, 2.8 + r() * 2.6, 1.4 + r() * .8, { up: [0, 0, 1], seed: 831 + i, worn: .45, round: .26 }), .08);
+  }
+  c.of({ stuff: 'stone' });
+  for (let i = 0; i < 14; i++) {
+    const px = (r() - .5) * 54, py = (r() - .5) * 40, sx = 1.8 + r() * 2.4, sy = 1.5 + r() * 2.0, sz = 1.2 + r() * 1.4;
+    c.put(egg([px, py, sz * .65], [sx, sy, sz], spin(r() * 360, 0, 0)), .1);
+  }
+  return c;
+}
+
+function barricadeShape() {  // desperate failed medieval barricade: overturned table, smashed planks, barrel & jammed beams (88x52x54)
+  const c = new Lump(), r = lots(860);
+  // Overturned heavy oak tabletop tilted diagonally as the shield core
+  for (let i = 0; i < 3; i++) {
+    const z = 14 + i * 10.5, x = -2 + i * 2.8;
+    c.put(wood([x, -34, z], [x + 1.5, 32, z - 3.5], 9.8, 3.2, { up: [.92, 0, -.38], seed: 861 + i, worn: .40, round: .42 }), .1);
+  }
+  // Jutting table legs pointing forward & askew
+  for (const [sy, sz] of [[-24, 14], [22, 12], [-24, 34], [22, 32]]) {
+    c.put(wood([3, sy, sz], [21, sy + (r() - .5) * 4, sz - 5 + (r() - .5) * 4], 4.2, 4.0, { up: [0, 0, 1], seed: 868 + sy + sz, worn: .38 }));
+  }
+  // Jagged diagonal brace timbers & smashed bench boards wedged in front and behind
+  for (const [p0, p1, w, t, s] of [
+    [[22, -36, 1.5], [-10, -18, 48], 5.2, 3.6, 875],
+    [[20, 34, 1.5], [-8, 16, 46], 5.0, 3.4, 876],
+    [[-16, -40, 2], [18, 12, 32], 6.4, 2.4, 877],
+    [[14, -26, 4], [-18, 36, 38], 6.0, 2.4, 878],
+    [[-12, -30, 38], [16, 26, 51], 5.6, 2.5, 879],
+    [[18, -8, 1.8], [-12, 38, 16], 6.8, 2.4, 880],
+  ]) c.put(wood(p0, p1, w, t, { up: [0, 0, 1], seed: s, worn: .46, round: .38 }), .12);
+  // Stove-in oak barrel & rubble anchoring the right flank
+  const bar = lathe([-4, 24, 11], [[0, -11], [9.5, -11], [11.5, 0], [9.5, 11], [0, 11]], .3, spin(22, 82, 15));
+  bar.tag = { stuff: 'wood', F: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], seed: 885 };
+  c.put(bar, .15);
+  c.of({ stuff: 'iron' });
+  for (const d of [-7, 7]) c.put(hoop([-4 + d * .9, 24 + d * .35, 11], [.92, .38, .12], 10.6, .5), .08);
+  c.of({ stuff: 'stone' });
+  for (let i = 0; i < 6; i++) c.put(egg([(r() - .5) * 32, (r() - .5) * 64, 3 + r() * 4], [4.5, 3.8, 3.2], spin(r() * 360, 0, 0)), .15);
+  return c;
+}
+
+function scaffoldShape() {  // sagging overhanging medieval timber scaffold / covered awning frame (x=0..46, y=-54..+54, z=0..124)
+  const c = new Lump(), r = lots(900);
+  // 2 tall rough-hewn front uprights + 2 wall-side posts (with diagonal cross-bracing)
+  for (const sy of [-1, 1]) {
+    c.put(pole([40, sy * 48, 0], [41.5 + sy * .6, sy * 47.2, 122], 2.9, 2.5, { seed: 901 + sy }));
+    c.put(pole([4, sy * 48, 0], [4, sy * 48, 122], 2.8, 2.5, { seed: 904 + sy }));
+    c.put(pole([4, sy * 48, 92], [44, sy * 48, 88], 2.6, 2.4, { seed: 907 + sy }));           // sagging bearer beam
+    c.put(pole([4, sy * 48, 56], [39, sy * 48, 89], 2.0, 1.8, { seed: 910 + sy }));           // diagonal knee brace
+    c.put(pole([40, sy * 48, 28], [40, sy * 18, 88], 1.8, 1.7, { seed: 913 + sy }));          // front X-brace
+  }
+  c.put(pole([40, -52, 88], [41, 52, 89.5], 2.5, 2.4, { seed: 916 }));                         // front ledger
+  c.put(pole([40, -52, 118], [41, 52, 117], 2.3, 2.2, { seed: 917 }));                         // upper tie rail
+  // 4 uneven weathered scaffolding deck planks overhead (one broken/protruding past the post!)
+  for (let i = 0; i < 4; i++) {
+    const x = 9 + i * 9.8, sag = (i === 2 ? -1.4 : 0), lenR = i === 1 ? 58 : 53;
+    c.put(wood([x, -53, 92.2 + sag], [x + (r() - .5) * .6, lenR, 91.4 + sag], 8.8, 2.4, { up: [0, 0, 1], seed: 920 + i, worn: .40, round: .38 }));
+  }
+  // Hemp lashings at joints
+  for (const sy of [-1, 1]) {
+    tie(c, loop([40.5, sy * 47.6, 88.5], [1, 0, 0], 3.4, 3.4, 2, 1.2, 930 + sy, 14), .55);
+    tie(c, loop([40.5, sy * 47.6, 117.5], [1, 0, 0], 3.0, 3.0, 2, 1.0, 933 + sy, 14), .5);
+  }
+  return c;
+}
+
+function brokenFenceShape() {  // jagged defensive medieval stake barricade / broken palisade chokepoint (x=-14..+14, y=-44..+44, z=0..58)
+  const c = new Lump(), r = lots(940);
+  // 9 sharpened weathered oak stakes at uneven heights & leaning angles (one snapped mid-height!)
+  for (let i = 0; i < 9; i++) {
+    const y = -38 + i * 9.5 + (r() - .5) * 1.4, leanX = (r() - .5) * 9, leanY = (r() - .5) * 4;
+    const h = i === 4 ? 29 : (i === 7 ? 38 : 48 + r() * 11);
+    c.put(pole([leanX * .2, y, 0], [leanX, y + leanY, h], 2.55, .65, { seed: 941 + i }));
+  }
+  // 2 crooked horizontal cross-rails + diagonal rear prop stakes
+  c.put(wood([2.5, -42, 18], [3.5, 42, 20.5], 5.2, 2.2, { up: [1, 0, 0], seed: 952, worn: .42, round: .35 }));
+  c.put(wood([2.5, -42, 36], [3.2, 18, 34.5], 5.0, 2.2, { up: [1, 0, 0], seed: 953, worn: .46, round: .35 })); // broken half-rail
+  for (const sy of [-28, 26]) c.put(pole([-13, sy, 0], [2, sy, 32], 2.0, 1.6, { seed: 955 + sy }));
+  c.of({ stuff: 'iron' });
+  for (const sy of [-38, -19, 0, 19, 38]) c.add(ball([4.4, sy, 19], .55), .05);
+  return c;
+}
+
+function vinesShape() {  // natural fanning castle wall ivy spreading outward from a gnarled root base (x=0..9, y=-28..+28, z=0..108)
+  const c = new Lump(), r = lots(965);
+  // 4 fanning woody vine branches spreading upward & outward organically (no ring loop!)
+  for (let v = 0; v < 4; v++) {
+    const pts = [], rads = [], spread = (v - 1.5) * 15, topH = 68 + v * 12 + r() * 10;
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8, z = t * topH, y = spread * (t ** .75) + Math.sin(t * 6.5 + v * 1.7) * 5.5;
+      pts.push([1.4 + Math.sin(t * 9 + v) * .5, y, z]);
+      rads.push(1.3 * (1 - t * .6));
+    }
+    c.of({ stuff: 'wood', F: [[0, 0, 1], [0, 1, 0], [1, 0, 0]], seed: 966 + v });
+    c.chain(pts, rads, .35);
+    c.of({ stuff: 'ivy' });
+    for (let k = 0; k < 15; k++) {
+      const idx = Math.min(7, Math.floor(k * 8 / 15)), p = pts[idx], q = pts[idx + 1], f = r();
+      const px = p[0] + (q[0] - p[0]) * f + .9 + r() * 1.6;
+      const py = p[1] + (q[1] - p[1]) * f + (r() - .5) * 11;
+      const pz = p[2] + (q[2] - p[2]) * f + (r() - .5) * 8;
+      const rad = 2.6 + r() * 3.2;
+      c.put({ c: [px, py, pz], r: rad * 1.5, f: (x, y, z) => egg([px, py, pz], [rad * .45, rad * 1.15, rad * 1.2], spin((r() - .5) * 25, 0, (r() - .5) * 50)).f(x, y, z) + .55 * noise(x * .8, y * .8, z * .8) }, .45);
+    }
+  }
+  return c;
+}
+
+function burnPileShape() {  // smoldering charred wood, glowing ember cracks & grey ash mound (66x54x20)
+  const c = new Lump(), r = lots(980);
+  c.of({ stuff: 'ash' });
+  c.put({ c: [0, 0, 4], r: 36, f: (x, y, z) => Math.max(egg([0, 0, 1.5], [29, 23, 8.8]).f(x, y, z) + 1.2 * noise(x * .18, y * .18, z * .28), -z) }, .35);
+  c.of({ stuff: 'char' });
+  for (let i = 0; i < 11; i++) {
+    const a = r() * 6.283, len = 14 + r() * 18, cx = (r() - .5) * 20, cy = (r() - .5) * 16;
+    const z0 = 2.0 + r() * 5, z1 = z0 + (r() - .3) * 11;
+    const b = wood([cx - Math.cos(a) * len * .5, cy - Math.sin(a) * len * .5, Math.max(1.5, z0)],
+                   [cx + Math.cos(a) * len * .5, cy + Math.sin(a) * len * .5, Math.max(1.8, Math.min(18, z1))],
+                   3.4 + r() * 2.4, 2.2 + r() * 1.4, { up: [0, 0, 1], seed: 981 + i, worn: .52, round: .4 });
+    b.tag = { stuff: 'char', seed: 981 + i };
+    c.put(b, .15);
+  }
+  return c;
+}
+
+function breachShape() {  // jagged splintered planks nailed across a damaged zombie entry breach (x=0..11, y=-44..+44, z=0..76)
+  const c = new Lump(), r = lots(1000);
+  // Rough dark frame timbers with jagged broken boards criss-crossing at desperate angles
+  for (const sy of [-1, 1]) c.put(wood([2.5, sy * 41, 0], [2.8, sy * 40.5, 75], 5.6, 4.8, { up: [1, 0, 0], seed: 1001 + sy, worn: .42 }));
+  for (const [p0, p1, w, s] of [
+    [[4.8, -43, 14], [5.4, 43, 21], 7.4, 1005],
+    [[5.6, -42, 34], [4.9, 43, 28], 7.0, 1006],
+    [[4.8, -43, 52], [5.8, 38, 61], 7.6, 1007],
+    [[6.8, -41, 44], [6.4, 42, 47], 6.4, 1008],
+    [[7.4, -26, 6], [6.8, 12, 72], 6.0, 1009],
+  ]) c.put(wood(p0, p1, w, 2.4, { up: [1, 0, 0], seed: s, worn: .50, round: .32 }), .1);
+  // Broken stone chunks around the sill
+  c.of({ stuff: 'stone' });
+  for (let i = 0; i < 6; i++) c.put(egg([5 + r() * 4, -36 + i * 14, 2.4 + r() * 2], [3.6, 4.2, 2.8], spin(r() * 180, 0, 0)), .15);
+  return c;
+}
+
+function tatteredDrapeShape() {  // heavy ragged crimson castle curtain shredded at bottom, hanging from rod (z=0..-92)
+  const zBot = u => -68 - 22 * Math.abs(Math.sin(u * 9.5 + .6)) * (0.4 + .6 * Math.sin(u * 3.14));
+  return sheet((u, v) => {
+    const y = (u - .5) * 46 * (1 - .14 * Math.sin(v * Math.PI));
+    const z = -1 + v * (zBot(u) + 1);
+    const fold = 2.8 * Math.sin(u * Math.PI * 7 + .4) * ramp(0, .2, v) + 2.2 * (v ** 1.4) + 1.1 * Math.sin(v * 5 + u * 4) * v;
+    return [2.5 + fold, y, z];
+  }, 24, 30, { stuff: 'drape', seed: 1020 });
+}
+
+function fallenGuardShape() {  // fallen castle guard skeleton in tattered crimson Zvonov surcoat + rolled kettle helm & broken sword (x=-34..+34, y=-18..+18, z=0..12)
+  const c = new Lump();
+  // Tattered slumped crimson/soot surcoat torso & cape on the ground
+  c.of({ stuff: 'felt' });
+  c.put({ c: [2, 0, 4.2], r: 22, f: (x, y, z) => Math.max(egg([2, 0, 3.6], [15.5, 9.8, 5.2], spin(8, 0, 0)).f(x, y, z) + .7 * noise(x * .35, y * .35, z * .5), -z) }, .35);
+  c.put({ c: [-14, 2, 2.2], r: 18, f: (x, y, z) => Math.max(egg([-14, 2, 1.8], [13, 8.5, 2.6], spin(-12, 0, 0)).f(x, y, z) + .6 * noise(x * .4, y * .4, z * .5), -z) }, .35);
+  // Leather sword belt & pauldrons
+  c.of({ stuff: 'leather' });
+  c.put(egg([-2, 0, 4.5], [3.2, 10.2, 5.3], spin(8, 0, 0)), .2);
+  // Skeletal skull with carved eye sockets, nasal hollow & jawbone, plus outstretched arm & leg bones
+  c.of({ stuff: 'bone' });
+  c.put(egg([21.5, -1.5, 4.4], [4.4, 3.6, 3.8], spin(28, 12, -18)), .25);
+  c.put(egg([24.2, -0.5, 2.7], [2.4, 2.2, 1.9], spin(28, 12, -18)), .35);                       // cheekbones & jaw
+  c.cut(egg([23.6, -2.5, 5.4], [1.4, 1.15, 1.05]), .15);                                        // left eye socket
+  c.cut(egg([24.6, 0.3, 5.1], [1.4, 1.15, 1.05]), .15);                                         // right eye socket
+  c.cut(egg([25.2, -1.0, 3.9], [1.2, .65, .85]), .12);                                          // nasal cavity
+  c.put(stick([16, -1, 4.0], [19, -1.5, 4.2], 1.5, 1.3), .15);                                  // neck
+  c.chain([[12, 8, 3.8], [20, 12.5, 2.6], [28, 10.5, 1.8]], [1.3, 1.0, .8], .15);               // right arm reaching out
+  c.chain([[11, -8.5, 3.6], [16, -13, 2.4], [22, -12, 1.6]], [1.3, 1.0, .8], .15);              // left arm
+  c.chain([[-10, 4.5, 3.4], [-22, 6.2, 2.4], [-32, 4.8, 1.8]], [1.7, 1.3, 1.0], .15);           // right leg
+  c.chain([[-10, -4.5, 3.2], [-21, -7.2, 2.2], [-31, -9.2, 1.6]], [1.7, 1.3, 1.0], .15);        // left leg
+  // Dented rusted iron breastplate, snapped sword & dropped kettle helmet beside his head
+  c.of({ stuff: 'iron' });
+  c.put({ c: [6, 0, 5.4], r: 14, f: (x, y, z) => Math.max(egg([6, 0, 4.6], [9.5, 8.2, 4.6], spin(8, 0, 0)).f(x, y, z), 3.2 - z) }, .2);
+  c.put(stick([25, 12, 1.8], [33, 5, 1.8], .75, .45), .08);                                     // broken sword blade
+  c.put(stick([23, 10, 1.8], [27, 14, 1.8], .55, .55), .08);                                    // crossguard
+  const smallHat = HAT.map(([rx, rz]) => [rx * .82, rz * .82]);
+  c.put(lathe([18, -12.5, 4.2], smallHat, .12, spin(40, 74, 15)), .15);                         // dropped battered kettle helm!
+  return c;
+}
+
+const PROPS5 = {
+  debris: () => ({ pile: { clay: debrisPileShape(), box: [-42, -32, -1, 42, 32, 26], step: .56, want: 3600, dense: .72 } }),
+  scatter: () => ({ floor: { clay: scatterFloorShape(), box: [-35, -26, -1, 35, 26, 8], step: .42, want: 2200, dense: .82 } }),
+  barricade: () => ({ pile: { clay: barricadeShape(), box: [-32, -46, -1, 32, 46, 56], step: .62, want: 4200, dense: .65 } }),
+  scaffold: () => ({ wood: { clay: scaffoldShape(), box: [-2, -60, -1, 48, 62, 125], step: .75, want: 4200, dense: .58 } }),
+  fence: () => ({ wood: { clay: brokenFenceShape(), box: [-18, -46, -1, 16, 46, 62], step: .52, want: 2800, dense: .76 } }),
+  vines: () => ({ ivy: { clay: vinesShape(), box: [-1, -34, -1, 14, 34, 110], step: .58, want: 3600, dense: .70 } }),
+  burnpile: () => ({ ash: { clay: burnPileShape(), box: [-36, -30, -1, 36, 30, 22], step: .52, want: 2800, dense: .76 } }),
+  breach: () => ({ wood: { clay: breachShape(), box: [-2, -46, -1, 14, 46, 78], step: .56, want: 3000, dense: .74 } }),
+  drape: () => ({ cloth: { skin: tatteredDrapeShape(), dense: .72 } }),
+  fallen: () => ({ guard: { clay: fallenGuardShape(), box: [-36, -22, -1, 36, 20, 14], step: .34, want: 3400, dense: .92 } }),
+};
+
+const ATLAS_SETS = { props: PROPS, props2: PROPS2, props3: PROPS3, props4: PROPS4, props5: PROPS5 };
+const ALL_PROPS = { ...PROPS, ...PROPS2, ...PROPS3, ...PROPS4, ...PROPS5 };

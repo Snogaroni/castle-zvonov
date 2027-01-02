@@ -118,6 +118,7 @@ DIRT = TEXTURES["DIRT"]
 GRASS = TEXTURES["GRASS"]
 IRON = TEXTURES["IRON"]
 STUFF = {k: TEXTURES[k] for k in ("PLASTER", "RIDGE", "LINEN", "FUR", "RED", "GREEN", "HERB", "GOLD", "SOOT", "BRASS", "SILVER", "COPPER", "TONIC", "IRON", "DOOR_WOOD", "PLINTH", "COBBLE", "DIRT", "GRASS", "BEAM", "LIME", "STRAW")}
+STUFF["LAMP_GLOW"] = TEXTURES["GOLD"]
 STUFF.update(SHINGLE=SHINGLE, PLANK=WOOD, FLOOR=WOOD, LOGS=DARK_WOOD, LOG=TEXTURES["BEAM"], STONE=HOUSE_STONE, LEAD=IRON, WATER=(TEXTURES["IRON"][0], 128), CRYPT=DARK_STONE)
 
 CORE = "_prefabs/zm/zm_core/{}.map"
@@ -538,6 +539,16 @@ def build():
         p10 = (round(x + ux - vx, 2), round(y + uy - vy, 2), round(z + 0.45, 2))
         p01 = (round(x - ux + vx, 2), round(y - uy + vy, 2), round(z + 0.45, 2))
         p11 = (round(x + ux + vx, 2), round(y + uy + vy, 2), round(z + 0.45, 2))
+        world.append(M.sheet(name, tex, M.whole([[(*p00, 255, 0, 1), (*p01, 255, 0, 0)], [(*p10, 255, 1, 1), (*p11, 255, 1, 0)]])))
+    for name, tex, x, y, z, w, h, yaw in ATM.WALL_DECALS:
+        a = radians(yaw)
+        nx, ny = cos(a), sin(a)
+        tx, ty = -ny * w / 2, nx * w / 2
+        ox, oy = x + nx * 0.65, y + ny * 0.65
+        p00 = (round(ox - tx, 2), round(oy - ty, 2), round(z - h / 2, 2))
+        p10 = (round(ox + tx, 2), round(oy + ty, 2), round(z - h / 2, 2))
+        p01 = (round(ox - tx, 2), round(oy - ty, 2), round(z + h / 2, 2))
+        p11 = (round(ox + tx, 2), round(oy + ty, 2), round(z + h / 2, 2))
         world.append(M.sheet(name, tex, M.whole([[(*p00, 255, 0, 1), (*p01, 255, 0, 0)], [(*p10, 255, 1, 1), (*p11, 255, 1, 0)]])))
 
     # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------

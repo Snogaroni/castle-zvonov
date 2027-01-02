@@ -49,7 +49,7 @@ STUFF = {
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
     "ROUND_COBBLE": ("#6b665e", STONE), "WOOD_MOSSY": ("#594a38", PLANKS),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
-    "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),
+    "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER), "LAMP_GLOW": (TORCH_GLOW, GLOW),
 }
 
 
@@ -437,6 +437,11 @@ def _perk_barrel(world, boards, labels, name, x, y, z, yaw):
 def scene():
     rng = random.Random(1388)
     world, solids, place, boards, labels, statues = Shapes(), [], [], [], [], []
+    prop_atlases = []
+    for atlas in ("props", "props2", "props3", "props4", "props5"):
+        pfile = L.ROOT / "tools" / "props" / f"{atlas}.json"
+        if pfile.exists():
+            prop_atlases.append((atlas, json.loads(pfile.read_text()), []))
     poly_floors, poly_walls = [], []
     make_props()
     make_village_props()
@@ -584,6 +589,16 @@ def scene():
         if name == STATUE:
             statues.append([x, y, z, turn])  # the real thing, drawn with its own pictures
             continue
+        if name.startswith("zvonov_"):
+            key = name[7:]
+            placed = False
+            for _, parts, at_list in prop_atlases:
+                if key in parts:
+                    at_list.append([key, x, y, z, list(turn) if isinstance(turn, tuple) else turn, size])
+                    placed = True
+                    break
+            if placed:
+                continue
         what, k = _village_prop(name)
         tilt, yaw = (turn[0], turn[1]) if isinstance(turn, tuple) else (0, turn)
         if what == "v_bone" and isinstance(turn, tuple) and turn[2]:
@@ -852,6 +867,7 @@ def scene():
         "boards": boards,
         "paintings": {name: _picture(name.replace("_", "-")) for name in V.PAINTINGS},
         "statue": {"at": statues, "lamp": light.STATUE_LAMP, "parts": json.loads((L.ROOT / "tools" / "statue" / "king-statue.json").read_text()), "look": _picture("king-statue"), "shape": _picture("king-statue-shape")},
+        "props": [{"at": at_list, "parts": parts, "look": _picture(atlas), "shape": _picture(f"{atlas}-shape")} for atlas, parts, at_list in prop_atlases if at_list],
         "signs": {"at": [[*[v for spot in s["at"] for v in spot], *V.sign_picture(s), int(s["back"] not in (None, "whitewash"))] for s in V.SIGNS],
                   "look": "data:image/webp;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / "signs-small.webp").read_bytes()).decode()},
         "labels": labels,
@@ -865,6 +881,14 @@ def scene():
         "gravel": gravel,
         "worn": worn,
         "puddles": puddles,
+        "decals": [
+            [0 if "blood" in tex else 1 if "puddle" in tex else 2 if "scorch" in tex else 4 if "footprints" in tex else 3, 0, x, y, z, w, h, yaw]
+            for _, tex, x, y, z, w, h, yaw in ATM.DECALS
+        ] + [
+            [0 if "blood" in tex else 2 if "scorch" in tex else 3, 1, x, y, z, w, h, yaw]
+            for _, tex, x, y, z, w, h, yaw in ATM.WALL_DECALS
+        ],
+        "rays": ATM.GODRAYS,
         "lush": lush,
         "inside": [[(x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) / 2, (y2 - y1) / 2, z1, z2, 1, 0] for x1, y1, x2, y2, z1, z2 in L.INDOORS] + [_turned_room(name, *part, 0 if name in V.LIT else 3.5) for name, *room in V.ROOMS if name != "bell room" for part in V.LIT.get(name, [room])],
         "grass": grass,

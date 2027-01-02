@@ -1,6 +1,10 @@
-<!doctype html><meta charset="utf-8"><title>Signs for Castle Zvonov</title>
-<body style="background:#222;color:#ccc;font:16px sans-serif"><button id="a" style="font:inherit;padding:8px 14px">Paint every sign</button><pre id="say">It writes over the old ones in tools/props and tools/pictures.</pre>
-<script src="/statue/clay.js"></script><script src="/statue/bake.js"></script><script src="letters.js"></script>
+<!doctype html><meta charset="utf-8"><title>Signs and Props for Castle Zvonov</title>
+<body style="background:#222;color:#ccc;font:16px sans-serif">
+<button id="a" style="font:inherit;padding:8px 14px">Paint every sign</button>
+<button id="b" style="font:inherit;padding:8px 14px;margin-left:8px">Sculpt and paint all props</button>
+<pre id="say">Writes signs and props into tools/props and tools/pictures, and previews into temp.</pre>
+<script src="/statue/clay.js"></script><script src="/statue/bake.js"></script>
+<script src="letters.js"></script><script src="props.js"></script><script src="skin.js"></script><script src="make.js"></script>
 <script>
 const post = (n, d) => fetch('/' + n, { method: 'POST', body: d }).then(r => r.text()), say = t => document.getElementById('say').textContent = t;
 async function makeSigns() {
@@ -8,5 +12,24 @@ async function makeSigns() {
   await Promise.all([post('signs.json', 'x,' + btoa(JSON.stringify(where))), post('signs.png', solid.toDataURL('image/png')), post('signs-see.png', see.toDataURL('image/png')), post('signs-small.webp', half.toDataURL('image/webp', .84))]);
   return `${list.length} signs, ${k.toFixed(1)} dots to an inch, ${Math.round(performance.now() - t)} ms`;
 }
-document.getElementById('a').onclick = async () => { say('Painting...'); try { say(await makeSigns()); } catch (e) { say(e.stack); } };
+document.getElementById('a').onclick = async () => { say('Painting signs...'); try { say(await makeSigns()); } catch (e) { say(e.stack); } };
+document.getElementById('b').onclick = async () => { say('Sculpting props...'); try { const r = await makeProps(4096, say); say(JSON.stringify(r, null, 2)); document.title = 'DONE'; } catch (e) { say(e.stack || String(e)); document.title = 'ERROR: ' + e.message; } };
+if (location.search.includes('run=props')) {
+  (async () => {
+    try {
+      const qs = new URLSearchParams(location.search);
+      const only = qs.get('only') ? qs.get('only').split(',') : null;
+      const r = await makeProps(4096, say, only);
+      const txt = JSON.stringify(r, null, 2);
+      say(txt);
+      await post('done.txt', 'x,' + btoa(unescape(encodeURIComponent(txt))));
+      document.title = 'DONE';
+    } catch (e) {
+      const err = e.stack || String(e);
+      say(err);
+      await post('error.txt', 'x,' + btoa(unescape(encodeURIComponent(err))));
+      document.title = 'ERROR: ' + e.message;
+    }
+  })();
+}
 </script></body>

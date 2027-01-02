@@ -160,7 +160,7 @@ def _still():
         for t in (.36, .64):
             d, w, low = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, rng.uniform(86, 92)
             if k not in (1, 7):  # the signs hang there
-                a.round("HERB" if (k + round(t)) % 3 else "STRAW", d, w, 5, low, low + 15, 1.6, 6)
+                a.model("zvonov_herbs", d, w, low, round(k * 47 + t * 90) % 360)
                 a.rod("LINEN", (d, w, low + 14), (d, w, 111), .5)
     for out, lines, size in ((E, ("BATCH 41", "MOST LIVED"), 6), (S, ("DO NOT", "BREATHE"), 7)):  # one for each way in
         c = on(x, y, out, a.tag)
@@ -274,11 +274,8 @@ def _spill():
     """A barrel fell over by the garden in spring. Nobody has been brave enough to pick the cabbage."""
     a = SPILL
     cabbage(a, 4, 0, -3, 7.4)
-    for k in range(7):
-        t = 2 * pi * k / 7
-        b = turned(a, 4, 0, 360 / 7 * k)
-        b.loft("GREEN", (18, 47, -15, 15), (26, 50, -8, 8), -1, 13 + 3 * (k % 2))
-        b.rod("HERB", (20, 0, 6), (48, 0, 15 + 3 * (k % 2)), 1)
+    for d, w, k in ((34, -22, 1.8), (30, 26, 2.1), (-24, 24, 1.6)):
+        cabbage(a, d, w, -1, k)
     a.block("cabbage", -38, 46, -40, 40, 66)
     a.model("p7_barrel_vintage_wood", 4, 68, 11, (90, 60, 0), .9)
     puddle(a, 32, 58, 17, seed=7)
@@ -335,9 +332,7 @@ def _desk():
     for k in range(4):  # a stack of blank ones
         c = turned(a, 20, 22, 9 * k - 12)
         c.box("PLANK", -5, 5, -8, 8, 31 + 1.5 * k, 32.3 + 1.5 * k)
-    a.round("RIDGE", 29, -20, 2.6, 31, 35, 2.9, 7)
-    a.round("RED", 29, -20, 2.3, 35, 35.6, 2.3, 7)
-    a.rod("LOG", (29, -20, 33), (25, -24, 43), .5)
+    a.model("zvonov_inkwell", 29, -20, 31, -40)
     jug(a, 15, -25, 31)
     candles(a, 30, 29, 31)
     a.block("desk", -2, 38, -37, 37)

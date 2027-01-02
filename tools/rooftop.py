@@ -75,11 +75,7 @@ def arrow(a, p, q, stuff="LINEN"):
 
 
 def pigeon(a, d, w, z, turn=0, stuff="LEAD"):
-    b = turned(a, d, w, turn)
-    b.loft(stuff, (-3, 3, -1.4, 1.4), (-4.4, 3.6, -2.2, 2.2), z + .8, z + 3.4)
-    b.loft(stuff, (-4.4, 3.6, -2.2, 2.2), (-1, 3.4, -1.1, 1.1), z + 3.4, z + 6)
-    b.round(stuff, 3, 0, 1.3, z + 5.6, z + 8.6, .9, 6)
-    slab(b, stuff, [(-4, z + 2.4), (-9, z + 1.4), (-9, z + 2.2), (-4, z + 3.6)], -1.4, 1.4)
+    a.model("zvonov_pigeon", d, w, z, turn)
 
 
 def flags(p, q, sag=34, seed=0):
@@ -93,7 +89,7 @@ def flags(p, q, sag=34, seed=0):
         (w1, z1), (w2, z2) = ((long * t, hang(t)) for t in (k / n, (k + 1) / n))
         a.rod("LINEN", (0, w1, z1), (0, w2, z2), .5)
         m, z = (w1 + w2) / 2, (z1 + z2) / 2
-        flat(a, ("RED", "GOLD", "GREEN", "LINEN")[(k + seed) % 4], [(m - 9, z - .6), (m + 9, z - .6), (m, z - 25)], -.35, .35)
+        a.model(f"zvonov_flag{('red', 'gold', 'green', 'linen')[(k + seed) % 4]}", 0, m, z)
 
 
 def sign(a, d, w, lines, size, z=46, half=34, stuff="RED"):

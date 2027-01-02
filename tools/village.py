@@ -60,7 +60,7 @@ def r2(p):
 
 
 SIGNS = []      # painted boards, sheets, and words. tools/props paints them all into one picture. See board() and write() in forge.py
-PAINTINGS = ("king", "king_saint", "king_torn", "king_full")   # in tools/pictures: a big one for the game and a small one for the browser
+PAINTINGS = ("king", "king_saint", "king_torn", "king_full", "castle_painting", "hunt_painting", "bell_painting")   # in tools/pictures: a big one for the game and a small one for the browser
 
 
 class At:
@@ -165,47 +165,37 @@ def flared_roof(a, d1, d2, w1, w2, high, rise, over=26, back=None):
 # --- Furniture --------------------------------------------------------------------------------
 
 def table(a, d1, d2, w1, w2, high=31):
-    a.box("PLANK", d1, d2, w1, w2, high - 3.5, high, "d" if d2 - d1 > w2 - w1 else "w")
-    for d in (d1 + 4, d2 - 8):
-        for w in (w1 + 3, w2 - 7):
-            a.box("BEAM", d, d + 4, w, w + 4, 0, high - 3.5)
-    if d2 - d1 > w2 - w1:
-        a.box("BEAM", d1 + 8, d2 - 8, (w1 + w2) / 2 - 2, (w1 + w2) / 2 + 2, 7, 11)
-    else:
-        a.box("BEAM", (d1 + d2) / 2 - 2, (d1 + d2) / 2 + 2, w1 + 7, w2 - 7, 7, 11)
+    along_d = (d2 - d1) > (w2 - w1)
+    lo, hi = (d1, d2) if along_d else (w1, w2)
+    sc = round(high / 31, 3)
+    span, seg = hi - lo, 64 * sc
+    n = max(1, int((span + seg - 10) // seg))
+    for k in range(n):
+        m = (lo + hi) / 2 if n == 1 else lo + seg / 2 + (span - seg) * k / (n - 1)
+        md, mw = (m, (w1 + w2) / 2) if along_d else ((d1 + d2) / 2, m)
+        a.model("zvonov_table", md, mw, 0, 90 if along_d else 0, sc)
 
 
 def bench(a, d1, d2, w1, w2, high=18):
-    along = d2 - d1 > w2 - w1
-    a.box("PLANK", d1, d2, w1, w2, high - 3, high, "d" if along else "w")
-    for k in (.14, .86):
-        if along:
-            m = d1 + (d2 - d1) * k
-            a.box("BEAM", m - 2, m + 2, w1 + 1, w2 - 1, 0, high - 3)
-        else:
-            m = w1 + (w2 - w1) * k
-            a.box("BEAM", d1 + 1, d2 - 1, m - 2, m + 2, 0, high - 3)
+    along_d = (d2 - d1) > (w2 - w1)
+    lo, hi = (d1, d2) if along_d else (w1, w2)
+    sc = round(high / 18, 3)
+    span, seg = hi - lo, 58 * sc
+    n = max(1, int((span + seg - 10) // seg))
+    for k in range(n):
+        m = (lo + hi) / 2 if n == 1 else lo + seg / 2 + (span - seg) * k / (n - 1)
+        md, mw = (m, (w1 + w2) / 2) if along_d else ((d1 + d2) / 2, m)
+        a.model("zvonov_bench", md, mw, 0, 90 if along_d else 0, sc)
 
 
 def chair(a, d, w, way):
     """way: 1 if its back is away from the back wall, -1 if it's towards it."""
-    a.box("PLANK", d - 8, d + 8, w - 8, w + 8, 16, 18.5)
-    for i in (-7, 5):
-        for j in (-7, 5):
-            a.box("BEAM", d + i, d + i + 2, w + j, w + j + 2, 0, 16)
-    b = d + (5.5 if way > 0 else -7.5)
-    for j in (-7.5, 5.5):
-        a.box("BEAM", b, b + 2, w + j, w + j + 2, 18.5, 42)
-    for z in (25, 35):
-        a.box("PLANK", b + .4, b + 1.6, w - 6, w + 6, z, z + 5)
+    a.model("zvonov_chair", d, w, 0, 180 if way > 0 else 0)
 
 
 def chest(a, d1, d2, w1, w2, high=20):
-    a.box("DOOR_WOOD", d1, d2, w1, w2, 1, high - 5)
-    a.loft("DOOR_WOOD", (d1, d2, w1, w2), (d1 + 4, d2 - 4, w1, w2), high - 5, high)
-    for w in (w1 + 4, (w1 + w2) / 2 - 1.5, w2 - 7):
-        a.box("IRON", d1 - .7, d2 + .7, w, w + 3, .9, high - 5)
-    a.box("IRON", d2, d2 + 1.4, (w1 + w2) / 2 - 3, (w1 + w2) / 2 + 3, high - 11, high - 5)
+    sc = round(min((d2 - d1) / 22, (w2 - w1) / 40, high / 20), 3)
+    a.model("zvonov_chest", (d1 + d2) / 2, (w1 + w2) / 2, 0, 0, sc)
 
 
 def coat_rack(a, wall, d1, d2, cloaks):
@@ -498,18 +488,25 @@ def furnish_tavern(a, W, D, roof, face_of):
     for k, w in enumerate((-84, -58, -20, 10, 32)):
         a.model(("p7_cai_basket_reed_c", "p7_ven_old_wood_bucket_01", "p7_barrel_vintage_wood_sml")[k % 3], 22, w, 84, 25 * k, .62)
 
-    # Two long tables with benches, and a small one by the window
+    # Two long tables with benches (one bench kicked onto its side in the panic), and a sacked table by the window
     table(a, 158, 258, 122, 156)
-    bench(a, 160, 256, 100, 113)
+    a.model("zvonov_bench", 206, 106, 8, (0, 82, 86), 1.0)  # tipped over bench
     bench(a, 160, 256, 163, 175)
     a.block("long table", 156, 260, 98, W - T)
     candles(a, 200, 138, 31)
+    a.model("zvonov_jug", 184, 146, 31, 40)
+    a.model("zvonov_goblet", 214, 130, 31, 20)
+    a.model("zvonov_loaf", 224, 144, 31, 15)
     a.model("p7_basket_wood_round_01", 236, 140, 31, 0, .7)
     table(a, 218, 262, -166, -122)
-    chair(a, 207, -144, -1)
+    a.model("zvonov_chair", 204, -142, 8, (0, 24, 88), 1.0)  # knocked-over chair
     chair(a, 240, -108, 1)
     a.block("small table", 198, D - T, -W + T, -98)
     candles(a, 240, -146, 31)
+    a.model("zvonov_jug", 230, -132, 31, 110)
+    a.model("zvonov_scatter", 172, 18, 1.5, 35, .95)         # splintered planks & tavern floor clutter
+    a.model("zvonov_scatter", 136, -68, 1.5, -24, .88)
+    a.model("zvonov_barricade", 56, 128, 1.5, -125, .72)     # failed barricade shoved into the back corner
     hearth(a, W, 104, 178, -1, roof)
 
     coat_rack(a, W - T, 72, 144, ["RED", None, "LINEN", None, "GREEN"])
@@ -914,10 +911,9 @@ def _gatehouse():
         beam(x - 5, WALK_OUT, x + 5, WALK_IN, 370, 384)
     PARTS.append(("prism", "FLOOR", C.rect(-128, OUT, 128, MOUTH), ROOM_TOP, ROOM_TOP + 8, (1, 0)))
     flared_roof(At(0, MOUTH, (0, -1), 0, "gatehouse"), 0, MOUTH - OUT, -128, 128, ROOM_TOP + 8, 172, over=30)
-    for s in (-1, 1):  # the chains' slots, and a red banner on each side of the gate
+    for s in (-1, 1):  # the chains' slots, and a sculpted Kingdom of Zvonov banner on each side of the gate
         PARTS.append(("prism", "IRON", C.rect(s * 90 - 5, OUT - 2, s * 90 + 5, OUT), 196, 214, (1, 0)))
-        PARTS.append(("up", "RED", (0, OUT, 1, 0), [(s * 150 - 16, 120), (s * 150, 104), (s * 150 + 16, 120), (s * 150 + 16, 214), (s * 150 - 16, 214)], -3, -1.6))
-        PARTS.append(("rod", "BEAM", (s * 150 - 20, OUT - 2.5, 215), (s * 150 + 20, OUT - 2.5, 215), 1.6))
+        MODELS.append(("zvonov_bannerredbell", s * 150, OUT, 215, 270, .96))
     chest(At(-60, WALK_IN - 2, (0, -1), 208, "gate room"), 2, 24, -22, 22)
     WALLS.append(("gate room chest", C.rect(-84, WALK_IN - 28, -36, WALK_IN), 208, 230, "unseen"))
     MODELS.extend([("p7_barrel_vintage_wood", 62, WALK_IN - 15, 208, 30, 1), ("p7_barrel_vintage_wood_curvy", 88, WALK_IN - 17, 208, 100, 1)])

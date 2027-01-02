@@ -31,6 +31,8 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **Our own art is made on the PC:** `to-game` runs `tools/art.py`, which writes the torch, its flame, our paintings, wet ground materials, and our sun/fog settings into the Mod Tools as new files. They start from the Mod Tools' own files, so never copy the results into this project.
 - **Map-placed FX aren't checked by `check_scripts.py`:** `check_scripts.py` only checks scripts, not `classname: fx` entities in `blocks.map`. Verify every `.efx` path exists in `share/raw/fx/` and add `fx,<path>` to `usermap/zone_source/zm_zvonov.zone`.
 - **Headless Chrome previews & robot walks:** Run Chrome with hardware GPU first (no `--use-angle=swiftshader`) and only fall back to SwiftShader; software WebGL times out at 240s, while hardware finishes in ~15s.
+- **Sculpted prop atlases (`tools/props/`):** Every double-sided `sheet()` prop (awnings, straw piles, cabbage leaves, banners, flags, torn drapes) must be listed in `SKIP_SEAL` in `tools/props/make.js` so edge-sealing doesn't weld opposite faces, and `unit()` in `tools/art.py` must guard zero-length quantized vertex normals (`1e-12` fallback) before exporting `.xmodel_bin`.
+- **Curved shield mounting (`tools/hall.py`):** Because `heater()` curves back at `y = ±13`, offset flat-wall shields `-1.1"` inward, pull radius-32 column shields to `d=29.2`, and tilt fireplace hood shields `-12.5°` so rims never float off curved or sloped walls.
 
 ## Light
 
