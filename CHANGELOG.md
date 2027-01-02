@@ -8,7 +8,7 @@ Every version of Castle Zvonov, newest first.
 
 ## 0.24: The West Herbary Yard, and Brother Havel's testers
 
-*Being made*
+*1 January 2027, 5:34 PM*
 
 - **The story in the yard:** Brother Havel started with cough syrup. Then Lord Snogomir asked for guards who don't get tired. Every perk in the castle was brewed here, and every one had a tester.
 - **The still:** A big copper still in the middle of the yard, under an eight-sided roof like the Bell Tower's. It's on batch 41, and most lived. The fire is still burning, because nobody will go near it.
@@ -28,7 +28,7 @@ Every version of Castle Zvonov, newest first.
 - **Other loose beams:** The braces under both covered walks, a few on the round towers, the stables' hoist, and the rubbish piles all touch what they lean on.
 - **Snogomir, the Mad King:** The lord is renamed from Lord Slavomil everywhere players see him, including the sign on his statue.
 - **His portraits:** Replaced the old layered portraits in all 15 spots with a painted portrait (three versions: regular, haloed, and ripped with curling canvas) in a dark wooden frame with a thin gold edge. They're flat from the side now, with the canvas tucked into the frame.
-- **BO3 map:** 25,803 brushes, 0 problems. Not built for the game yet.
+- **BO3 map:** 25,803 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths reach every area, house, stair, and spawn point. Not playtested yet.
 
 ## 0.23: New roofs, greener yards, and the East Stables
 

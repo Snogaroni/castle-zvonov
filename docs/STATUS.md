@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, Mad King portraits, rename to Lord Snogomir, and 0.23 fixes added to 0.24 (not built for the game yet)
+**Last changed:** 1 January 2027, 0.24 built and in the game
 
-## What works now (Version 0.23: built and in the game. The user is playing it)
+## What works now (Version 0.24: built and in the game)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
@@ -19,12 +19,13 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
-- **BO3 map source:** 24,725 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
+- **BO3 map source:** 25,803 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
 - **Light (`tools/light.py`, `tools/art.py`):** 180 wall torches with flame, flicker, and shadows, 204 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.23` (1 Jan 2027, 3:03 PM, backed up in `D:\Castle Zvonov builds\0.23 (2027-01-01 3.03 PM)`): new roofs (`tools/roofs.py`), green yards with clutter and Speed Cola off the street (`tools/yards.py`), and the East Stables Yard (`tools/stables.py`). Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
+- **Last built on PC:** `Castle Zvonov 0.24` (1 Jan 2027, 5:34 PM, backed up in `D:\Castle Zvonov builds\0.24 (2027-01-01 5.34 PM)`): West Herbary Yard (`tools/herbary.py`), Snogomir's framed portraits (3 painted versions, 15 spots) and rename, bell tower braces, open round tower entrances, stair archways, and holes fixed (`tools/holes.py`). Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
 
 ## Not tried yet
 
+- **Everything new in 0.24, in the game:** West Herbary Yard (still, testers, goat, cabbage, loop), Mad King's framed portraits (flat from the side, gold edge, 3 versions), renamed `LORD SNOGOMIR` statue, Crypt gate holes fixed, bell tower braces, open round tower entrances, and stair archways.
 - **Everything in 0.23, in the game:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
 - **The furnished top (0.21) and South Gate Yard (0.22), in the game:** the frame rate (the roof is the busiest view in the castle), the flags against the sky, zombies getting around the feast tables, crane, and crossbow, the new loop around the statue, and how dark the corners by the stalls and the toll booth are.
 - **The furnished Crypt (0.19) and Forge (0.20), in the game:** how dark the Crypt is, our own soot black, Pack-a-Punch under its hood, zombies between the tombs, and the loop around the furnace and pit.
@@ -41,12 +42,11 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - the power switch working in its new spot, and all the gates opening, including the 2 Crypt gates once the power is on
 
 ## Made, not built for the game yet
-
-- **0.24, in the browser castle:** the West Herbary Yard, Snogomir the Mad King's framed portraits (3 painted versions across all 15 spots) and rename from Lord Slavomil, bell tower braces that reach the walkway, room to walk into the round towers, stone archways at the top of the stairs, and no more holes you can see the sky through (0.23 has them at both ends of the Bone Tunnel). `tools/holes.py` looks for them in every map we make. 25,803 brushes, 0 problems. All layout, script, light, art, holes, walk, and jump checks pass (1 harmless barrel hop inside a clipped tower window). It has two new colors of our own, copper and tonic green (`CLOTHS` in `tools/art.py`). `tools/paths.py` needs the build.
+- Nothing right now.
 
 ## Next
 
-1. Build 0.24 for the game (close Radiant and BO3 first). Until then the user plays 0.23 (10,000 points; all 25 doors cost 23,000): frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
+1. Playtest 0.24 in the game (10,000 starting points; all 25 doors cost 23,000): West Herbary Yard, Mad King portraits from the front and side, `LORD SNOGOMIR` statue, Crypt gate holes, bell tower braces, open round tower entrances, stair archways, frame rate, dark spots, stuck zombies, doors. To change the torches' brightness, edit `LAMP` in `tools/light.py`. For how dark rooms may look, edit `evmin` in `EYES` (lower is brighter).
 2. For the next build, close Radiant/BO3, pull, then run in this order: `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `tools/paths.py`. The first three send the sky and player start, which `to-game` doesn't.
 3. If a texture still looks wrong, pick another from `docs/TEXTURES.md` and put it in `tools/textures.json`. The Mod Tools have no Der Eisendrache walls, floors, or ground.
 4. Furnish the castle one area at a time (see the notes in `docs/PLAN.md`). Done: the hall, the gallery, the Crypt, the Forge, the top, and the South Gate, East Stables, and West Herbary yards. Only the North Abbey and Graveyard yards are left: they have gardens and clutter, but no story yet. The user picks the next one.

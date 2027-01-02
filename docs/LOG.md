@@ -2,7 +2,7 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
-## 1 January 2027: v0.24 the West Herbary Yard (not built for the game yet)
+## 1 January 2027, 5:34 PM: v0.24 the West Herbary Yard, Mad King portraits, and 0.23 fixes
 
 - **Asked for:** "Furnish the West Herbary Yard next"
 - **Changed:** `tools/herbary.py` is new. The still and the testers' table stand in the middle, so the loop (L6) goes around them: 144 at its narrowest, from 430. Zombie spawn WB2 moved from under the still to beside the beehives. The wheelbarrow went behind the herb beds. One new torch in the corner with the beds.
@@ -12,7 +12,8 @@ Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md
 - **Towers and braces (the user's pictures from 0.23):** The bell tower's corner braces stopped 8 short, because no beam ran out to the corners. A search through every slanted beam in the map found more of them, and the real faults are fixed. The round south towers' posts moved from the middle of the opening to its sides (`tower_posts()`). The two eight-sided towers at the top of the stairs have a flat stone wall with an arch across the opening (`stair_arches()`), and the stair's rail stops where the arch starts.
 - **Checked again:** 25,978 brushes, 0 problems, all layout, script, and light checks, 119 robot walks (11 new ones through the four towers), and the jump test from 389 spots.
 - **Mad King portraits and rename:** Renamed Lord Slavomil to Snogomir, the Mad King everywhere players see him (old changelog/log history untouched). Hung 3 painted versions (`king`, `king_saint`, `king_torn` in `tools/pictures/`) inside `p7_picture_frame_fancy_05` across all 15 spots (`portrait()` scales depth and margins by `k` so edges tuck cleanly into the wood; carriage window portrait tucked behind its curtains and bars). Browser `v_frame` got a solid wooden back and thin antique gold inner edge (`#d4a644`). Retook the 4 README pictures (`snogomirs-tomb.jpg`, `rooftop-feast.jpg`, `statue.jpg`, `lords-bedchamber.jpg`). Re-checked everything: 25,803 brushes with 0 problems and 0 holes, `tools/check_scripts.py` passed, `tools/art.py` scratch test produced 3 paintings and `zm_zvonov.gdt`, 108/108 `walk.js` routes + 6/6 rooftop tower-entrance walks passed with 0 stuck, and 389 jump-test spots had 0 ledge escapes (1 indoor hop onto the `Pitch pot barrel` at `Castle F3 sill 3`, behind the `480..580` window clip).
-- **Left over:** Build 0.24 for the game once Radiant and Black Ops III are closed, then run `tools/paths.py`.
+- **Built:** List 6 s, Compile 82 s, Light 486 s, Link 147 s. No errors; all 3 painting images (`i_zvonov_king`, `i_zvonov_king_saint`, `i_zvonov_king_torn`) and `p7_picture_frame_fancy_05` converted cleanly. Only the 2 expected harmless warnings (`NavVolume generation is skipped`, `SN-DBS is not installed`). `tools/paths.py`: zombies can walk on 1434 of 1439 pieces of ground and reach 97 of 97 places. Saved in `D:\Castle Zvonov builds\0.24 (2027-01-01 5.34 PM)`, copied into the game (`en_zm_zvonov.ff`, `en_zm_zvonov.xpak`, `zm_zvonov.ff`, `zm_zvonov.xpak` all match), and `usermap.info` updated to `Castle Zvonov 0.24`.
+- **Left over:** Playtest 0.24 in the game (West Herbary Yard, Mad King portraits front and side, `LORD SNOGOMIR` statue, fixed Crypt gate holes, bell tower braces, open round tower entrances, stair archways, and frame rate).
 
 ## 1 January 2027, 3:03 PM: v0.23 new roofs, greener yards, and the East Stables
 
