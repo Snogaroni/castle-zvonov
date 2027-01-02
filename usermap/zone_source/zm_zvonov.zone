@@ -5,6 +5,16 @@ xmodel,skybox_default_day
 xmodel,zvonov_skybox
 xmodel,zvonov_torch
 fx,zm_zvonov/torch
+fx,dlc0/factory/fx_fog_ground_light_md_factory
+fx,fog/fx_fog_ground_rolling_300x300
+fx,weather/fx_rain_impacts_lite_lg
+fx,weather/fx_wind_ground_wet_light_sm
+fx,water/fx_water_drip_edge_line_100
+fx,water/fx_water_drip_ceiling
+fx,fire/fx_embers_ground_blowing_sm
+fx,steam/fx_steam_md_ambient_ground
+fx,dlc0/factory/fx_dust_motes_150x150_factory
+fx,foliage/fx_fol_leaves_tree_fall_sm
 material,luts_t7_default
 	
 // BSP

@@ -8,6 +8,7 @@ import random
 import sys
 from math import atan2, cos, degrees, hypot, pi, radians, sin
 
+import atmosphere as ATM
 import belltower as B
 import castle as C
 import ground as G
@@ -46,6 +47,7 @@ STUFF = {
     "PLASTER": ("#b9a686", LIMEWASH), "LIME": ("#cdc3aa", LIMEWASH), "CRYPT": ("#4f5258", STONE), "STRAW": ("#a88c45", LEAVES), "GRASS": ("#4e5b34", GROUND), "RIDGE": ("#a8957a", BURNT), "LINEN": ("#b9ad90", CLOTH), "FUR": ("#8d775b", CLOTH), "RED": ("#7c2323", CLOTH),
     "GREEN": ("#3d5936", CLOTH), "SOOT": ("#0b0a0a", FLAT), "HERB": ("#66743a", LEAVES), "GOLD": ("#b5862f", CLOTH), "BRASS": ("#a8843a", METAL), "SILVER": ("#a3a8ab", METAL), "COPPER": ("#a3552c", METAL), "TONIC": ("#62a82c", FLAT), "IRON": (IRON, METAL), "LEAD": ("#3c4046", METAL),
     "DOOR_WOOD": ("#4a3321", PLANKS), "PLINTH": ("#77736a", STONE), "STONE": (LIMESTONE, STONE), "COBBLE": ("#78736a", STONE), "DIRT": ("#6a5b46", GROUND),
+    "ROUND_COBBLE": ("#6b665e", STONE), "WOOD_MOSSY": ("#594a38", PLANKS),
     "BEAM": (TIMBER, BURNT), "SHINGLE": ("#665240", ROOFING), "PLANK": ("#6b5038", PLANKS), "FLOOR": ("#6b5038", PLANKS), "LOGS": ("#5a4430", PLANKS),
     "LOG": ("#66503a", BURNT), "WATER": ("#20323a", WATER),
 }
@@ -563,6 +565,10 @@ def scene():
             boards.append([part[1], round((ax + bx) / 2, 2), round((ay + by) / 2, 2), round((z1 + z2) / 2, 2), round(degrees(atan2(bx - ax, ay - by)), 2), round(hypot(ax - bx, ay - by), 2), round(z2 - z1, 2)])
         else:
             _village_part(world, part)
+    for _, poly, z1, z2, stuff in ATM.SWELLS:
+        world.slab(2, z1, z2, poly, *STUFF[stuff])
+        x1, y1, x2, y2 = L.poly_bbox(poly)
+        poly_floors.append([x1, y1, z1, x2, y2, z2, poly])
     for _, poly, z1, z2, stuff in V.DECKS:
         if stuff != "CLIP":
             world.slab(2, z1, z2, poly, *STUFF[stuff])
@@ -814,7 +820,7 @@ def scene():
 
     gravel = [["line", path.wide, [[x, y] for x, y, *_ in G.centre(path)]] for path in G.PATHS]
     worn = []
-    puddles = [[-1120, -1180, 60], [1420, -900, 74], [300, -2960, 66], [-620, -2130, 54], [1560, -2060, 58]]
+    puddles = ATM.PUDDLES
     lush = [list(spot[:3]) for spot in L.YD.LUSH]
     grass = [[x - r, y - r, x + r, y + r] for x, y, r in lush]
 

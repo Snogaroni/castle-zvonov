@@ -24,6 +24,7 @@ import sys
 import castle as C
 import village as V
 import walks as W
+import atmosphere as ATM
 import belltower as B
 import gallery as GA
 import hall as H
@@ -96,6 +97,7 @@ SG.make()
 ST.make()
 HB.make()
 YD.make()
+ATM.make(OVAL_MID_IN, OVAL_MID_OUT)
 
 # Grand Central Castle Keep footprint (centered at (0, 64))
 KEEP_X1, KEEP_X2 = -768, 768       # 1,536 wide

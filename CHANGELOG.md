@@ -13,7 +13,11 @@ Every version of Castle Zvonov, newest first.
 - **Old oil-on-canvas paintings:** Repainted all three bust portraits (regular, haloed saint, and ripped claw-slash) with thick visible brushstrokes, fine age cracks, coarse woven linen texture, and warm aged varnish.
 - **No more glossy sheen in the game:** Switched the portrait material from Treyarch's glass-finished picture setting to matte dirty canvas (`t7_cloth_canvas_dirty_01`), with low gloss and a woven cloth bump map.
 - **Full-body portrait:** Painted a proud crown-to-boots portrait of King Snogomir resting his hand on his greatsword like a cane, hung in the four largest gallery spots (East Stair wall, Armoury, Library, and South Gallery).
-- **BO3 map:** 25,803 brushes, 0 problems. Not built for the game yet.
+- **Spooky, cold, wet, foggy dusk:** Swapped bright daylight for a stormy twilight sky (`mobile_safehouse_twilight`), cold blue-grey atmospheric fog volumes calibrated to our dusk EV (`zvonov_fog` outside + `zvonov_fog_crypt` downstairs in the Crypt, based on `mp_apartments`), damp glistening cobbles/dirt/flagstones, ~35 wet rain puddles, and 51 looping weather and atmosphere effects (rolling ground mist, light rain impacts, wet wind, dripping arches and Crypt vault, drifting embers, still/forge steam, chapel dust motes, and falling leaves).
+- **Area-by-area lighting moods:** Each doorway now shifts color and contrast — warm golden candlelight in the Great Chapel Hall and Gallery, fiery orange Forge and rooftop beacon, alchemical green around Brother Havel's still, moodier South Gate market lanterns, cold moonlit blue Graveyard and Charnel Tower, golden Bell Tower landmark glow, and deep Crypt shadows lit by cold spectral blue-violet around Pack-a-Punch.
+- **Dark storytelling decals:** Added scorch marks under furnaces and fires, damp moss and muddy footprints, and dragged blood trails from the Crypt tombs toward Pack-a-Punch and the Bone Tunnel.
+- **Subtle elevation changes and broken straight runs:** Added `tools/atmosphere.py` with gentle walk-over cobbled crowns across the yards, Crypt flagstone heaves, wet timber duckboards on the Wall Walk and balcony, and two off-axis mossy cloister ruin clusters in the wide North Abbey lawn (loop widths kept `>= 112`).
+- **BO3 map:** 25,901 brushes, 0 problems. Not built for the game yet.
 
 ## 0.24: The West Herbary Yard, and Brother Havel's testers
 

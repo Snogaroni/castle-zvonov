@@ -15,25 +15,44 @@ The guides are in the Mod Tools' docs_modtools: Lighting_Parameters, Lighting_Pr
 """
 from math import atan2, cos, degrees, hypot, radians, sin
 
+import atmosphere as ATM
 import belltower as B
 import castle as C
 import layout as L
 import mapfile as M
 import village as V
 
-# --- The sun and the sky ------------------------------------------------------------------
-# Treyarch's default day, 2.5 stops dimmer all over, so fire still shows up against it
-EYES = dict(ev=11.5, evcmp=0, evmin=9.25, evmax=11.75, skyboxmodel="zvonov_skybox")
+# --- The sun, the sky, and the cold foggy dusk --------------------------------------------
+# Spooky, cold, wet, slightly foggy dusk: stormy twilight sky, cool blue-grey mist, and a 2.4-stop adaptation cap
+EYES = dict(ev=8.8, evcmp=0, evmin=7.0, evmax=9.4, skyboxmodel="zvonov_skybox")
 SUN = {
-    "zvonov_day": ("default_day", dict(EYES, stops=12.5)),      # what bounces around the rooms. A bit brighter, so shade isn't black
-    "zvonov_day_now": ("default_day", dict(EYES, stops=11.5)),  # what you see
+    "zvonov_day": ("mobile_safehouse_twilight", dict(EYES, stops=9.6, pitch=156, yaw=215, colorSRGB="0.48 0.62 0.84 1")),      # what bounces around outside
+    "zvonov_day_now": ("mobile_safehouse_twilight", dict(EYES, stops=8.6, pitch=156, yaw=215, colorSRGB="0.44 0.58 0.82 1")),  # what you see
 }
-SKY = {"zvonov_sky": ("mtl_skybox_default_day", dict(skyStops=11.1))}
-SKYBOX = {"zvonov_skybox": ("skybox_default_day", dict(skinOverride=r"mtl_skybox_default zvonov_sky\r\n"))}
+SKY = {"zvonov_sky": ("mtl_skybox_mobile_safehouse_twilight", dict(skyStops=8.0, colorTint="0.58 0.68 0.86 1"))}
+SKYBOX = {"zvonov_skybox": ("skybox_mobile_safehouse_twilight", dict(skinOverride=r"mtl_skybox_default zvonov_sky\r\n"))}
+FOG = {
+    "zvonov_fog": ("mp_apartments", dict(
+        basedist=320, halfdist=2400, halfheight=420,
+        atmospherefogcolor="0.48 0.60 0.76 1", atmospherefogdensity=0.85,
+        atmosphereinscatterstrength=8.2, atmosphereextinctionstrength=0.85,
+        atmospherehazebasedist=2500, atmospherehazecolor="0.52 0.62 0.78 1", atmospherehazedensity=0.15,
+        fogcolor="0.44 0.56 0.72 1", fogintensity=56, fogopacity=0.62,
+        sunfogcolor="0.58 0.64 0.76 1", sunfogintensity=64, sunfogopacity=0.35,
+    )),
+    "zvonov_fog_crypt": ("mp_apartments", dict(
+        basedist=140, halfdist=1050, halfheight=240,
+        atmospherefogcolor="0.22 0.30 0.44 1", atmospherefogdensity=1.10,
+        atmosphereinscatterstrength=7.0, atmosphereextinctionstrength=0.90,
+        atmospherehazebasedist=1600, atmospherehazecolor="0.22 0.30 0.44 1", atmospherehazedensity=0.10,
+        fogcolor="0.20 0.28 0.42 1", fogintensity=28, fogopacity=0.72,
+        sunfogcolor="0.24 0.32 0.46 1", sunfogintensity=24, sunfogopacity=0.20,
+    )),
+}
 SUN_VOLUME = {"ssi": "zvonov_day", "ssi1": "zvonov_day", "ssi1_runtime_override": "zvonov_day_now", "grid_density": 64,
               "shadowSplitCount": 3, "shadowSplitDistance": 1400, "target": "zvonov_sun_spot"}
 SUN_SPOT = {"classname": "info_null", "targetname": "zvonov_sun_spot", "origin": "0 -1240 190"}  # where the yards' light is measured
-WORLD = {"numOmniShadowSlices": 96}  # room for the torches' shadows, the same as Treyarch's own zombies map
+WORLD = {"numOmniShadowSlices": 96, "fsi": "zvonov_fog", "skyboxmodel": "zvonov_skybox", "ssi": "zvonov_day"}  # room for the torches' shadows + cold dusk fog
 
 # --- Torches ------------------------------------------------------------------------------
 TORCH, FLAME = "zvonov_torch", "zm_zvonov/torch"
@@ -42,10 +61,42 @@ FIRE = (13.5, 15.5)       # out from the wall and up from there: the top of the 
 GLOW = (24, 26)           # the same, for the light itself
 WARM = "1 0.68 0.40"
 LAMP = {"classname": "light", "PRIMARY_NOSHADOWMAP": 0, "PRIMARY_TYPE": "PRIMARY_OMNI", "_color": WARM, "animmode": "loop", "animscale": 1, "bulbRadius": 1, "def": "white_light",
-        "dirSpan": "100 100 100", "falloffdistance": 24, "far_edge": .5, "fov_outer": 115, "stops": 13.9, "ENABLE_FALLOFF": 1, "client_server": "ClientSide", "def_tile": "1 1", "excludeDedicated": "Off",
-        "name": "light", "penumbraRadius": 3, "radius": 560, "roundness": 1, "shadowUpdate": "Never", "shadowmapScale": 1, "superellipse": "0.75 1 0.75 1", "bake_intensity_scale": 1,
+        "dirSpan": "100 100 100", "falloffdistance": 24, "far_edge": .5, "fov_outer": 115, "stops": 11.3, "ENABLE_FALLOFF": 1, "client_server": "ClientSide", "def_tile": "1 1", "excludeDedicated": "Off",
+        "name": "light", "penumbraRadius": 3, "radius": 500, "roundness": 1, "shadowUpdate": "Never", "shadowmapScale": 1, "superellipse": "0.75 1 0.75 1", "bake_intensity_scale": 1,
         **{f"lightingstate{n}": 1 for n in range(1, 5)}, "spawnflags": 66}
-FLICKER = dict(stops=12.6, radius=230)  # the part that flickers comes with the flame
+FLICKER = dict(stops=10.1, radius=220)  # the part that flickers comes with the flame
+
+
+def _mood(name, x, y, z):
+    """(color, stops, radius) per area so each doorway shifts the mood as players cross it."""
+    lo = name.lower()
+    if z < 10:  # Crypt basement: deep shadows, austere dim amber against spectral Pack-a-Punch
+        if "crucible" in lo:
+            return "0.42 0.58 1.00", 11.5, 500
+        return "0.88 0.52 0.28", 10.7, 380
+    if "beacon" in lo:
+        return "1.00 0.38 0.12", 12.0, 600
+    if "bell room" in lo:
+        return "1.00 0.74 0.32", 11.8, 520
+    if "forge" in lo or "furnace" in lo or "smithy" in lo or "power switch" in lo or (x < -750 and y < -500 and z < 180):
+        return "1.00 0.42 0.14", 11.9, 540
+    if "still" in lo or "herb" in lo:
+        return "0.58 0.96 0.28", 11.4, 440
+    if x < -800 and -520 <= y <= 650 and z < 180:  # West Herbary cool dusk lanterns
+        return "0.90 0.68 0.42", 10.9, 410
+    if y < -1800:  # Village: warm inviting tavern & hearth glow through cold mist
+        return "1.00 0.58 0.26", 11.4, 480
+    if -780 <= x <= 780 and y < -500 and z >= 50:  # South Gate Yard: moodier market lanterns
+        return "0.96 0.56 0.26", 11.0, 420
+    if y > 680 and z >= 50:  # North Abbey & Graveyard: haunted pale vigil glow
+        return "0.84 0.68 0.48", 10.6, 380
+    if "balcony" in lo or "covered walk" in lo:
+        return "0.96 0.64 0.34", 11.0, 390
+    if "gallery" in lo or "bedchamber" in lo:
+        return "1.00 0.58 0.28", 11.2, 470
+    if "hall" in lo or "nave" in lo or "apse" in lo or "crown" in lo:
+        return "1.00 0.66 0.34", 11.3, 520
+    return WARM, 11.3, 470
 
 
 def _faces():
@@ -209,14 +260,14 @@ def _places():
     rooms = [(name, _cells([room]), set(), low - 6, high + 4, low, 900, {} if name.startswith("bell room") else indoors, 16) for name, room, low, high in lit]
     under_roofs = _cells([room if name[:-2] in V.LIT else C.offset(room, 16) for name, room, low, high in lit if high > 64 and low < 300], 0, 32)
     return [
-        ("crypt", core - near_wells, near_wells, -140, 54, -128, 800, indoors, 16),
-        ("crypt stairs", _cells(wells), set(), -140, 244, 64, 800, indoors, 16),
-        ("hall", castle - near_wells, outside | near_wells, 54, 248, 64, 760, indoors, 16),
-        ("gallery", castle, outside, 248, 440, 256, 760, indoors, 16),
-        ("under the balcony", walk, castle | beyond, 20, 248, 64, 560, dict(brightnessAdjust=1.2), 16),
-        ("balcony", walk, castle, 248, 450, 256, 640, {}, 16),
-        ("belfry", castle - tower, tower, 440, 800, 448, 1000, {}, 16),
-        ("yard", ground - _cells(C.GROWN, -8, 32) - under_roofs, _cells(C.GROWN, 24, 32) | under_roofs, -24, 460, 64, 1100, dict(grid_dimensions="32 32 16"), 32),
+        ("crypt", core - near_wells, near_wells, -140, 54, -128, 800, dict(brightnessAdjust=0.90), 16),
+        ("crypt stairs", _cells(wells), set(), -140, 244, 64, 800, dict(brightnessAdjust=1.05), 16),
+        ("hall", castle - near_wells, outside | near_wells, 54, 248, 64, 760, dict(brightnessAdjust=1.35), 16),
+        ("gallery", castle, outside, 248, 440, 256, 760, dict(brightnessAdjust=1.25), 16),
+        ("under the balcony", walk, castle | beyond, 20, 248, 64, 560, dict(brightnessAdjust=1.05), 16),
+        ("balcony", walk, castle, 248, 450, 256, 640, dict(brightnessAdjust=0.95), 16),
+        ("belfry", castle - tower, tower, 440, 800, 448, 1000, dict(brightnessAdjust=0.95), 16),
+        ("yard", ground - _cells(C.GROWN, -8, 32) - under_roofs, _cells(C.GROWN, 24, 32) | under_roofs, -24, 460, 64, 1100, dict(brightnessAdjust=0.95, grid_dimensions="32 32 16"), 32),
         *rooms,
     ]
 
@@ -330,26 +381,52 @@ def probes():
 # --- On the map ---------------------------------------------------------------------------
 
 def things():
-    """The torches, their flames and light, and the probes, ready for the map."""
+    """The torches, their flames and light, area mood accents, ambient weather FX, and probes, ready for the map."""
     say = lambda v: " ".join(f"{c:g}" for c in v)
     out = []
     for t in TORCHES:
         name, x, y, z, yaw = t
+        col, stops, radius = _mood(name, x, y, z)
         out.append(M.model(f"torch {name}", TORCH, (x, y, z), yaw))
         out.append(M.entity(f"torch fire {name}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 137), "fxdef": FLAME, "origin": say(out_from(t, *FIRE)),
                                                    **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
-        out.append(M.entity(f"torch light {name}", {**LAMP, "origin": say(out_from(t, *GLOW))}))
-    for name, x, y, z in V.LAMPS:  # a wheel of candles
-        out.append(M.entity(f"candle light {name}", {**LAMP, "origin": say((x, y, z)), "stops": 13.5, "radius": 430}))
+        out.append(M.entity(f"torch light {name}", {**LAMP, "_color": col, "stops": stops, "radius": radius, "origin": say(out_from(t, *GLOW))}))
+    for name, x, y, z in V.LAMPS:  # a wheel of candles or lantern
+        col, stops, radius = _mood(name, x, y, z)
+        out.append(M.entity(f"candle light {name}", {**LAMP, "_color": col, "origin": say((x, y, z)), "stops": round(stops - 0.3, 2), "radius": min(radius, 430)}))
     for name, x, y, z, yaw in V.FIRES:
+        col, stops, radius = _mood(name, x, y, z)
         for k, side in enumerate((-8, 8)):
             at = x + cos(radians(yaw + 90)) * side, y + sin(radians(yaw + 90)) * side, z
             out.append(M.entity(f"fire {name} {k}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 137), "fxdef": FLAME, "origin": say(at),
                                                      **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
-        out.append(M.entity(f"fire light {name}", {**LAMP, "origin": say((x + cos(radians(yaw)) * 20, y + sin(radians(yaw)) * 20, z + 16)), "radius": 480}))
+        out.append(M.entity(f"fire light {name}", {**LAMP, "_color": col, "stops": round(stops + 0.1, 2), "origin": say((x + cos(radians(yaw)) * 20, y + sin(radians(yaw)) * 20, z + 16)), "radius": radius}))
+    # Focal landmark & mood accent lights (opening read, Crypt spectral PaP, Bell Tower, Herbary still, moonlit Graveyard & Statue)
+    accents = (
+        ("accent pap spectral", -142, -390, -40, "0.42 0.58 1.00", 11.5, 500),
+        ("accent hall altar", 0, 480, 180, "1.00 0.72 0.36", 11.6, 540),
+        ("accent bell tower", 0, 64, 700, "1.00 0.76 0.34", 11.8, 520),
+        ("accent herbary still", -1500, -150, 118, "0.58 0.96 0.28", 11.4, 440),
+        ("accent graveyard moon", -1050, 960, 160, "0.54 0.72 0.98", 10.8, 440),
+        ("accent charnel moon", -640, 1460, 190, "0.54 0.72 0.98", 10.8, 440),
+        ("accent statue dusk", 0, -1040, 165, "0.58 0.74 0.98", 10.7, 380),
+    )
+    for name, x, y, z, col, stops, radius in accents:
+        out.append(M.entity(name, {**LAMP, "PRIMARY_NOSHADOWMAP": 1, "_color": col, "stops": stops, "radius": radius, "origin": say((x, y, z))}))
+    for name, fxdef, x, y, z, yaw in ATM.AMBIENT_FX:
+        out.append(M.entity(f"fx {name}", {"classname": "fx", "angles": f"0 {yaw:g} 0", "delay": -(1000 + len(out) * 193), "fxdef": fxdef, "origin": say((x, y, z)),
+                                          **{f"fxstate{n}": 1 for n in range(1, 5)}, "primaryLightFraction": 1, "timescale": 1}))
     for name, eye, low, high, fade, more in probes():
         out.append(M.entity(f"probe {name}", {**PROBE, **more, "origin": say(eye), "size_min": say(e - c for e, c in zip(eye, low)), "size_max": say(c - e for e, c in zip(eye, high)),
                                               "blend_mins": say((fade[0], fade[2], 4)), "blend_maxs": say((fade[1], fade[3], 4))}))
+    fog_common = {"classname": "volume_worldfog", "AUTO_PRIORITY": 1, "BANK_1": 1, "BANK_2": 1, "BANK_3": 1,
+                  "DISABLE_FOG": 0, "ENABLE_SUN_FOG": 1, "LIGHTSTATE_1": 1, "LIGHTSTATE_2": 0, "LIGHTSTATE_3": 0, "LIGHTSTATE_4": 0, "spawnflags": 6663}
+    for name, fsi, fogtime, box in (
+        ("fog_dusk_world", "zvonov_fog", 1.5, (-2752, -3712, -200, 2752, 2560, 1440)),
+        ("fog_crypt", "zvonov_fog_crypt", 1.8, (-820, -580, -160, 820, 720, 32)),
+    ):
+        out.append(M.entity(name, {**fog_common, "name": name, "fsi": fsi, **{f"fsi_{n}": fsi for n in range(1, 5)}, "fogtime": fogtime},
+                            [M.block(name, box, "fog")]))
     return out
 
 

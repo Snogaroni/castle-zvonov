@@ -16,6 +16,7 @@ import sys
 from itertools import combinations
 from math import atan2, cos, degrees, hypot, radians, sin
 
+import atmosphere as ATM
 import castle as C
 import ground as G
 import holes
@@ -44,7 +45,7 @@ TEXTURES = {
     "HOUSE_STONE": ("t7_stone_wall_medieval", 128),
     "PLINTH": ("t7_stone_wall_cut_fieldstone", 128),                  # the stone foot under every house
     "COBBLE": ("t7_stone_cobblestone_01", 96),
-    "FLAGSTONE": ("t7_stone_flagstone_floor_02", 128),
+    "FLAGSTONE": ("zvonov_wet_flagstone", 128),
     "HALL_FLOOR": ("t7_stone_gneiss_tile_irregular", 128),
     "SHINGLE": ("p7_vld_wood_shingles_01", 192),
     "WOOD": ("t7_wood_planks_rustic", 128),
@@ -53,7 +54,7 @@ TEXTURES = {
     "DOOR_WOOD": ("t7_wood_worn_dark_oak", 64),                       # warmer, so doors and shutters stand out
     "DARK_WOOD": ("t7_wood_planks_worn", 96),
     "BEAM": ("t7_wood_beam_worn_oak_bleached_dark", (32, 128)),       # a tall picture: 32 across, 128 along the grain
-    "DIRT": ("t7_dirt_grassy_forest_ground", 128),
+    "DIRT": ("zvonov_wet_dirt", 128),
     "GRASS_PATCH": ("t7_grass_crab_low_sparse_green_blend", 160),     # the same with soft edges, in the yards
     "GRASS": ("t7_grass_crab_low_sparse_green", 160),
     "IRON": ("t7_metal_worn_painted_graphite_dirty", 64),
@@ -525,6 +526,18 @@ def build():
             world.append(M.sheet(f"grass {n}", texture, [[(x, y, z, solid, x * M.COPY / size, y * M.COPY / size, x, y) for x, y, z, solid in row] for row in rows]))
     for path in G.PATHS:
         world.extend(_path(path))
+    for name, poly, z1, z2, stuff in ATM.SWELLS:
+        paint = STUFF[stuff] if stuff in STUFF else TEXTURES[stuff]
+        add_solid_poly(name, poly, z1, z2, paint, paint, paint)
+    for name, tex, x, y, z, w, h, yaw in ATM.DECALS:
+        a = radians(yaw)
+        ux, uy = cos(a) * w / 2, sin(a) * w / 2
+        vx, vy = -sin(a) * h / 2, cos(a) * h / 2
+        p00 = (round(x - ux - vx, 2), round(y - uy - vy, 2), round(z + 0.45, 2))
+        p10 = (round(x + ux - vx, 2), round(y + uy - vy, 2), round(z + 0.45, 2))
+        p01 = (round(x - ux + vx, 2), round(y - uy + vy, 2), round(z + 0.45, 2))
+        p11 = (round(x + ux + vx, 2), round(y + uy + vy, 2), round(z + 0.45, 2))
+        world.append(M.sheet(name, tex, M.whole([[(*p00, 255, 0, 1), (*p01, 255, 0, 0)], [(*p10, 255, 1, 1), (*p11, 255, 1, 0)]])))
 
     # --- 2. Concentric Curtain Walls, 4-Level Castle Keep Walls, Parapets & Clips ----------
     for idx, w in enumerate(L.WALLS):
@@ -790,13 +803,13 @@ def build():
     # --- 9. Torches, their light, and the light probes (tools/light.py) ------------------------
     things += light.things()
 
-    first = M.entity("world", {"classname": "worldspawn", "fsi": "default", "gravity": 800, "lutmaterial": "luts_t7_default"}, world)
+    first = M.entity("world", {"classname": "worldspawn", "fsi": "zvonov_fog", "gravity": 800, "lutmaterial": "luts_t7_default"}, world)
     return M.document([first, *things]), solid_polys
 
 
 # --- Automated Checks (3D SAT Polygon Overlap + Door Raycast + Zone Script) ----------------
 
-UNSEEN = {CLIP, HIDDEN, "clip_slick", "trigger", "volume", "origin"}
+UNSEEN = {CLIP, HIDDEN, "clip_slick", "trigger", "volume", "origin", "fog"}
 
 
 def polys_overlap(a, b, eps=-0.25):

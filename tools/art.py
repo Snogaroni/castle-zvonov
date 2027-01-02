@@ -45,10 +45,16 @@ CLOTHS = {
     "zvonov_copper": ("t7_metal_paint_worn_white", dict(colorTint="0.52 0.22 0.10 1", specColorTint="0.80 0.46 0.30 1")),
     "zvonov_tonic": ("t7_cloth_canvas_dirty_01", dict(colorTint="0.24 0.55 0.10 1")),
 }
-# Cobbles for the paths in tools/ground.py, which fade out into the dirt at their edges. Changed the same way Treyarch's own ground that fades is
+# Wet dusk ground materials: cobbles, dirt, and outdoor flagstones pick up a cold damp sheen
 GROUND = {
-    "zvonov_cobble_path": ("t7_rock_cobblestone_round", dict(materialType="lit_decal_reveal_plus", materialCategory="Decal", layerSortDecal="Gravel", alphaRevealMap="i_t7_rock_cobblestone_round_r",
-                                                             alphaRevealRamp="0.5", alphaRevealSoftEdge="0.2", filterReveal="aniso2x (mip linear)")),
+    "zvonov_cobble_path": ("t7_rock_cobblestone_round", dict(
+        materialType="lit_decal_reveal_plus", materialCategory="Decal", layerSortDecal="Gravel",
+        alphaRevealMap="i_t7_rock_cobblestone_round_r", alphaRevealRamp="0.5", alphaRevealSoftEdge="0.2", filterReveal="aniso2x (mip linear)",
+        glossSurfaceType="<custom>", glossRangeMin=2, glossRangeMax=11, specColorTint="0.78 0.85 0.95 1")),
+    "zvonov_wet_dirt": ("t7_dirt_grassy_forest_ground", dict(
+        colorTint="0.76 0.78 0.80 1", glossSurfaceType="<custom>", glossRangeMin=1, glossRangeMax=7, specColorTint="0.72 0.78 0.88 1")),
+    "zvonov_wet_flagstone": ("t7_stone_flagstone_floor_02", dict(
+        colorTint="0.84 0.87 0.92 1", glossSurfaceType="<custom>", glossRangeMin=2, glossRangeMax=11, specColorTint="0.78 0.85 0.95 1")),
 }
 # The paintings in tools/pictures, painted for this map: ours in every way, using Treyarch's matte woven canvas settings
 PAINTINGS = {f"zvonov_{name}": name.replace("_", "-") for name in V.PAINTINGS}
@@ -389,7 +395,7 @@ HEAD, SETTING = re.compile(r'\s*"([^"]+)"\s*([(\[])\s*"([^"]+)"'), re.compile(r'
 def stock(tools):
     """Read some of the Mod Tools' own lists. Returns a function that gives an entry with all its settings filled in."""
     files = [*sorted((tools / "texture_assets").glob("*.gdt")), tools / "model_export" / "t7_techart_props.gdt", tools / "model_export" / "t6_mp_nuketown_2020_props.gdt", tools / "source_data" / "ssi.gdt",
-             tools / "model_export" / "t7_props" / "p7_picture_frame_set" / "p7_picture_frame_set.gdt"]
+             tools / "source_data" / "fog.gdt", tools / "model_export" / "t7_props" / "p7_picture_frame_set" / "p7_picture_frame_set.gdt"]
     found = {}
     for path in files:
         here = None
@@ -414,7 +420,7 @@ def listing(tools, wears):
     def entry_for(name, kind, base, changes):
         rows = {**entry(base), **changes}
         out.append(f'\t"{name}" ( "{kind}.gdf" )\n\t{{\n' + "".join(f'\t\t"{k}" "{v}"\n' for k, v in rows.items()) + "\t}\n")
-    for kind, group in (("ssi", light.SUN), ("material", {**light.SKY, **PAINTS, **CLOTHS, **GROUND}), ("xmodel", light.SKYBOX)):
+    for kind, group in (("ssi", light.SUN), ("fog", light.FOG), ("material", {**light.SKY, **PAINTS, **CLOTHS, **GROUND}), ("xmodel", light.SKYBOX)):
         for name, (base, changes) in group.items():
             entry_for(name, kind, base, changes)
     for name, file in PAINTINGS.items():

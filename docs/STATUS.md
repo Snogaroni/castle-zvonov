@@ -2,7 +2,7 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 0.25 oil-on-canvas portraits and full-body Mad King in browser castle (not built for the game yet)
+**Last changed:** 1 January 2027, 0.25 foggy dusk, lighting moods, swells, and oil-on-canvas portraits in browser castle (not built yet)
 
 ## What works now (Version 0.24: built and in the game)
 
@@ -42,7 +42,7 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - the power switch working in its new spot, and all the gates opening, including the 2 Crypt gates once the power is on
 
 ## Made, not built for the game yet
-- **0.25, in the browser castle:** Repainted all 3 Mad King busts as aged matte oil-on-canvas paintings, added the full-body sword-as-cane portrait (`king_full`) in the 4 large gallery spots, and switched the BO3 portrait material to matte woven canvas (`t7_cloth_canvas_dirty_01`). 25,803 brushes, 0 problems. `tools/art.py` scratch test passed (4 paintings).
+- **0.25, in the browser castle:** Matte oil-on-canvas portraits + `king_full` + matte BO3 canvas material, cold wet foggy dusk (`mobile_safehouse_twilight`, `zvonov_fog` + `zvonov_fog_crypt` `volume_worldfog` volumes, 51 weather/mist/drip/ember FX, wet cobble/dirt/flagstone sheen, puddles & dark Crypt trails), per-area lighting moods, and gentle walk-over swells + Wall Walk duckboards + North Abbey ruins (`tools/atmosphere.py`). 25,901 brushes, 0 problems, all layout/script/art/walk/jump checks pass.
 
 ## Next
 

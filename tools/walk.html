@@ -637,25 +637,26 @@ function perkArt(name) {
 
 // ---- Drawing (WebGL 2) ---------------------------------------------------------------------
 const view = $('view'), gl = view.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
-const SUN = norm([-0.55, -0.45, 0.70]);
+const SUN = norm([-0.68, -0.58, 0.36]);
 let showLabels = true, draw = () => {}, castShadows = () => {}, sharp = 1;
 
 const COMMON = `
-  const vec3 SUN = vec3(${SUN.map(v => v.toFixed(4)).join(',')}), HAZE = vec3(.72,.73,.75);
+  const vec3 SUN = vec3(${SUN.map(v => v.toFixed(4)).join(',')}), HAZE = vec3(.22,.28,.38);
   uniform float uTime;
   float hash(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
   float noise(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
   float fbm(vec2 q) { return noise(q) * .55 + noise(q * 2.1 + 7.) * .28 + noise(q * 4.3 + 3.) * .17; }
   vec3 sky(vec3 d) {
     float s = max(dot(d, SUN), 0.);
-    vec3 c = mix(HAZE, vec3(.24, .37, .56), pow(clamp(d.z, 0., 1.), .52)) + vec3(1., .80, .52) * (pow(s, 360.) * 2. + pow(s, 10.) * .18);
+    vec3 c = mix(HAZE, vec3(.07, .10, .18), pow(clamp(d.z, 0., 1.), .48)) + vec3(.58, .54, .62) * (pow(s, 140.) * .55 + pow(s, 8.) * .16);
     if (d.z > .01) {
-      vec2 q = d.xy / (d.z + .14) * 1.4 + uTime * .003;
-      c = mix(c, vec3(.86, .84, .82) - .14 * fbm(q * 2.5), smoothstep(.42, .74, fbm(q * 1.1 + fbm(q * .6) * .85)) * smoothstep(.01, .2, d.z) * .88);
+      vec2 q = d.xy / (d.z + .16) * 1.35 + uTime * .005;
+      float cl = smoothstep(.28, .72, fbm(q * 1.15 + fbm(q * .65) * .95));
+      c = mix(c, mix(vec3(.14, .18, .26), vec3(.34, .40, .49), .35 + .65 * fbm(q * 2.6)), cl * smoothstep(.01, .16, d.z) * .94);
     }
     return c;
   }
-  vec3 hazy(vec3 c, float d) { return mix(c, HAZE, 1. - exp(-pow(d / 7400., 1.6))); }`;
+  vec3 hazy(vec3 c, float d) { return mix(c, HAZE, 1. - exp(-pow(d / 3400., 1.45))); }`;
 
 const SHADE = `
   uniform highp sampler2DShadow uShadow;
@@ -813,9 +814,10 @@ function setUpDrawing() {
         rock = mix(c * .55, rock, mix(stone, .78, far));
         c = mix(c, rock, path);
         n = normalize(n + vec3(lean * 1.1 * stone * path * close, 0.));
-        float wet = smoothstep(.46, .66, m.g + (a - .5) * .28);
+        float wet = smoothstep(.42, .64, m.g + (a - .5) * .30);
         vec3 r = reflect(-e, vec3(0., 0., 1.));
-        c = mix(c, mix(vec3(.20, .18, .15), sky(r), .45), wet * .65);
+        c = mix(c, mix(vec3(.09, .11, .14), sky(r), .58), wet * .76);
+        shine = max(shine, .18 + wet * .45);
       } else if (vPat == 14 || vPat == 5) { // Castle ashlar masonry stone
         // Every face gets its own flat direction along it, so stones keep their size around curves
         vec3 g = cross(dFdx(vPos), dFdy(vPos)); float turn = floor(atan(g.y, g.x) / 6.28318 * 128. + .5) * 6.28318 / 128.;
@@ -840,13 +842,14 @@ function setUpDrawing() {
         vec2 lean = sign(q) * max(k + round_ * .5, 0.); lean /= max(length(lean), .001);
         n = normalize(n + (T * lean.x + B * lean.y) * lip * .5 + (T * (grit - .5) + B * (noise(uv / 2.3 + 50.) - .5)) * .28 * close);
         if (!indoors) {
-          float damp = vNor.z < -.6 ? -.2 : up ? .13 : .07 + .09 * step(.3, vNor.y) + .25 * (1. - smoothstep(50., 140., vPos.z));
+          float damp = vNor.z < -.6 ? -.2 : up ? .18 : .12 + .10 * step(.3, vNor.y) + .30 * (1. - smoothstep(50., 160., vPos.z));
           float moss = smoothstep(.70 - damp, .92 - damp, fbm(uv / 30. + 90.) + .12 * joint + .10 * (grit - .5));
           float lichen = smoothstep(.70, .76, noise(uv / 8. + 130.)) * smoothstep(.45, .65, noise(uv / 60. + 70.));
-          float rain = up ? 0. : smoothstep(.52, .80, noise(vec2(u / 7., v / 130.))) * (.5 + .5 * noise(uv / 25.));
-          c = mix(c, c * vec3(.58, .57, .55), rain * (.55 - .35 * far));
-          c = mix(c, vec3(.60, .58, .44) * (.85 + .3 * grit), lichen * .42);
-          c = mix(c, vec3(.20, .26, .11) * (.7 + .6 * grit), moss * (vPos.z > 440. ? .35 : .62) * (1. - .45 * far));
+          float rain = up ? .32 : smoothstep(.44, .76, noise(vec2(u / 7., v / 130.))) * (.55 + .45 * noise(uv / 25.));
+          c = mix(c, c * vec3(.56, .60, .66), rain * (.62 - .30 * far));
+          c = mix(c, vec3(.56, .56, .44) * (.85 + .3 * grit), lichen * .38);
+          c = mix(c, vec3(.16, .24, .11) * (.7 + .6 * grit), moss * (vPos.z > 440. ? .35 : .66) * (1. - .42 * far));
+          shine = max(shine, up ? .26 : .14 * rain);
         }
       } else if (vPat == 3 || vPat == 4) {
         float q = up ? (vPat == 3 ? vPos.y : vPos.x) : along, v = up ? (vPat == 3 ? vPos.x : vPos.y) : vPos.z, id = floor(q / 9.);
@@ -875,11 +878,15 @@ function setUpDrawing() {
         c = mix(c * vec3(.72, .68, .60), c, smoothstep(0., 70., vPos.z));
       }
       float s = sunlit(vSun), facing = dot(n, SUN), direct = max(mix(facing, 1., wrap * .5), 0.) * (vPat == 9 ? .35 + .65 * s : s);
-      vec3 light = indoors ? vec3(.84, .76, .66) * (.78 + .22 * n.z) + vec3(1., .86, .62) * .28 * max(dot(n, e), 0.) * pow(clamp(1. - d / 640., 0., 1.), 1.3)
-                           : vec3(.48, .54, .64) * (.70 + .30 * n.z) * low + vec3(.17, .16, .12) * (.5 - .5 * n.z);
-      light += vec3(1.06, .91, .70) * direct;
-      c = c * light + vec3(1., .92, .76) * shine * s * pow(max(dot(reflect(-SUN, n), e), 0.), 26.);
-      colour = vec4(hazy(c, d), 1.);
+      bool crypt = vPos.z < 10. && vPos.y > -600. && vPos.y < 700.;
+      vec3 inAmb = crypt ? vec3(.52, .56, .70) * (.72 + .28 * n.z) + vec3(.78, .66, .52) * .22 * max(dot(n, e), 0.) * pow(clamp(1. - d / 540., 0., 1.), 1.3)
+                         : vec3(.86, .72, .56) * (.76 + .24 * n.z) + vec3(1., .80, .50) * .32 * max(dot(n, e), 0.) * pow(clamp(1. - d / 680., 0., 1.), 1.3);
+      vec3 light = indoors ? inAmb
+                           : vec3(.30, .38, .52) * (.68 + .32 * n.z) * low + vec3(.11, .13, .16) * (.5 - .5 * n.z);
+      light += (indoors ? vec3(.90, .74, .54) : vec3(.56, .64, .78)) * direct;
+      c = c * light + (indoors ? vec3(1., .84, .60) : vec3(.66, .76, .92)) * shine * (.25 + .75 * s) * pow(max(dot(reflect(-SUN, n), e), 0.), 20.);
+      float groundFog = indoors ? 0. : (1. - smoothstep(10., 180., vPos.z)) * (1. - exp(-d / 1600.)) * .32;
+      colour = vec4(mix(hazy(c, d), HAZE, groundFog), 1.);
     }`);
   const depth = program(`layout(location=0) in vec3 aPos; uniform mat4 uSun; void main() { gl_Position = uSun * vec4(aPos, 1.); }`, `void main() {}`);
   const heavens = program(`out vec2 vAt; void main() { vAt = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); gl_Position = vec4(vAt, 1., 1.); }`,
@@ -891,7 +898,7 @@ function setUpDrawing() {
       vec3 q = aPos; float d = distance(q.xy, uEye.xy), keep = 1. - smoothstep(900., 1500., d);
       q.z += 0.; q.xy += aTip * vec2(sin(uTime * 1.7 + q.x * .013 + q.y * .021), cos(uTime * 1.3 + q.x * .017)) * 2.5 * keep;
       vCol = aCol; vFar = d; vSun = uSun * vec4(aPos.xy, aPos.z + 4., 1.); gl_Position = keep < .02 ? vec4(2., 2., 2., 1.) : uView * vec4(q, 1.);
-    }`, COMMON + SHADE + `in vec3 vCol; in vec4 vSun; in float vFar; out vec4 colour; void main() { colour = vec4(hazy(vCol * (vec3(.50, .54, .58) + vec3(.78, .70, .52) * sunlit(vSun)), vFar), 1.); }`);
+    }`, COMMON + SHADE + `in vec3 vCol; in vec4 vSun; in float vFar; out vec4 colour; void main() { colour = vec4(hazy(vCol * (vec3(.28, .35, .46) + vec3(.38, .44, .54) * sunlit(vSun)), vFar), 1.); }`);
   const card = program(`
     layout(location=0) in vec2 aPos; uniform mat4 uView, uSun; uniform vec3 uAt, uSide, uUp; out vec2 vUv; out vec4 vSun; out vec3 vPos;
     void main() { vUv = vec2(aPos.x + .5, .5 - aPos.y); vPos = uAt + uSide * aPos.x + uUp * aPos.y; vSun = uSun * vec4(vPos + normalize(cross(uSide, uUp)) * 3., 1.); gl_Position = uView * vec4(vPos, 1.); }`,
