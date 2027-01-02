@@ -8,7 +8,7 @@ Every version of Castle Zvonov, newest first.
 
 ## 0.25: The Mad King in the round, oil portraits, and a cold foggy dusk
 
-*Being made*
+*1 January 2027, 8:27 PM*
 
 - **A real statue of King Snogomir:** The blocky figure in the South Gate Yard is gone. He's sculpted now, from his own portrait: shaved sides, big beard, huge grin, crown, fur cape, chains, and his hand on his greatsword like a cane. The stone was painted once, and two hundred winters have worn it off.
 - **What people think of him:** HE WOKE THEM is still nailed under his name, and somebody put up a board that says HIS IDEA. The eggs and the cabbage are still there too.
@@ -20,7 +20,7 @@ Every version of Castle Zvonov, newest first.
 - **Area-by-area lighting moods:** Each doorway now shifts color and contrast — warm golden candlelight in the Great Chapel Hall and Gallery, fiery orange Forge and rooftop beacon, alchemical green around Brother Havel's still, moodier South Gate market lanterns, cold moonlit blue Graveyard and Charnel Tower, golden Bell Tower landmark glow, and deep Crypt shadows lit by cold spectral blue-violet around Pack-a-Punch.
 - **Dark storytelling decals:** Added scorch marks under furnaces and fires, damp moss and muddy footprints, and dragged blood trails from the Crypt tombs toward Pack-a-Punch and the Bone Tunnel.
 - **Subtle elevation changes and broken straight runs:** Added `tools/atmosphere.py` with gentle walk-over cobbled crowns across the yards, Crypt flagstone heaves, wet timber duckboards on the Wall Walk and balcony, and two off-axis mossy cloister ruin clusters in the wide North Abbey lawn (loop widths kept `>= 112`).
-- **BO3 map:** 25,845 brushes, 0 problems. Not built for the game yet.
+- **BO3 map:** 25,845 brushes, 0 problems. Compile, Light, and Link finished with no errors, and the zombies' paths reach every area, house, stair, and spawn point. Not playtested yet.
 
 ## 0.24: The West Herbary Yard, and Brother Havel's testers
 

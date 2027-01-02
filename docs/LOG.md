@@ -2,7 +2,7 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
-## 1 January 2027: v0.25 the sculpted statue, and the crown in the portraits (not built for the game yet)
+## 1 January 2027, 8:27 PM: v0.25 the sculpted statue, the crown in the portraits, and the build
 
 - **Asked for:** "Add the statue first." Then, on the drafts: it must look like him, keep his beard, ears, and earrings apart, no bell badge on the robe, bigger, higher, finished ears, and no arm through the robe. "Use faded paint." Also: the crown floats on his head in the portraits.
 - **Statue:** New `tools/statue/`, a small sculptor that runs in the browser (`py tools/statue/serve.py`, about 70 seconds). It makes the shape, wears the paint off, and writes `king-statue.json` and two 2048 pictures (colour and finer shape). `tools/art.py` turns them into the model `zvonov_king_statue` with three materials (stone, gilt, iron) and smaller versions for far away. 34,231 triangles, 113 tall, on the old pedestal (`_statue()` in `tools/gateyard.py`). The same invisible block around it, 12 higher. The brush-built figure is gone.
@@ -10,9 +10,10 @@ Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md
 - **Browser castle:** It draws the real model with its pictures, shadow, and lamp. The file went from 3.9 to 5.5 MB.
 - **Portraits:** The crown sits on his head in all four (`tools/pictures/king*.png`) and in `docs/images/mad-king*.jpg`.
 - **Checked:** Layout, holes, light, and script checks pass; 25,845 brushes, 0 problems. The model went through the Mod Tools' converter and read back with every triangle. 109 of 110 robot walks; the other one was a bad route of mine, straight into the crashed cart. Jump test from 371 spots: only the known pitch barrel. Pictures from every side. Retook five README pictures.
-- **Left over:** See it in the game. Build 0.25 when the user says so.
+- **Built:** List 5 s, Compile 81 s, Light 482 s, Link 162 s. No errors, and only the two expected warnings. The statue converted at all three sizes (34,231, 13,692, and 4,107 triangles) with both pictures. `tools/paths.py`: zombies can walk on 1463 of 1468 pieces of ground and reach 97 of 97 places. Saved in `D:\Castle Zvonov builds\0.25 (2027-01-01 8.27 PM)` and copied into the game. It's 4.3 GB (0.24 was 4.0).
+- **Left over:** Playtest. Three small flaws in `tools/atmosphere.py` are listed in `docs/STATUS.md`.
 
-## 1 January 2027: v0.25 matte oil-on-canvas portraits, full-body Mad King, foggy dusk, lighting moods, and swells (not built for the game yet)
+## 1 January 2027: v0.25 matte oil-on-canvas portraits, full-body Mad King, foggy dusk, lighting moods, and swells
 
 - **Asked for (after playing 0.24 + reviewing Jason Blundell's contest map critique):** Matte oil-on-canvas portraits + proud full-body sword-as-cane portrait; spooky cold wet slightly foggy dusk; area-by-area lighting transitions; subtle elevation changes & breaking long straight flat runs without big layout changes.
 - **Portraits:** Repainted `king`, `king_saint`, and `king_torn` as aged 14th-century medieval oil paintings on coarse woven linen (heavy impasto brushwork, craquelure, warm aged varnish, zero gloss). Painted `king_full` (crown-to-boots, right hand on his greatsword like a cane, left on his belt) and placed it in the 4 large gallery spots (`tools/gallery.py`: East Stair wall `106`, Armoury `78`, Library `64`, South Gallery `62`). Un-squashed `1024×1550` copies saved in `docs/images/mad-king.jpg` and `docs/images/mad-king-full.jpg`. Switched `tools/art.py` from `mtl_p7_picture_frame_art_modern_01` (`glass`) to matte woven canvas (`t7_cloth_canvas_dirty_01`, `glossRangeMax: 2`, `specAmount: 0.25`, cloth normal + cotton detail map). Retook `snogomirs-tomb.jpg`, `rooftop-feast.jpg`, and `lords-bedchamber.jpg`.

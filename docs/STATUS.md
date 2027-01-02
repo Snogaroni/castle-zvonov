@@ -2,9 +2,9 @@
 
 Every new chat reads this page first. Keep it accurate and under 60 lines. History goes in `docs/LOG.md`.
 
-**Last changed:** 1 January 2027, 0.25: the sculpted statue of King Snogomir, and his crown fixed in the portraits (not built for the game yet)
+**Last changed:** 1 January 2027, 8:27 PM: 0.25 built and copied into the game, not played yet
 
-## What works now (Version 0.24: built and in the game)
+## What works now (Version 0.25: built and in the game, not played yet)
 
 - **Central castle (`tools/castle.py`):** Twin-towered south gatehouse, 2 round and 2 eight-sided corner towers, curved north apse, east and west wings, 2 pointed prows.
   - **B1 Crypt (`crypt_zone`, Z -128):** Pack-a-Punch, 2 power-locked stairs (Doors 12 & 13). Door 12's winds down inside the Charnel Tower to the Bone Tunnel. Furnished (`tools/tombs.py`): ribbed vault, bell furnace around Pack-a-Punch, lords' tombs, sorting table, Dance of the Dead painting, bones, coffins.
@@ -19,14 +19,14 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
 - **Main gate and Village (`tools/village.py`, `village_zone`, Z 0):** a drawbridge (Door 20) over a curved ditch, an uneven Village behind a log palisade, a timber stair back over the wall (Door 21), and a tight stair inside the gatehouse (Door 18). 6 closed buildings; zombies climb out of the windows of 2 (Potter's House, Chandler's House).
 - **4 walk-in houses (Doors 22 to 25, 750 each), all furnished:** Bell Tavern (Stamin-Up), Weaver's Cottage (mystery box), Brewhouse (Mule Kick), Herbalist's House (mystery box).
 - **Browser castle (`docs/castle-3d.html`):** play-tested in Chrome. Works on phones, has an overview camera, and zombies follow on every floor.
-- **BO3 map source:** 25,803 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
+- **BO3 map source:** 25,845 brushes, 0 problems. Round arches, 21 iron gates (the 2 Crypt gates sink into the ground), 3 plank doors, full-length joists under floors 2 and 3, and stock barrels and crates in the Crypt (`PROPS` in `layout.py`). Textures are in `TEXTURES` in `greybox.py`. The power switch is on the Forge's north wall, just inside the balcony arches. About 1,100 brushes are walk-through worn stone (`WORN_STONE` in `layout.py`).
 - **Light (`tools/light.py`, `tools/art.py`):** 180 wall torches with flame, flicker, and shadows, 204 room probes, and our own sun and sky. The picture can brighten by 2.5 stops at most (it was 15).
-- **Last built on PC:** `Castle Zvonov 0.24` (1 Jan 2027, 5:34 PM, backed up in `D:\Castle Zvonov builds\0.24 (2027-01-01 5.34 PM)`): West Herbary Yard (`tools/herbary.py`), Snogomir's framed portraits (3 painted versions, 15 spots) and rename, bell tower braces, open round tower entrances, stair archways, and holes fixed (`tools/holes.py`). Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
+- **Last built on PC:** `Castle Zvonov 0.25` (1 Jan 2027, 8:27 PM, backed up in `D:\Castle Zvonov builds\0.25 (2027-01-01 8.27 PM)`). Full build, no errors, copied into the game. `tools/paths.py`: zombies reach 97 of 97 places. It still has **10,000 starting points for testing** (`level.player_starting_points` in `zm_zvonov.gsc`; take it out before 1.0).
 
 ## Not tried yet
 
 - **The statue, in the game:** its paint, its shine, and how dark his face is at dusk. The model converts with the Mod Tools' own program and reads back right, but nobody has seen it in BO3.
-- **0.25 (not built yet) & rest of 0.24:** User playtested 0.24 (liked the yard concepts & portraits, asked for matte oil portraits + full-body portrait + refined props + foggy dusk); still awaiting feedback on Crypt gate holes, bell tower braces, round tower entrances, stair archways, and 0.25's dusk/fog/swells/matte paintings once built.
+- **The rest of 0.25, and of 0.24:** User playtested 0.24 (liked the yard concepts & portraits, asked for matte oil portraits + full-body portrait + refined props + foggy dusk); still awaiting feedback on Crypt gate holes, bell tower braces, round tower entrances, stair archways, and 0.25's dusk/fog/swells/matte paintings.
 - **Everything in 0.23, in the game:** the frame rate with about 1,500 plants and the new roofs, how the soft-edged grass looks on the dirt, and zombies getting around the new clutter, Turnip's pen, and the hay wagon.
 - **The furnished top (0.21) and South Gate Yard (0.22), in the game:** the frame rate (the roof is the busiest view in the castle), the flags against the sky, zombies getting around the feast tables, crane, and crossbow, the new loop around the statue, and how dark the corners by the stalls and the toll booth are.
 - **The furnished Crypt (0.19) and Forge (0.20), in the game:** how dark the Crypt is, our own soot black, Pack-a-Punch under its hood, zombies between the tombs, and the loop around the furnace and pit.
@@ -42,14 +42,14 @@ Every new chat reads this page first. Keep it accurate and under 60 lines. Histo
   - zombies following around the balcony and up the stairs
   - the power switch working in its new spot, and all the gates opening, including the 2 Crypt gates once the power is on
 
-## Made, not built for the game yet
-- **0.25, in the browser castle (ready to build):** The sculpted statue, the crown seated in all four portraits, matte oil-on-canvas portraits + `king_full` + matte BO3 canvas material, cold wet foggy dusk (`mobile_safehouse_twilight`, `zvonov_fog` + `zvonov_fog_crypt` `volume_worldfog` volumes calibrated to EV 8.8, 51 weather/mist/drip/ember FX, wet cobble/dirt/flagstone sheen, puddles & dark Crypt trails), per-area lighting moods, and gentle walk-over swells + Wall Walk duckboards + North Abbey ruins (`tools/atmosphere.py`). 25,845 brushes, 0 problems, all layout/script/art/walk/jump checks pass.
+## New in 0.25
+- The sculpted statue, the crown seated in all four portraits, matte oil-on-canvas portraits + `king_full` + matte BO3 canvas material, cold wet foggy dusk (`mobile_safehouse_twilight`, `zvonov_fog` + `zvonov_fog_crypt` `volume_worldfog` volumes calibrated to EV 8.8, 51 weather/mist/drip/ember FX, wet cobble/dirt/flagstone sheen, puddles & dark Crypt trails), per-area lighting moods, and gentle walk-over swells + Wall Walk duckboards + North Abbey ruins (`tools/atmosphere.py`). 25,845 brushes, 0 problems, all layout/script/art/walk/jump checks pass.
 
 ## Next
 
-1. **Build `0.25` for the game** once the user says so (Radiant and BO3 closed), then the user playtests it. If that goes well: story, harder progression, and sound (`docs/PLAN.md`). Still waiting: refining the other prototype props and paintings.
-2. Build order (Radiant & BO3 closed): `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `py tools/paths.py "<Mod Tools>"`, stamp `0.25` in `CHANGELOG.md`, push, and `sync.ps1 release`. Note: `from-game` + `setup` + `map-to-game` send `skyboxmodel`/`ssi`/`fsi` in `zm_zvonov.map`, which `to-game` doesn't.
-3. Tune in-game light/fog after playtesting `0.25`: torches (`LAMP`/`_mood` in `tools/light.py`), exposure (`EYES` `evmin`/`evmax`), fog (`FOG` `zvonov_fog`/`zvonov_fog_crypt`), or textures (`tools/textures.json` + `docs/TEXTURES.md`).
+1. **The user plays `0.25`.** If it goes well: story, harder progression, and sound (`docs/PLAN.md`). Still waiting: refining the other prototype props and paintings. Small flaws to fix in `tools/atmosphere.py`: the west Abbey ruin touches the Charnel Tower's stair railing, a puddle hangs over the ditch's edge, and the footprints by the gate hang over a step.
+2. Build order (Radiant & BO3 closed): `sync.ps1 from-game`, `py tools/greybox.py setup`, `sync.ps1 map-to-game`, `sync.ps1 to-game`, `sync.ps1 build`, `sync.ps1 built-to-game`, `py tools/paths.py "<Mod Tools>"`, push (`build` stamps `CHANGELOG.md` itself), and `sync.ps1 release`. Note: `from-game` + `setup` + `map-to-game` send `skyboxmodel`/`ssi`/`fsi` in `zm_zvonov.map`, which `to-game` doesn't.
+3. Tune the in-game light and fog after the playtest: torches (`LAMP`/`_mood` in `tools/light.py`), exposure (`EYES` `evmin`/`evmax`), fog (`FOG` `zvonov_fog`/`zvonov_fog_crypt`), or textures (`tools/textures.json` + `docs/TEXTURES.md`).
 4. Furnish the last two story yards (North Abbey and Graveyard — gardens/clutter/ruins exist, no story yet) and replace the temporary Forge power switch with the waterwheel power quest.
 
 ## Good to know
