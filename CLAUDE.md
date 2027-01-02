@@ -66,7 +66,8 @@ This repo is worked on collaboratively with both **Claude** and **Antigravity** 
 | `tools/ground.py` | The curved cobblestone paths |
 | `tools/holes.py` | Finds faces the game doesn't draw that a player could see. `greybox.py` runs it on every map it makes |
 | `tools/paths.py` | After a build, checks that zombies can reach every area, house, and spawn point (`py tools/paths.py "<Mod Tools folder>"`) |
-| `tools/light.py`, `tools/art.py` | Light: sun, sky, torch spots, and light probes. Art: makes the torch model, its flame, and our sun settings in the Mod Tools (run by `sync.ps1 to-game`) |
+| `tools/atmosphere.py` | Cold foggy dusk atmosphere & flow-breakers: gentle walk-over cobbled swells, Wall Walk & balcony duckboards, North Abbey ruins, rain puddles, scorch/moss/Crypt blood decals, and 51 looping weather/mist FX |
+| `tools/light.py`, `tools/art.py` | Light: twilight sun/sky, `volume_worldfog` dusk & Crypt fog volumes, per-area torch moods, focal accents, ambient FX, and light probes. Art: makes the torch model, flame, matte oil paintings, wet ground materials, and sun/fog GDTs (run by `sync.ps1 to-game`) |
 | `tools/find_textures.py`, `tools/textures.json` | Lists castle textures in the Mod Tools (`docs/TEXTURES.md`), and swaps the ones the map uses |
 | `usermap/` | Our GSC/CSC scripts, sound config, and zone file |
 | `map/` | Copy of Radiant `.map` and generated `prefabs/blocks.map` |
