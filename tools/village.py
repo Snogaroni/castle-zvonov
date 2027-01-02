@@ -56,7 +56,7 @@ def r2(p):
     return round(p[0], 2), round(p[1], 2)
 
 
-PAINTINGS = ("king", "king_saint", "king_torn")   # in tools/pictures: a big one for the game and a small one for the browser
+PAINTINGS = ("king", "king_saint", "king_torn", "king_full")   # in tools/pictures: a big one for the game and a small one for the browser
 
 
 class At:

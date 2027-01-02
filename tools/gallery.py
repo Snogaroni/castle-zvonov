@@ -107,7 +107,7 @@ FRAME = "p7_picture_frame_fancy_05"   # the Mod Tools' dark wooden frame. It sta
 
 def portrait(a, w, z, high, look="king", d=0.0):
     """Snogomir, the Mad King, by a painter who was paid well: one flat picture in a wooden frame. z is the bottom of the
-    frame, and d is where its back is. look is a picture from tools/pictures: king, king_saint, or king_torn."""
+    frame, and d is where its back is. look is a picture from tools/pictures: king, king_saint, king_torn, or king_full."""
     k = high / 60.3
     a.model(FRAME, d, w - 22 * k, z, 90, round(k, 3))
     # Just in front of the frame's own picture, with its edges tucked into the slanting inside of the wood
@@ -147,7 +147,7 @@ def _runner():
 def _south():
     """Along the south wall: more of his face, and benches for looking down into the hall."""
     a = on(0, -480, N, "Gallery south")
-    for w, look in ((-606, "king"), (-378, "king_torn"), (378, "king_saint"), (606, "king")):
+    for w, look in ((-606, "king_full"), (-378, "king_torn"), (378, "king_saint"), (606, "king")):
         portrait(a, w, 46, 62, look)
     for w in (-492, 492):
         glaze(a, w, cloth="GREEN")
@@ -188,7 +188,7 @@ def _stair_tapestries():
         face("GOLD", [(w, z - 3), (w + 3, z), (w, z + 3), (w - 3, z)], 1)
 
     castle_tapestry(on(736, -218, W, "Tapestry"), -62, 62, 38, 138)
-    portrait(on(736, -45, W, "Tapestry"), 0, 34, 106)
+    portrait(on(736, -45, W, "Tapestry"), 0, 34, 106, "king_full")
 
 
 def _council():
@@ -315,7 +315,7 @@ def _library():
     glaze(w, -345, cloth="GREEN")
     glaze(w, -524, cloth="GREEN")
     window_seat(w, -380, -310, "GREEN")
-    portrait(w, -266, 46, 64)
+    portrait(w, -266, 46, 64, "king_full")
     # A reading table
     t = on(318, 522, N, "Library")
     table(t, -17, 17, -48, 48)
@@ -605,7 +605,7 @@ def _armour(a, d, w, cloth, sign):
 def _wings():
     """West: the armoury. East, around Juggernog: what he shot."""
     a = on(-768, 280, W, "Armoury")
-    portrait(a, 0, 44, 78)
+    portrait(a, 0, 44, 78, "king_full")
     for w, field, sign in ((-50, "GREEN", "cross"), (50, "GREEN", "band")):
         shield(a, 0, w, 84, field, sign)
     spears(a, 34, 74, 3)

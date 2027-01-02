@@ -50,9 +50,10 @@ GROUND = {
     "zvonov_cobble_path": ("t7_rock_cobblestone_round", dict(materialType="lit_decal_reveal_plus", materialCategory="Decal", layerSortDecal="Gravel", alphaRevealMap="i_t7_rock_cobblestone_round_r",
                                                              alphaRevealRamp="0.5", alphaRevealSoftEdge="0.2", filterReveal="aniso2x (mip linear)")),
 }
-# The paintings in tools/pictures, painted for this map: ours in every way, except that the settings start from Treyarch's own framed picture
+# The paintings in tools/pictures, painted for this map: ours in every way, using Treyarch's matte woven canvas settings
 PAINTINGS = {f"zvonov_{name}": name.replace("_", "-") for name in V.PAINTINGS}
-PAINTED = "mtl_p7_picture_frame_art_modern_01"
+PAINTED = "t7_cloth_canvas_dirty_01"
+PAINTED_IMG = "i_mtl_p7_picture_frame_art_modern_01_c"
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
 
@@ -417,8 +418,11 @@ def listing(tools, wears):
         for name, (base, changes) in group.items():
             entry_for(name, kind, base, changes)
     for name, file in PAINTINGS.items():
-        entry_for(f"i_{name}", "image", f"i_{PAINTED}_c", dict(baseImage=rf"texture_assets\\{NAME}\\{file}.tif", clampU=1, clampV=1))
-        entry_for(name, "material", PAINTED, dict(colorMap=f"i_{name}", surfaceType="cloth", glossRangeMax=9, glossRangeMin=3, usage="interior wall"))
+        entry_for(f"i_{name}", "image", PAINTED_IMG, dict(baseImage=rf"texture_assets\\{NAME}\\{file}.tif", clampU=1, clampV=1))
+        entry_for(name, "material", PAINTED, dict(
+            colorMap=f"i_{name}", colorTint="1 1 1 1", glossSurfaceType="<custom>",
+            glossRangeMin=0, glossRangeMax=2, specAmount=0.25, specColorTint="0.35 0.33 0.30 1",
+            detailScaleX=12, detailScaleY=18, detailScaleHeight=0.8, usage="interior wall"))
     entry_for(light.TORCH, "xmodel", "nt_2020_cardboardbox", dict(
         filename=rf"{NAME}\\{light.TORCH}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in wears), physicsPreset="", BulletCollisionLOD="None",
         autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))

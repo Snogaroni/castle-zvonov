@@ -153011,7 +153011,7 @@ guid "{12AAFC09-3210-582A-9C40-CB943AE81764}"
  {
  contents nonColliding;
  toolFlags;
-  zvonov_king
+  zvonov_king_full
   lightmap_gray
   2 2 0 8
   (
@@ -154875,7 +154875,7 @@ guid "{12AAFC09-3210-582A-9C40-CB943AE81764}"
  {
  contents nonColliding;
  toolFlags;
-  zvonov_king
+  zvonov_king_full
   lightmap_gray
   2 2 0 8
   (
@@ -162454,7 +162454,7 @@ guid "{12AAFC09-3210-582A-9C40-CB943AE81764}"
  {
  contents nonColliding;
  toolFlags;
-  zvonov_king
+  zvonov_king_full
   lightmap_gray
   2 2 0 8
   (
@@ -169262,7 +169262,7 @@ guid "{12AAFC09-3210-582A-9C40-CB943AE81764}"
  {
  contents nonColliding;
  toolFlags;
-  zvonov_king
+  zvonov_king_full
   lightmap_gray
   2 2 0 8
   (

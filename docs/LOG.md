@@ -2,6 +2,13 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 1 January 2027: v0.25 matte oil-on-canvas portraits and full-body Mad King (not built for the game yet)
+
+- **Asked for (after playing 0.24):** Make the portraits look like old matte painted canvas instead of glossy photos, and add a proud full-body portrait holding his sword like a cane for the larger paintings.
+- **Changed:** Repainted `king`, `king_saint`, and `king_torn` as aged 14th-century medieval oil paintings on coarse woven linen (heavy impasto brushwork, craquelure, warm aged varnish, zero gloss). Painted `king_full` (crown-to-boots, right hand on his greatsword like a cane, left on his belt) and placed it in the 4 large gallery spots (`tools/gallery.py`: East Stair wall `106`, Armoury `78`, Library `64`, South Gallery `62`). Un-squashed `1024×1550` copies saved in `docs/images/mad-king.jpg` and `docs/images/mad-king-full.jpg`. Switched `tools/art.py` from `mtl_p7_picture_frame_art_modern_01` (`glass`) to matte woven canvas (`t7_cloth_canvas_dirty_01`, `glossRangeMax: 2`, `specAmount: 0.25`, cloth normal + cotton detail map). Retook `snogomirs-tomb.jpg`, `rooftop-feast.jpg`, and `lords-bedchamber.jpg`.
+- **Checked:** `py tools/layout.py 3d` (`All checks passed.`), `py tools/greybox.py setup` (`25,803 brushes, 0 problems`), `tools/art.py` scratch test (`4 paintings`, verified `zvonov_king_full` matte canvas GDT fields), and visually inspected all 15 portraits in `frames.jpg`, close-ups in `frame-close.jpg`, and all 3 retaken README shots.
+- **Left over:** User review of the new paintings, then build 0.25 for BO3 (or continue with the 3D statue / realism upgrades first).
+
 ## 1 January 2027, 5:34 PM: v0.24 the West Herbary Yard, Mad King portraits, and 0.23 fixes
 
 - **Asked for:** "Furnish the West Herbary Yard next"

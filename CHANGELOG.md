@@ -6,6 +6,15 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.25: Matte oil-on-canvas portraits, and the full-body Mad King
+
+*Being made*
+
+- **Old oil-on-canvas paintings:** Repainted all three bust portraits (regular, haloed saint, and ripped claw-slash) with thick visible brushstrokes, fine age cracks, coarse woven linen texture, and warm aged varnish.
+- **No more glossy sheen in the game:** Switched the portrait material from Treyarch's glass-finished picture setting to matte dirty canvas (`t7_cloth_canvas_dirty_01`), with low gloss and a woven cloth bump map.
+- **Full-body portrait:** Painted a proud crown-to-boots portrait of King Snogomir resting his hand on his greatsword like a cane, hung in the four largest gallery spots (East Stair wall, Armoury, Library, and South Gallery).
+- **BO3 map:** 25,803 brushes, 0 problems. Not built for the game yet.
+
 ## 0.24: The West Herbary Yard, and Brother Havel's testers
 
 *1 January 2027, 5:34 PM*
