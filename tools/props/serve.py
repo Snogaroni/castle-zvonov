@@ -4,8 +4,8 @@
 
 Nothing to install. It uses the digital clay from tools/statue.
   letters.js  paints every sign: brush letters on worn boards, sheets, parchment, and brass. The words come from the map itself
-  props.js    A DRAFT that nothing uses yet: shapes for the practice dummies, Matous, bells, pies, awnings, and shields.
-              It has never been run. See "Handoff" in docs/STATUS.md
+  brush.js    paints the altar's three panels, its red cloth, the long rug, the ivy, the washing, and the stains on the floors and walls
+  props.js    the shapes of the practice dummies, Matous, bells, pies, awnings, shields, and the rest of the sculpted props
 It writes signs.json here and the pictures in tools/pictures. tools/art.py and tools/greybox.py put them in the game, and
 tools/scene.py in the browser castle. Do this again whenever a sign's words, size, or board change: the map stops with a message
 if a sign hasn't been painted.
@@ -21,7 +21,7 @@ from pathlib import Path
 HOME = Path(__file__).parent
 TOOLS = HOME.parent
 LOOKS = Path(tempfile.gettempdir()) / "zvonov-props"
-OURS = ("signs", "props")
+OURS = ("signs", "props", "altar", "stains", "hall-rug", "gallery-rugs", "ivy", "washing")
 
 
 def signs():

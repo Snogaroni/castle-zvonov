@@ -2,6 +2,35 @@
 
 Newest first. `docs/STATUS.md` shows where things stand right now; `docs/PLAN.md` tracks the plan and designer notes.
 
+## 2 January 2027: handed to Antigravity, partway through 0.26.1
+
+- **Asked for (playing 0.26, pictures):** update the second floor's props and rug, the wardrobe, the books, the council table, green rug, and chandelier, and the solar's west side. Then real doors and windows on every house. Then: wrap up for Antigravity. The user's words are in `docs/PLAN.md`.
+- **Done:** the second-floor rugs (`galleryRugs()` in `tools/props/brush.js`, `RUGS` and `rug()` in `tools/gallery.py`), and the rooftop feast's rug.
+- **Sculpted, not in the map:** atlas 7 (25 props) and atlas 8 (19 props), all in `tools/props/rooms.js`. `tools/art.py` and `tools/scene.py` already know both atlases.
+- **To put them in:** use `a.model("zvonov_<name>", d, w, z, turn)` in `tools/gallery.py` in place of the blocks, keep every `a.block(...)`, and add an `xmodel,zvonov_<name>` line to the zone file for each. x is a prop's front and y its left, in inches.
+  - **Wardrobe:** `robestand` has its rail at z 66. Hang `robeking`, `robegreen`, `robecloak`, and `nightshirt` from z 66. Face the King's robe to the front and turn the others 48 to 62 degrees. Then `boots`, `redboots`, `pointyshoes`, `kinghat`, `hoodhat`, `mirror`.
+  - **Library:** `bookcase` (108 high, five shelves) and `bookcaselow` (88, four shelves). Shelves are at z 7, 27, 47, and so on. Each holds three of `books1` to `books5` at y 17, 0, and -17, x 1.6. `ladder` leans on the tall one. `books()` in `tools/hall.py` draws the old ones.
+  - **Council table:** `counciltable` (200 long, top at 31), with `valley` on it at z 31.
+  - **Chandelier:** `candlewheel` is 48 across, so its scale is r / 24. Hang `chain` (24 long) from the ring 30 above it. Keep the candle flames and `LAMPS` in `candle_wheel()` (`tools/village.py`).
+  - **Solar and windows:** `loom`, `spinwheel`, `yarnbasket`, `harp`, `cradle`, `screen` (104 wide), `windowseat` (66 wide) with `seatred` or `seatgreen` on it at z 17, `curtainred` and `curtaingreen` (they hang 130 down from the pole), and `stool` in place of every `p7_stool_round_wood`.
+  - **Bedrooms and bath:** `fourposter` (its head is at x -48), `cotred`, `cotgreen`, `pelt`, `furthrow`, `bathtub`, `bathtent` (its origin is 60 over the floor), `towelrail`, `basin`.
+- **Doors and windows are drawn in three places:** `_wall_building_brushes()` in `tools/greybox.py` (44 x 86 door, 24 x 30 shutters) for the houses against the wall; `shell()` in `tools/village.py` for the shut ones (doors 68 to 84 wide and 112 high, the barn's 148 x 126, windows 26 to 44 wide and 42 high); and the walk-in houses' windows in the same file (44 x 46, or 40 x 46 at the herbalist's).
+- **The doors you buy:** `door_leaves()` in `tools/village.py`, two 56 x 116 leaves per house and two 64 x 112 on the walks (`tools/walks.py`). The stock door script (`_zm_blockers.gsc`) also turns a `script_model`, so a sculpted leaf can swing. Put its origin on the hinge, and keep the separate clip brush.
+- **Quick drafts:** `http://localhost:8796/?run=props&only=props8&side=1024&just=valley,pelt` sculpts only those into `draft-preview-*.jpg` in under half a minute, and doesn't touch the finished files. Leave out `side` and `just` for the real thing, about two minutes.
+- **Checked:** layout (all passed), map builder (20,666 brushes, 0 problems), scripts, and a full trial run of the game art with all 121 props. The rugs and both atlases were looked at in pictures.
+- **Left over:** nothing is built. Zombies on the rolling ground and behind the High Table, and every see-through edge, are unproven until Compile.
+
+## 2 January 2027: for 0.26.1, the 12 notes from playing 0.26
+
+- **Asked for (playing 0.26, pictures):** see the rows for 0.26.1 in `docs/PLAN.md`.
+- **Ground:** new `tools/hills.py`. The slabs in `tools/atmosphere.py` are gone. Smooth sheets with no `contents` line are ground to walk on. `settle()` lifts everything that stands on them.
+- **Painted in the browser (`tools/props/brush.js`):** altar painting, altar cloth, rug, ivy, stains, washing. They're hung as bendy sheets from `SHEETS` in `tools/village.py`. `tools/art.py` makes their materials.
+- **Sculpted (`tools/props/`, atlas 6):** two guards, scarecrow, three tubs, two hens, beehive, clay pot. The old guard and the old vines are gone.
+- **Nothing floats:** `hung_wrong()` and `lying_wrong()` in `tools/greybox.py` check what hangs and what lies. A one-time search of 16,700 pieces found the rest: portcullis bars and spikes, the brooms, signs, three bows, heaps over the ditch.
+- **Also:** `tools/art.py` skips pictures that haven't changed. The browser castle's striped chapel floor was the indoor light starting at exactly floor height.
+- **Checked:** layout, map builder (20,706 brushes, 0 problems), scripts, and a trial run of the game art all pass. Pictures from about 60 spots looked at.
+- **Left over:** not built, and zombies on the rolling ground and behind the High Table are unproven until Compile.
+
 ## 1 January 2027, 11:25 PM: v0.26 — 69 sculpted props, 3 museum oil paintings, flush shields, siege decay & BO3 build
 
 - **Asked for:** Sculpt the South Gate Yard handoff props so they look natural with realistic wood grain, leafy cabbages, heraldic banners/flags, and weathered imperfections; add environmental storytelling & siege decay (blood trails, floor/corner debris, barricades, scaffolds, fences, creeping vines, fallen guards, sacked tavern, wall stains, sunrays, fog); replace the 3D-layered wall painting behind the High Table throne with an aged oil painting matching the portraits; ensure shields never float off walls/columns; add castle-at-night grounding (portcullis teeth, lamp posts, wall-foot drifts/shrapnel, wind-rippling banners); then run the BO3 build.

@@ -12,7 +12,7 @@ import random
 from math import cos, radians, sin
 
 import castle as C
-from village import FIRES, LAMPS, MODELS, PARTS, TORCHES, WALLS, At, bench, candles, chair, chest, keg_rack, r2, shelf, table
+from village import FIRES, LAMPS, MODELS, PARTS, SHEETS, TORCHES, WALLS, At, bench, candles, chair, chest, keg_rack, r2, shelf, table
 
 FLOOR = 64
 N, S, E, W = (0, 1), (0, -1), (1, 0), (-1, 0)
@@ -135,12 +135,15 @@ def crown(x, y, z, r, tag):
 # --- The nave ---------------------------------------------------------------------------------
 
 def _carpet():
-    strip = lambda stuff, x1, x2: PARTS.append(("prism", stuff, C.rect(x1, -462, x2, 374), FLOOR, FLOOR + 1.3, (0, 1)))
-    for stuff, x1, x2 in (("RED", -50, -45), ("LINEN", -45, -41), ("RED", -41, 41), ("LINEN", 41, 45), ("RED", 45, 50)):
-        strip(stuff, x1, x2)
-    for y in range(-408, 373, 104):
-        PARTS.append(("prism", "LINEN", [(0, y - 26), (17, y), (0, y + 26), (-17, y)], FLOOR + 1.3, FLOOR + 1.9, (0, 1)))
-        PARTS.append(("prism", "GREEN", [(0, y - 17), (11, y), (0, y + 17), (-11, y)], FLOOR + 1.9, FLOOR + 2.5, (0, 1)))
+    """The long rug up the middle, older than the bell. Its picture is two strips side by side: the south half, then the north half."""
+    rng = random.Random(12)
+    bumps = [(rng.uniform(-40, 40), rng.uniform(-440, 350), rng.uniform(9, 22), rng.uniform(.5, 1.5)) for _ in range(40)]
+    up = lambda x, y: .35 + min(1.6, sum(h * max(0, 1 - ((x - a) / r / 1.6) ** 2 - ((y - b) / r) ** 2) ** 2 for a, b, r, h in bumps))  # it's rucked up in places
+    for n in (0, 1):
+        ys = [-462 + 418 * (n + j / 32) for j in range(33)]
+        rows = [[(x, round(y, 2), round(FLOOR + up(x, y), 2), (n + (x + 50) / 100) / 2, 1 - j / 32) for j, y in enumerate(ys)] for x in range(-50, 51, 10)]
+        for k in (0, 16):
+            SHEETS.append((f"Hall rug {n} {k}", "hall_rug", [row[k:k + 17] for row in rows]))
 
 
 def _benches():
@@ -170,12 +173,8 @@ def _altar():
     for w in (-104, 104):  # a little column at each corner
         a.round("PLINTH", .5, w, 4, 9, 48, 4)
     a.box("RED", .2, 1.2, -92, 92, 11, 48)
-    for k in range(9):
-        w = -84 + 21 * k
-        a.front("GOLD", [(w - 5, 20), (w, 15), (w + 5, 20), (w, 25)], 1.2, 1.8)
-    bell_sign(a, 1.2, 0, 28, .62)
-    for s in (-1, 1):
-        cross_sign(a, 1.2, s * 52, 27, .62)
+    cloth = lambda w: 1.5 + .28 * sin(w * .19) + .16 * sin(w * .43 + 1)  # the painted cloth hangs in soft folds in front
+    SHEETS.append(("Altar cloth", "altar_cloth", [[(*a.spot(cloth(w), w), FLOOR + z, (92 - w) / 184, (48 - z) / 37) for z in (11, 23.3, 35.7, 48)] for w in range(92, -93, -8)]))
     a.box("LINEN", -46, 4.4, -66, 66, 54.5, 55.3)
     a.box("LINEN", 4, 5, -66, 66, 47, 55.3)
     for k in range(6):
@@ -207,22 +206,20 @@ def _altar():
     gable = lambda half, z1, z2, tip: [(-half, z1), (half, z1), (half, z2), (0, tip), (-half, z2)]
     a.front("DOOR_WOOD", gable(36, 66, 128, 154), back - 8, back)
     a.front("GOLD", gable(32, 70, 126.5, 149), back, back + .7)
-    a.front("RED", gable(28.5, 73.5, 125, 145), back + .7, back + 1.4)
-    bell_sign(a, back + 1.4, 0, 87, 1.9, thick=1.2)
-    for s in (-1, 1):  # rays of sound
-        for k in range(3):
-            t = radians(-12 + 26 * k)
-            p, q = (s * 20 * cos(t), 104 + 20 * sin(t)), (s * 25.5 * cos(t), 104 + 25.5 * sin(t))
-            a.rod("GOLD", (back + 1.9, *p), (back + 1.9, *q), .6)
+    a.front("RED", gable(28.5, 73.5, 125, 145), back + .7, back + 1.2)
+    # The painting, out of one picture 107 inches wide and 71.5 high: the bell in the middle, and an angel on each wing
+    def paint(name, ruler, d, edges, left, low):  # edges: (how far along, its bottom, its top), starting on the left as you look at it
+        spot = lambda w, z: (*ruler.spot(d, w), FLOOR + z, (left + edges[0][0] - w) / 107, 1 - (z - low) / 71.5)
+        SHEETS.append((name, "altar_painting", [[spot(w, z1), spot(w, z2)] for w, z1, z2 in edges]))
+    paint("Altar bell", a, back + 1.5, [(28.5, 73.5, 125), (0, 73.5, 145), (-28.5, 73.5, 125)], 0, 73.5)
+    for s in (-1, 1):
         wing = At(*a.spot(back - 4, s * 37), (a.nx * cos(radians(24)) - a.tx * s * sin(radians(24)), a.ny * cos(radians(24)) - a.ty * s * sin(radians(24))), FLOOR, TAG)
         side = lambda w1, w2, z1, z2, z3: [(s * w1, z1), (s * w2, z1), (s * w2, z3), (s * w1, z2)][::s]
         wing.front("DOOR_WOOD", side(0, 36, 66, 128, 112), -3, 0)
         wing.front("GOLD", side(3, 33, 69.5, 123.5, 110), 0, .7)
         wing.front("GREEN", side(5.5, 30.5, 72, 120, 108.5), .7, 1.3)
-        w = s * 18  # a mourner with a halo
-        wing.front("GOLD", [(w + 6.5 * cos(radians(45 * k + 22.5)), 102 + 6.5 * sin(radians(45 * k + 22.5))) for k in range(8)], 1.3, 1.8)
-        wing.front(("RED", "LINEN")[s > 0], [(w - 9, 74), (w + 9, 74), (w + 4, 97), (w - 4, 97)], 1.3, 2.4)
-        wing.front("RIDGE", [(w + 3.2 * cos(radians(60 * k)), 101 + 3.8 * sin(radians(60 * k))) for k in range(6)], 1.8, 2.8)
+        edges = [(30.5, 72, 108.5), (5.5, 72, 120)] if s > 0 else [(-5.5, 72, 120), (-30.5, 72, 108.5)]
+        paint(f"Altar angel {s}", wing, 1.5, edges, 57 if s > 0 else 82, 72)
     for s in (-1, 1):
         tall_candle(a, 12, s * 136)
     # A stand for the big book, beside the altar
@@ -329,28 +326,33 @@ def throne(a, d, w=0):
     a.model("zvonov_throne", d, w, 0)
 
 
+HIGH_TABLE = (-434, 608)         # the middle of its wall. The painting hangs there
+BEHIND_TABLE = 96                # how far the chairs are from that wall, so players and zombies can walk around the back
+
+
 def _high_table():
-    a = at(-434, 608, S, "High table")
-    table(a, 72, 106, -112, 112)
-    a.box("LINEN", 71, 107, -84, 84, 31, 31.8)
-    for d in (70.4, 106.6):
+    wall = at(*HIGH_TABLE, S, "High table")
+    castle_tapestry(wall, -78, 78, 56, 150)
+    a = at(HIGH_TABLE[0], HIGH_TABLE[1] - BEHIND_TABLE, S, "High table")  # d = 0 is the back of the chairs
+    table(a, 36, 70, -112, 112)
+    a.box("LINEN", 35, 71, -84, 84, 31, 31.8)
+    for d in (34.4, 70.6):
         a.box("LINEN", d, d + 1, -84, 84, 20, 31.8)
-    a.box("RED", 71, 107.8, -9, 9, 31.8, 32.3)
-    throne(a, 38)
+    a.box("RED", 35, 71.8, -9, 9, 31.8, 32.3)
+    throne(a, 2)
     for w in (-84, -46, 46, 84):
-        chair(a, 54, w, -1)
+        chair(a, 18, w, -1)
     for w in (-86, -46, 0, 46, 84):  # a meal nobody finished
-        plate(a, 82, w, 32 if abs(w) > 9 else 32.3, "BRASS" if w == 0 else "SILVER")
-        goblet(a, 91, w + 9, 32)
-    loaf(a, 92, -66, 32)
-    loaf(a, 86, 27, 32)
-    jug(a, 98, -24, 32)
-    jug(a, 97, 66, 32)
-    a.model("p7_basket_wood_round_01", 92, -101, 31, 0, .7)
+        plate(a, 46, w, 32 if abs(w) > 9 else 32.3, "BRASS" if w == 0 else "SILVER")
+        goblet(a, 55, w + 9, 32)
+    loaf(a, 56, -66, 32)
+    loaf(a, 50, 27, 32)
+    jug(a, 62, -24, 32)
+    jug(a, 61, 66, 32)
+    a.model("p7_basket_wood_round_01", 56, -101, 31, 0, .7)
     for w in (-34, 34):
-        candles(a, 97, w, 32)
-    a.block("table", 0, 110, -114, 114)
-    castle_tapestry(a, -78, 78, 56, 150)
+        candles(a, 61, w, 32)
+    a.block("table", 0, 74, -114, 114)
 
 
 def woven(a, w1, w2, z1, z2, field):

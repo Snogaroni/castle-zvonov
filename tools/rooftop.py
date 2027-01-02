@@ -12,10 +12,10 @@ from math import cos, hypot, pi, radians, sin
 import belltower as B
 import castle as C
 from forge import board, disc, paper, tun, write
-from gallery import carpet, cot, flat, hoop, portrait, ring
+from gallery import cot, flat, hoop, portrait, ring
 from hall import E, N, S, W, at, banner, bell_sign, goblet, jug, lectern, loaf, plate, spears, throne
 from tombs import rubble, turned
-from village import FIRES, PARTS, WALLS, bench, candles, chair, r2, table
+from village import FIRES, PARTS, SHEETS, WALLS, bench, candles, chair, r2, table
 
 FLOOR = 448
 made = []
@@ -152,6 +152,22 @@ def _tower_wall():
 
 # --- The feast --------------------------------------------------------------------------------
 
+def _red_carpet(a, d1, d2, w1, w2):
+    """The hall's rug has a sister up here. Both ends of its picture, joined where the pattern repeats. It has been rained on for weeks."""
+    n, m = 40, 7
+    for lo, hi in ((0, 10), (10, 20), (20, 30), (30, 40)):
+        rows = []
+        for j in range(m + 1):
+            row = []
+            for i in range(lo, hi + 1):
+                q, t = i / n, j / m
+                up = .4 + .7 * max(0, sin(i * 1.3 + j * .5)) * max(0, sin(i * .37 + 1)) + .5 * max(0, sin(j * 1.9 + i * .21)) * (q * 7 % 1)
+                half, down = (0, q * 628 / 418) if i < n / 2 or hi == n / 2 else (1, 1 - (1 - q) * 628 / 418)
+                row.append((*a.spot(d1 + (d2 - d1) * q, w1 + (w2 - w1) * t), round(a.z + up, 2), (half + t) / 2, 1 - down))
+            rows.append(row)
+        SHEETS.append((f"Roof carpet {lo}", "hall_rug", rows))
+
+
 def _feast():
     """Everybody was up here when the bell rang for the first time. Nobody has cleared the tables."""
     a = FEAST
@@ -233,7 +249,7 @@ def _feast():
     a.round("RED", t[0] + 15, t[1], 1.7, 34.5, 37.8, 1.2, 6)  # an apple in its mouth
     a.round("GOLD", 166, -190, 9, 31.7, 37, 9, 12)
     # The red carpet from the bell tower to his feet
-    carpet(a, 90, 574, -42, 42)
+    _red_carpet(a, 90, 574, -42, 42)
     for k in range(14):  # petals, and a goblet somebody dropped
         d, w = rng.uniform(100, 560), rng.uniform(-36, 36)
         turned(a, d, w, rng.uniform(0, 90)).loft(("GOLD", "LINEN", "GREEN")[k % 3], (-1.8, 1.8, -1.3, 1.3), (-1.2, 1.2, -.9, .9), 2, 2.8)
@@ -407,9 +423,9 @@ def _archery():
         arrow(a, (d, w, .6), (d + 12, w + 5, 22))
     a.block("between", 0, 20, -30, 30, 40)
     for s, k in ((-14, 0), (2, 1), (16, 2)):  # bows against the wall
-        for p, q in (((4, s, 6), (11, s + 3, 24)), ((11, s + 3, 24), (11, s + 3, 40)), ((11, s + 3, 40), (3, s, 58))):
+        for p, q in (((4, s, .6), (11, s + 3, 18.6)), ((11, s + 3, 18.6), (11, s + 3, 34.6)), ((11, s + 3, 34.6), (3, s, 52.6))):
             a.rod("DOOR_WOOD", p, q, .9)
-        a.rod("LINEN", (4, s, 6), (3, s, 58), .4)
+        a.rod("LINEN", (4, s, .6), (3, s, 52.6), .4)
 
 
 def _stones():

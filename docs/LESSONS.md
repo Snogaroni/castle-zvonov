@@ -95,3 +95,12 @@ What broke or surprised us, and how to avoid it. Every new chat reads this page 
 - **See-through pictures lose their colours:** Where nothing shows, a browser saves plain black, and the game then draws dark edges. Save the colours and the see-through part as two pictures (`signs.png` and `signs-see.png`). `tiff()` in `tools/art.py` puts them together.
 - **A see-through picture needs something behind it:** In the game, soft paint (`zvonov_signs`) is drawn onto what's behind it. A sign hanging in the open, like the HELP sheet, needs the cut-out material (`zvonov_signs_cut`).
 - **Changed a sign? Paint them again:** `py tools/props/serve.py`, open the page, and press the button. Each sign finds its picture by its size, board, and words. Never edit `signs.json` or `signs*.png` by hand.
+- **Ground you can walk on:** A `mesh` with no `contents` line is solid ground. Stack its rows to the east so it faces up. `nonColliding` ones are only for looks.
+- **Stock blood has no shape:** The stock blood pictures fill their whole square, so they show as squares. Use our own (`_stain` and `_splash` in `tools/atmosphere.py`).
+- **Which see-through material:** `t7_decal_signage_letters_upper_stencil` (`lit_alphatest_nocull`) has hard edges and shows from both sides: cloth, ivy, rugs. The `graffiti` one soaks into what's behind it: stains.
+- **Don't start a height test at floor height:** The browser castle's indoor light began at exactly 64, where the floor is, so rounding striped it. Leave an inch.
+- **The browser pane can't open files over 20 MB:** Serve `docs` instead (`castle` in `.claude/launch.json`).
+- **Draft one prop, not the whole atlas:** `&side=1024&just=boots` on the props page takes seconds. A full atlas takes about two minutes, longer while the game is running.
+- **Props can't reach past 130:** A model's numbers stop at 130 inches from its origin. Put a tall one's origin in its middle, like `bathtent`.
+- **One name, one file:** The scripts on the props page share their names. `rooms.js` had a second `along`, so the whole file silently didn't load. Read the console first.
+- **List an atlas in `tools/art.py` only once its pictures exist:** `to-game` reads them all.

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "painter", "runtimeExecutable": "py", "runtimeArgs": ["tools/props/serve.py"], "port": 8796 },
+    { "name": "castle", "runtimeExecutable": "py", "runtimeArgs": ["-m", "http.server", "8797", "--bind", "127.0.0.1", "--directory", "docs"], "port": 8797 }
+  ]
+}

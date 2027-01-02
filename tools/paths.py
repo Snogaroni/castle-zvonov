@@ -12,6 +12,7 @@ from pathlib import Path
 
 import belltower as B
 import castle as C
+import hall as H
 import layout as L
 import village as V
 import walks as W
@@ -109,7 +110,7 @@ def check(pieces, leads):
     spots.update({st.name: st.half_way() for st in L.WINDERS})
     spots.update({f"{w.tag} {what}": ((w.west + w.east) / 2, y, z) for w in W.WALKS for what, y, z in (("middle", (w.start + w.door) / 2, 256), ("landing", w.down + 50, 208))})
     spots.update({"the Bone Tunnel": (W.TX, 1000, W.CRYPT), "the Bell Tower's gallery, east": (B.X + 260, B.Y, B.FLOOR), "the Bell Tower's gallery, west": (B.X - 260, B.Y, B.FLOOR),
-                  "the drawbridge": (0, (V.OUT + V.BANK) / 2, 0)})
+                  "the drawbridge": (0, (V.OUT + V.BANK) / 2, 0), "behind the High Table": (H.HIGH_TABLE[0], H.HIGH_TABLE[1] - H.BEHIND_TABLE / 2, 64)})
     spots.update({f"in front of {w['id']}": (*w["front"], w["z"]) for w in V.WINDOWS})
     spots.update({f"spawn {s.name}": (s.x, s.y, s.z) for some in L.SPAWNS.values() for s in some if s.kind != "window"})
     todo = [under(*L.home3_of("start_zone"))]

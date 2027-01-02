@@ -63,6 +63,12 @@ SIGNS = []      # painted boards, sheets, and words. tools/props paints them all
 PAINTINGS = ("king", "king_saint", "king_torn", "king_full", "castle_painting", "hunt_painting", "bell_painting")   # in tools/pictures: a big one for the game and a small one for the browser
 
 
+EARTH = []      # (name, rows of points (x, y, z)): soft heaps and ridges of earth that you walk through
+SHEETS = []     # (name, picture, rows of points (x, y, z, across, down)): bendy sheets with one of these pictures on them. 0 to 1 is the whole picture
+# Painted by tools/props/brush.js into tools/pictures. cut: with holes and edges you can see past. see: soft edges, like a stain
+LAID = {"altar_painting": "solid", "altar_cloth": "solid", "hall_rug": "cut", "gallery_rugs": "cut", "ivy": "cut", "stains": "see", "washing": "cut"}
+
+
 class At:
     """A house's own ruler: d is out from its back wall towards the door, w is along it. Heights are from its floor."""
 
@@ -1194,12 +1200,20 @@ def _gardens():
         n = round(deep / 34)
         for k in range(n):
             d = -d2 + deep * (k + .5) / n
-            a.loft("DIRT", (d - 13, d + 13, -w2 + 10, w2 - 10), (d - 7, d + 7, -w2 + 14, w2 - 14), -2, 6)
-            m = round((wide - 40) / 26)
+            rng = random.Random(f"{name} {k}")
+            ridge, long = [], wide - 18
+            for i in range(round(long / 9) + 1):  # earth hoed up into a ridge, with clods in it
+                w = -long / 2 + i * long / round(long / 9)
+                end = min(1, (long / 2 - abs(w)) / 12)
+                ridge.append([(*a.spot(d + u * 17, w), round(-1 if abs(u) == 1 or end <= 0 else end * (7 * (1 - u * u) ** 1.3 + rng.uniform(-.9, 1.1)), 2)) for u in (-1, -.72, -.45, -.2, 0, .2, .45, .72, 1)])
+            EARTH.append((f"{name} garden row {k}", ridge))
+            m = round((wide - 40) / 23)
             for i in range(m):
-                w = -w2 + 22 + (wide - 44) * (i + .5) / m
-                a.round("HERB" if k % 2 else "GREEN", d, w + (k % 2) * 4, 5.5 + (i + k) % 3, 5, 9, 8 + (i + k) % 3, 7)
-                a.round("HERB" if k % 2 else "GREEN", d, w + (k % 2) * 4, 8 + (i + k) % 3, 9, 15, 3, 7)
+                w = -w2 + 22 + (wide - 44) * (i + .5) / m + rng.uniform(-2, 2)
+                if rng.random() < .1:  # something got this one
+                    a.model("p7_foliage_grass_dry_03", d, w, 4, rng.randrange(360), .5)
+                    continue
+                a.model("zvonov_cabbage", d + rng.uniform(-2, 2), w, 4.6, (rng.uniform(-9, 9), rng.randrange(360), rng.uniform(-9, 9)), round(rng.uniform(1.15, 1.75), 2))
         corners = [(-d2, -w2), (-d2, w2), (d2, w2), (d2, -w2)]
         for (da, wa), (db, wb) in zip(corners, corners[1:] + corners[:1]):
             n = round(hypot(db - da, wb - wa) / 60)

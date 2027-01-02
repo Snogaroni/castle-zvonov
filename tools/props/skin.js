@@ -50,7 +50,7 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
   switch (t.stuff) {
     case 'wood': {
       // High-contrast visible medieval oak wood grain: cathedral rings, fibers, knots, checks & weathered edges
-      const F = (seed >= 5 && seed <= 7 && Math.abs(n[1]) > .7) ? [[1, 0, 0], [0, 0, 1], [0, 1, 0]] : (t.F || [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+      const F = (seed >= 5 && seed <= 7 && !t.dry && Math.abs(n[1]) > .7) ? [[1, 0, 0], [0, 0, 1], [0, 1, 0]] : (t.F || [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
       const s = dot(p, F[0]), u = dot(p, F[1]), v = dot(p, F[2]);
       const tint = hash(seed * 13 | 0, 7, 3);
       const darkGrain = tone([.14, .095, .06], [.21, .15, .10], tint);
@@ -71,7 +71,7 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
       const crack = ramp(.66, .90, noise(s * .06 + seed * 11, u * 3.4, v * 3.4));
       // Horizontal plank stave seams on strongbox (seed 5..7)
       let staveSeam = 0;
-      if (seed >= 5 && seed <= 7) {
+      if (seed >= 5 && seed <= 7 && !t.dry) {
         const st = ((z + 20) % 3.2);
         staveSeam = ramp(.22, .03, Math.min(st, 3.2 - st));
       }
@@ -81,13 +81,14 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
       c = c.map(q => q * (.94 + .12 * fineFib));
       c = tone(c, [.54, .47, .37], .52 * ramp(.34, .82, edge + .24 * small)); // bleached splintered bevels
       c = tone(c, [.10, .075, .055], clamp(dark * 1.15));                     // crevices & joints
-      const damp = seed >= 10 ? ramp(14, 0, z) * (.55 + .45 * mid) : 0;
+      const damp = seed >= 10 && !t.dry ? ramp(14, 0, z) * (.55 + .45 * mid) : 0;
       c = tone(c, [.13, .12, .09], damp * .62);                               // damp base on outdoor posts/counters
-      c = tone(c, [.17, .23, .10], (seed >= 10 ? ramp(10, 0, z) : 0) * ramp(.1, .65, big + .3 * mid) * .42);
+      c = tone(c, [.17, .23, .10], (seed >= 10 && !t.dry ? ramp(10, 0, z) : 0) * ramp(.1, .65, big + .3 * mid) * .42);
       bump = [
         fib * .22 + fineFib * .14 - pore * .18,
         ringSlope * .20 - crack * .34 - staveSeam * .28
       ];
+      if (t.tint) c = c.map((q, i) => q * t.tint[i]);   // stained and waxed, for furniture that stands indoors
       break;
     }
 
@@ -212,7 +213,11 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
       c = c.map(q => q * (.95 + .07 * pore));
       c = tone(c, [.79, .75, .64], .35 * ramp(.4, .88, edge));
       c = tone(c, [.24, .18, .12], clamp(dark * (isTooth ? 1.3 : 1.75) + .25 * ramp(.2, .8, mid + .4 * small)));
-      litMin = .46;
+      if (t.old) {  // he's been lying here a while
+        c = tone(c.map(q => q * .8), [.36, .26, .15], clamp(.62 * ramp(-.1, .6, big + .5 * mid + .35 * small) + .4 * ramp(.1, -.7, n[2])));
+        c = tone(c, [.10, .065, .04], clamp(dark * 1.5 + .6 * ramp(.07, .02, Math.abs(noise(x * .7 + 5, y * .7, z * .7)))));
+      }
+      litMin = t.old ? .34 : .46;
       bump = [pore * .10, small * .07];
       break;
     }
@@ -636,6 +641,52 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
       break;
     }
 
+    // --- Atlas 6: the guards, the scarecrow, the tubs, and the small things ---
+    case 'surcoat': {  // red wool that has lain in the wet for weeks, with a gold bell on his chest
+      const wa = Math.sin(x * 9.5 + .5 * mid), wb = Math.sin(y * 9.5 + .5 * small), patchy = noise(x * .16 + seed, y * .16, 2);
+      c = tone([.30, .045, .042], [.54, .105, .082], clamp(.5 + .5 * patchy + .3 * mid)); c = c.map(q => q * (.9 + .055 * wa * wb + .09 * grain) * (.8 + .3 * ramp(-.5, .5, mid + .5 * small)));
+      c = tone(c, [.62, .33, .26], .42 * ramp(.1, .6, patchy + .3 * small) * ramp(0, .8, n[2]));                                                     // bleached where the light gets to it
+      if (t.badge && n[2] > .1) { const b = bellMark(-y, x, .6, 10.2, .88), o = ramp(.25, -.25, b + .22 * small), worn = ramp(.3, .75, .6 * mid + .5 * small + .3 * grain); c = tone(c, tone([.63, .44, .14], [.86, .68, .30], .5 + .5 * Math.sin((x + y) * 7)), o * (1 - .6 * worn)); c = tone(c, [.14, .05, .03], ramp(.34, .08, Math.abs(b - .18)) * .75); }
+      const trim = ramp(.75, .35, Math.abs(x + 14.2 + .5 * Math.sin(y * .7))); c = tone(c, tone([.50, .34, .11], [.74, .56, .24], .5 + .5 * Math.sin(y * 5.2)), trim * (.9 - .5 * ramp(.1, .6, mid + .5 * small)));
+      c = tone(c, [.74, .40, .30], .5 * ramp(.3, .85, edge + .2 * small));
+      for (const [at, r] of t.tears || []) { const q = Math.hypot((x - at[0]) / (r[0] + 2.6), (y - at[1]) / (r[1] + 2.6)) + .24 * mid + .12 * small; c = tone(c, [.095, .022, .018], .86 * ramp(1.22, .68, q)); c = tone(c, [.26, .03, .022], .5 * ramp(.12, .04, Math.abs(q - 1.16))); }
+      c = tone(c, [.25, .19, .13], clamp(.8 * ramp(3.6, .4, z + 1.2 * mid) + .5 * ramp(.1, .6, noise(x * .23 + 11, y * .23, 3) + .3 * small)) * .82); c = tone(c, [.045, .02, .018], clamp(dark * 1.5)); litMin = .30; bump = [wa * .05 + grain * .09, wb * .05 + small * .12]; break;
+    }
+    case 'mail': {  // rows of rings, every other row the other way
+      const a = Math.abs(n[2]) > .5 ? [x, y] : Math.abs(n[1]) > Math.abs(n[0]) ? [x, z] : [y, z], u = a[0] * 1.9, v = a[1] * 2.5, row = Math.floor(v), p = u + (row % 2 ? .5 : 0), du = p - Math.floor(p) - .5, dv = v - row - .5, q = Math.hypot(du, dv * .92), ringy = ramp(.17, .04, Math.abs(q - .36)), hole = ramp(.26, .1, q);
+      c = tone([.12, .12, .125], [.55, .55, .56], ringy * (.72 + .28 * (row % 2 ? 1 : -1) * Math.sign(du || 1) * .6)); c = tone(c, [.03, .028, .028], hole * .9); const rust = ramp(-.05, .6, .6 * mid + .5 * big + .3 * small); c = tone(c, tone([.40, .17, .065], [.22, .09, .04], .5 + .5 * grain), rust * .68); c = tone(c, [.72, .72, .73], .5 * ringy * ramp(.35, .8, edge) * (1 - rust)); c = tone(c, [.035, .03, .03], clamp(dark * 1.25 + .5 * ramp(1.6, .2, z))); litMin = .32; bump = [du * ringy * 1.1, dv * ringy * 1.1]; break;
+    }
+    case 'hose': {
+      const rib = Math.sin((y + z * .6) * 8), thread = Math.sin(x * 9); c = tone([.19, .17, .135], [.38, .34, .27], clamp(.5 + .5 * big + .35 * mid)); c = c.map(q => q * (.9 + .12 * rib * thread + .08 * grain)); c = tone(c, [.50, .45, .36], .45 * ramp(.3, .8, edge + .2 * small)); c = tone(c, [.17, .12, .075], ramp(.1, .65, mid + .4 * streak) * .55 + ramp(2.2, .2, z) * .4); c = tone(c, [.16, .035, .025], .7 * ramp(.35, .7, noise(x * .2 + 4, y * .2, 9))); c = tone(c, [.045, .035, .03], clamp(dark * 1.45)); litMin = .32; bump = [rib * .12, thread * .12 + grain * .06]; break;
+    }
+    case 'rag': {  // a coat that was somebody's good one, and its patches
+      const tw = Math.sin((y * 1.1 + z) * 6.4) * .5 + Math.sin((z - y * 1.1) * 6.4) * .5, H = t.hue || [.25, .21, .12], patch = (t.patches || []).find(([[s, a, b], w, h]) => s * x > 1 && Math.abs(y - a) < w + .25 && Math.abs(z - b) < h + .25), h = patch ? patch[3] : H, plaid = patch ? 0 : ramp(.84, .97, Math.abs(Math.sin(y * .62))) * .4 + ramp(.84, .97, Math.abs(Math.sin(z * .62))) * .4;
+      c = tone(h.map(q => q * .62), h.map(q => q * 1.5), clamp(.5 + .45 * big + .3 * mid)); c = tone(c, h.map(q => q * .4), plaid); c = c.map(q => q * (.9 + .07 * tw + .09 * grain)); c = tone(c, h.map(q => Math.min(1, q * 1.5 + .17)), .55 * ramp(.3, .82, edge + .2 * small)); c = tone(c, [.45, .42, .36], .3 * ramp(.2, .7, streak)); c = tone(c, [.20, .24, .11], .42 * ramp(.35, .8, big + .4 * mid) * ramp(-.1, .7, n[2] + .3)); c = tone(c, [.13, .10, .07], .6 * ramp(27, 16, z + 3 * mid)); c = tone(c, [.03, .025, .02], clamp(dark * 1.45)); litMin = .32; bump = [tw * .07 + grain * .09, tw * .05 + small * .12]; break;
+    }
+    case 'crow': { const f = Math.sin(x * 4.6 + z * 3.4 + 1.2 * small), sheen = ramp(.1, .9, n[2] + .4 * mid); c = tone([.022, .024, .03], [.075, .08, .10], .5 + .5 * f); c = tone(c, [.10, .13, .20], sheen * .6); c = tone(c, [.2, .22, .27], .45 * ramp(.4, .85, edge)); for (const s of [-1, 1]) { const d = Math.hypot(x - 4.45, y - s * 1.05, z - 8.05); if (d < .34) c = d < .16 ? [.7, .68, .6] : [.01, .01, .01]; } bump = [f * .2 + grain * .06, small * .1]; break; }
+    case 'claw': { c = t.hue ? tone([.58, .40, .13], [.72, .54, .22], .5 + .4 * small) : tone([.07, .065, .06], [.18, .165, .15], .5 + .4 * small); c = tone(c, [.05, .04, .03], clamp(dark)); bump = [grain * .08, small * .08]; break; }
+    case 'tubwater': {  // the sky's in it, and whatever came out of the clothes
+      const q = Math.hypot(x, y), swirl = noise(x * .22 + 2.4 * noise(x * .1, y * .1, seed), y * .22, seed), deep = t.dye === 'red' ? [[.20, .012, .016], [.44, .04, .035]] : t.dye === 'green' ? [[.03, .10, .035], [.10, .24, .07]] : [[.10, .125, .12], [.25, .28, .26]]; c = tone(deep[0], deep[1], clamp(.5 + .6 * swirl)); c = tone(c, t.dye ? deep[1].map(v => Math.min(1, v * 1.35 + .12)) : [.52, .57, .58], .55 * ramp(.1, .6, noise(x * .3 + y * .12, y * .5, seed + 5)) * ramp(.4, .9, n[2])); c = tone(c, t.dye ? deep[0] : [.42, .37, .27], .6 * ramp(11.2, 13, q + .7 * mid)); c = tone(c, deep[0].map(v => v * .4), clamp((1 - near) * .6 + dark * .5)); litMin = .5; bump = [.1 * Math.sin(x * 1.3 + 2 * swirl), .1 * Math.cos(y * 1.3 + 2 * swirl)]; break;
+    }
+    case 'suds': { c = tone([.50, .52, .49], [.74, .75, .70], .5 + .5 * small); c = tone(c, [.36, .37, .33], clamp(dark * .9)); litMin = .55; bump = [grain * .05, small * .06]; break; }
+    case 'wetcloth': {
+      const wa = Math.sin((x + y) * 8.5), wb = Math.sin((x - y + z) * 8.5), h = t.dye === 'red' ? [.40, .035, .032] : t.dye === 'green' ? [.10, .22, .065] : [.55, .50, .39]; c = tone(h.map(v => v * .58), h.map(v => Math.min(1, v * 1.34)), clamp(.5 + .4 * big + .4 * mid)); c = c.map(v => v * (.92 + .1 * wa * wb + .06 * grain)); if (!t.dye) { c = tone(c, [.33, .25, .145], .62 * ramp(.1, .6, noise(x * .17, y * .17, z * .12 + seed))); c = tone(c, [.30, .05, .035], .72 * ramp(.3, .6, noise(x * .15 + 9, y * .15, z * .15))); } else c = tone(c, [.50, .45, .35], .55 * ramp(.28, .62, noise(x * .2 + 5, y * .2, z * .22)) * ramp(9, 14, x));
+      c = tone(c, h.map(v => Math.min(1, v * 1.4 + .2)), .6 * ramp(.35, .85, edge + .15 * small)); c = tone(c, h.map(v => v * .16), clamp(dark * 1.5)); litMin = .36; bump = [wa * .1 + small * .07, wb * .1 + grain * .05]; break;
+    }
+    case 'dye': { const h = t.dye === 'red' ? [.34, .02, .022] : [.055, .15, .045]; c = tone(h.map(v => v * .6), h.map(v => v * 1.5), .5 + .5 * small); c = tone(c, h.map(v => Math.min(1, v + .22)), .4 * ramp(.4, .8, edge)); bump = [small * .08, grain * .06]; break; }
+    case 'hen': {
+      const f = Math.sin(x * 3.4 + Math.sin(y * 2.2 + z * 2.4) * 1.5), scale = ramp(.2, .9, f), far = ramp(-4, -8, x), pale = ramp(8.5, 12, z) * ramp(1, 4, x); c = t.white ? tone([.52, .48, .40], [.84, .80, .71], clamp(.5 + .4 * mid + .3 * scale)) : tone([.22, .095, .035], [.50, .255, .095], clamp(.45 + .4 * mid + .45 * scale)); c = tone(c, t.white ? [.90, .87, .79] : [.62, .36, .13], pale * .7); c = tone(c, t.white ? [.33, .30, .26] : [.05, .045, .04], far * .85); c = tone(c, t.white ? [.36, .31, .25] : [.10, .045, .02], .55 * ramp(.1, -.7, f)); for (const s of [-1, 1]) { const d = Math.hypot(x - 6.6, y - s * 1.1, z - 13.6); if (d < .42) c = d < .22 ? [.02, .02, .02] : [.72, .36, .07]; } if (Math.hypot(x - 6.5, z - 13.3) < 1 && Math.abs(y) > .7) c = tone(c, [.50, .08, .06], .5); c = tone(c, [.05, .03, .02], clamp(dark * 1.1)); litMin = .42; bump = [f * .24 + grain * .07, small * .12]; break;
+    }
+    case 'comb': { c = tone([.42, .035, .03], [.68, .09, .065], .5 + .5 * small); c = tone(c, [.16, .01, .01], clamp(dark)); bump = [grain * .1, small * .1]; break; }
+    case 'coil': {  // straw rope, sewn
+      const a = Math.atan2(y, x), u = (z + .16 * a / Math.PI * 1.7) / 1.7, k = Math.abs(Math.sin(Math.PI * u)), fib = noise(a * 26 + u * 3, z * 2.2, 5), fine = noise(a * 60, z * 5, 8), sewn = ramp(.86, .97, Math.sin(a * 20 + Math.floor(u) * 1.9 + .9 * Math.sin(Math.PI * u))); c = tone([.36, .26, .11], [.70, .55, .28], clamp(.5 + .5 * fib + .25 * mid)); c = c.map(v => v * (.88 + .16 * fine)); c = tone(c, [.80, .68, .42], .5 * ramp(.6, .95, k) * ramp(.2, .7, fine + .5)); c = tone(c, [.30, .19, .09], sewn * .75); c = tone(c, [.10, .065, .025], .85 * ramp(.34, .04, k)); c = tone(c, [.20, .17, .10], .5 * ramp(5, 0, z + 2 * mid)); c = tone(c, [.06, .04, .02], clamp(dark * .9)); litMin = .38; bump = [fib * .22 + sewn * .14, Math.cos(Math.PI * u) * .2]; break;
+    }
+    case 'hollow': { c = [.025, .018, .012]; break; }
+    case 'bee': { c = Math.sin((x + y + z) * 9) > 0 ? [.60, .40, .08] : [.06, .045, .03]; break; }
+    case 'clay': {
+      const r = Math.hypot(x, y), ring = Math.sin(z * 9 + .5 * mid), inside = r < 4.6 && z > 2 && dot([x, y, 0], n) < 0; c = tone([.44, .26, .16], [.66, .44, .29], clamp(.5 + .4 * big + .3 * mid + .16 * ring)); c = c.map(v => v * (.94 + .08 * grain)); c = tone(c, [.28, .17, .115], .6 * ramp(.15, .7, noise(x * .28 + 3, y * .28, z * .2))); c = tone(c, [.25, .33, .20], .8 * ramp(.35, -.1, 9.9 + .9 * Math.sin(Math.atan2(y, x) * 4) + .8 * mid - z) * (z > 9 ? 1 : 0)); c = tone(c, [.78, .60, .44], .4 * ramp(.4, .85, edge)); c = tone(c, [.10, .065, .045], clamp(dark * 1.2 + (inside ? .7 : 0))); bump = [grain * .09, ring * .14]; break;
+    }
+
     case 'feather': {
       const [u, v] = uv || [.5, .5];
       const du = Math.abs(u - .5) * 2;
@@ -651,6 +702,8 @@ function propColour(tag, p, n, sky, near, wide, edge, uv) {
       break;
     }
   }
+
+  if (ROOM_LOOKS[t.stuff]) [c, bump, litMin] = ROOM_LOOKS[t.stuff](t, { x, y, z, n, big, mid, small, grain, dark, streak, edge, uv, sky });   // rooms.js
 
   const lit = litMin + (1 - litMin) * ramp(0, .95, sky);
   return { c: c.map(v => clamp(v * lit)), bump };

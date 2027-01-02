@@ -352,8 +352,8 @@ def _carts():
     for name, d, w, z, turn in (("p7_food_sack_tall_fabric", -8, -32, 0, 20), ("p7_food_sack_short_burlap", 9, -30, 0, 200), ("p7_barrel_vintage_wood_sml", -9, 28, 0, 40), ("p7_barrel_vintage_wood_sml", 10, 32, 0, 90),
                                 ("p7_cai_basket_reed_b", 9, 2, 0, 70), ("p7_food_sack_short_burlap", -9, 0, 0, 100)):
         c.model(name, d, w, z, turn)
-    c.rod("LOG", (-20, -40, 46), (-19, 44, 40), 1)  # a washing line's worth of brooms
-    c.rod("STRAW", (-19, 44, 40), (-19, 54, 39), 2.6)
+    c.rod("LOG", (-20, -40, 16), (-19, 44, 14), 1)  # a washing line's worth of brooms
+    c.rod("STRAW", (-19, 44, 14), (-19, 54, 13), 2.6)
     # A cradle, tied on behind
     c.loft("DOOR_WOOD", (-10, 10, -62, -51), (-12, 12, -66, -50), 2, 12)
     c.loft("LINEN", (-10, 10, -64, -52), (-8, 8, -62, -53), 12, 14)

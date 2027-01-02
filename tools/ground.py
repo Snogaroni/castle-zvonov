@@ -107,12 +107,15 @@ def centre(path, every=24):
 ACROSS = ((-1.14, 0), (-.88, 150), (-.62, 255), (0, 255), (.62, 255), (.88, 150), (1.14, 0))
 
 
-def sheets(path, every=40, most=10):
+FINE = ((-1.14, 0), (-1.0, 76), (-.88, 150), (-.75, 205), (-.62, 255), (-.42, 255), (-.21, 255), (0, 255), (.21, 255), (.42, 255), (.62, 255), (.75, 205), (.88, 150), (1.0, 76), (1.14, 0))  # over rolling ground
+
+
+def sheets(path, every=40, most=10, fine=False):
     """A path as rows of points (x, y, z, how solid), split into lengths of at most so many rows."""
     spots = centre(path, every)
     rows = []
     for x, y, (dx, dy), wide in spots:
-        rows.append([(round(x - dy * wide / 2 * a, 2), round(y + dx * wide / 2 * a, 2), path.z + .3, solid) for a, solid in ACROSS])
+        rows.append([(round(x - dy * wide / 2 * a, 2), round(y + dx * wide / 2 * a, 2), path.z + .3, solid) for a, solid in (FINE if fine else ACROSS)])
     return [rows[k:k + most] for k in range(0, len(rows) - 1, most - 1)]
 
 

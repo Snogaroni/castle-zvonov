@@ -6,6 +6,25 @@ Every version of Castle Zvonov, newest first.
 - **0.2.1:** fixes only.
 - **1.0:** Steam Workshop release.
 
+## 0.26.1: Everything you found playing 0.26
+
+*Being made*
+
+- **The ground is smooth now:** The stacked slabs are gone. Dirt and cobbles rise and dip gently through every yard and the village, up to 15 high. Indoors stays flat, and the two slabs in the Crypt are gone.
+- **No more square blood:** Every stain is our own painting now: pools, smears, droplets, drag marks, handprints, and footprints, with a splash up the wall behind the weapon rack.
+- **Ivy that climbs:** 64 patches of real ivy crawl up the castle walls and the village houses, clear of torches, shields, windows, and doors. The little trees are gone.
+- **The High Altar:** The bell and its two angels are painted like the other paintings. The red cloth has six figures under gold arches around a shining bell.
+- **The chapel rug:** Woven flowers, crosses, and bells, with worn patches, stains, holes, and ragged edges.
+- **The second-floor rugs:** The runners all the way round the gallery, the solar's green carpet, and the library, children's, and bedside rugs are woven and worn like the chapel's, and lie in gentle folds. The rooftop feast has the chapel's rug.
+- **Fallen guards:** Sculpted again in two poses, with bones, mail, a torn surcoat, and boots.
+- **Gardens:** Leafy cabbages in hoed rows, and a proper scarecrow with a crow on his arm.
+- **Washing lines:** Eight worn, patched, and torn garments that hang in folds. The tubs have staves, iron hoops, and wet cloth in the dye.
+- **Also sculpted again:** the hens, the beehives, and the clay pots.
+- **Behind the High Table:** You can walk there now.
+- **Nothing floats:** The iron gate is off the chapel ceiling, the mud is off the steps to the drawbridge, and a search of the whole map found about 30 smaller things that weren't touching anything. Two new checks look for stains, ivy, and heaps with nothing behind or under them every time the map is made.
+- **Browser castle:** The thin stripes across the chapel floor are gone.
+- **BO3 map:** 20,666 brushes, 0 problems. 77 sculpted props.
+
 ## 0.26: 69 sculpted props, painted signs, museum oil paintings, and siege decay
 
 *1 January 2027, 11:25 PM*

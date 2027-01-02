@@ -939,31 +939,6 @@ function brokenFenceShape() {  // jagged defensive medieval stake barricade / br
   return c;
 }
 
-function vinesShape() {  // natural fanning castle wall ivy spreading outward from a gnarled root base (x=0..9, y=-28..+28, z=0..108)
-  const c = new Lump(), r = lots(965);
-  // 4 fanning woody vine branches spreading upward & outward organically (no ring loop!)
-  for (let v = 0; v < 4; v++) {
-    const pts = [], rads = [], spread = (v - 1.5) * 15, topH = 68 + v * 12 + r() * 10;
-    for (let k = 0; k <= 8; k++) {
-      const t = k / 8, z = t * topH, y = spread * (t ** .75) + Math.sin(t * 6.5 + v * 1.7) * 5.5;
-      pts.push([1.4 + Math.sin(t * 9 + v) * .5, y, z]);
-      rads.push(1.3 * (1 - t * .6));
-    }
-    c.of({ stuff: 'wood', F: [[0, 0, 1], [0, 1, 0], [1, 0, 0]], seed: 966 + v });
-    c.chain(pts, rads, .35);
-    c.of({ stuff: 'ivy' });
-    for (let k = 0; k < 15; k++) {
-      const idx = Math.min(7, Math.floor(k * 8 / 15)), p = pts[idx], q = pts[idx + 1], f = r();
-      const px = p[0] + (q[0] - p[0]) * f + .9 + r() * 1.6;
-      const py = p[1] + (q[1] - p[1]) * f + (r() - .5) * 11;
-      const pz = p[2] + (q[2] - p[2]) * f + (r() - .5) * 8;
-      const rad = 2.6 + r() * 3.2;
-      c.put({ c: [px, py, pz], r: rad * 1.5, f: (x, y, z) => egg([px, py, pz], [rad * .45, rad * 1.15, rad * 1.2], spin((r() - .5) * 25, 0, (r() - .5) * 50)).f(x, y, z) + .55 * noise(x * .8, y * .8, z * .8) }, .45);
-    }
-  }
-  return c;
-}
-
 function burnPileShape() {  // smoldering charred wood, glowing ember cracks & grey ash mound (66x54x20)
   const c = new Lump(), r = lots(980);
   c.of({ stuff: 'ash' });
@@ -1008,49 +983,129 @@ function tatteredDrapeShape() {  // heavy ragged crimson castle curtain shredded
   }, 24, 30, { stuff: 'drape', seed: 1020 });
 }
 
-function fallenGuardShape() {  // fallen castle guard skeleton in tattered crimson Zvonov surcoat + rolled kettle helm & broken sword (x=-34..+34, y=-18..+18, z=0..12)
-  const c = new Lump();
-  // Tattered slumped crimson/soot surcoat torso & cape on the ground
-  c.of({ stuff: 'felt' });
-  c.put({ c: [2, 0, 4.2], r: 22, f: (x, y, z) => Math.max(egg([2, 0, 3.6], [15.5, 9.8, 5.2], spin(8, 0, 0)).f(x, y, z) + .7 * noise(x * .35, y * .35, z * .5), -z) }, .35);
-  c.put({ c: [-14, 2, 2.2], r: 18, f: (x, y, z) => Math.max(egg([-14, 2, 1.8], [13, 8.5, 2.6], spin(-12, 0, 0)).f(x, y, z) + .6 * noise(x * .4, y * .4, z * .5), -z) }, .35);
-  // Leather sword belt & pauldrons
-  c.of({ stuff: 'leather' });
-  c.put(egg([-2, 0, 4.5], [3.2, 10.2, 5.3], spin(8, 0, 0)), .2);
-  // Skeletal skull with carved eye sockets, nasal hollow & jawbone, plus outstretched arm & leg bones
-  c.of({ stuff: 'bone' });
-  c.put(egg([21.5, -1.5, 4.4], [4.4, 3.6, 3.8], spin(28, 12, -18)), .25);
-  c.put(egg([24.2, -0.5, 2.7], [2.4, 2.2, 1.9], spin(28, 12, -18)), .35);                       // cheekbones & jaw
-  c.cut(egg([23.6, -2.5, 5.4], [1.4, 1.15, 1.05]), .15);                                        // left eye socket
-  c.cut(egg([24.6, 0.3, 5.1], [1.4, 1.15, 1.05]), .15);                                         // right eye socket
-  c.cut(egg([25.2, -1.0, 3.9], [1.2, .65, .85]), .12);                                          // nasal cavity
-  c.put(stick([16, -1, 4.0], [19, -1.5, 4.2], 1.5, 1.3), .15);                                  // neck
-  c.chain([[12, 8, 3.8], [20, 12.5, 2.6], [28, 10.5, 1.8]], [1.3, 1.0, .8], .15);               // right arm reaching out
-  c.chain([[11, -8.5, 3.6], [16, -13, 2.4], [22, -12, 1.6]], [1.3, 1.0, .8], .15);              // left arm
-  c.chain([[-10, 4.5, 3.4], [-22, 6.2, 2.4], [-32, 4.8, 1.8]], [1.7, 1.3, 1.0], .15);           // right leg
-  c.chain([[-10, -4.5, 3.2], [-21, -7.2, 2.2], [-31, -9.2, 1.6]], [1.7, 1.3, 1.0], .15);        // left leg
-  // Dented rusted iron breastplate, snapped sword & dropped kettle helmet beside his head
-  c.of({ stuff: 'iron' });
-  c.put({ c: [6, 0, 5.4], r: 14, f: (x, y, z) => Math.max(egg([6, 0, 4.6], [9.5, 8.2, 4.6], spin(8, 0, 0)).f(x, y, z), 3.2 - z) }, .2);
-  c.put(stick([25, 12, 1.8], [33, 5, 1.8], .75, .45), .08);                                     // broken sword blade
-  c.put(stick([23, 10, 1.8], [27, 14, 1.8], .55, .55), .08);                                    // crossguard
-  const smallHat = HAT.map(([rx, rz]) => [rx * .82, rz * .82]);
-  c.put(lathe([18, -12.5, 4.2], smallHat, .12, spin(40, 74, 15)), .15);                         // dropped battered kettle helm!
-  return c;
-}
-
 const PROPS5 = {
   debris: () => ({ pile: { clay: debrisPileShape(), box: [-42, -32, -1, 42, 32, 26], step: .56, want: 3600, dense: .72 } }),
   scatter: () => ({ floor: { clay: scatterFloorShape(), box: [-35, -26, -1, 35, 26, 8], step: .42, want: 2200, dense: .82 } }),
   barricade: () => ({ pile: { clay: barricadeShape(), box: [-32, -46, -1, 32, 46, 56], step: .62, want: 4200, dense: .65 } }),
   scaffold: () => ({ wood: { clay: scaffoldShape(), box: [-2, -60, -1, 48, 62, 125], step: .75, want: 4200, dense: .58 } }),
   fence: () => ({ wood: { clay: brokenFenceShape(), box: [-18, -46, -1, 16, 46, 62], step: .52, want: 2800, dense: .76 } }),
-  vines: () => ({ ivy: { clay: vinesShape(), box: [-1, -34, -1, 14, 34, 110], step: .58, want: 3600, dense: .70 } }),
   burnpile: () => ({ ash: { clay: burnPileShape(), box: [-36, -30, -1, 36, 30, 22], step: .52, want: 2800, dense: .76 } }),
   breach: () => ({ wood: { clay: breachShape(), box: [-2, -46, -1, 14, 46, 78], step: .56, want: 3000, dense: .74 } }),
   drape: () => ({ cloth: { skin: tatteredDrapeShape(), dense: .72 } }),
-  fallen: () => ({ guard: { clay: fallenGuardShape(), box: [-36, -22, -1, 36, 20, 14], step: .34, want: 3400, dense: .92 } }),
 };
 
-const ATLAS_SETS = { props: PROPS, props2: PROPS2, props3: PROPS3, props4: PROPS4, props5: PROPS5 };
-const ALL_PROPS = { ...PROPS, ...PROPS2, ...PROPS3, ...PROPS4, ...PROPS5 };
+// --- Atlas 6 (props6.json): the fallen guards, the scarecrow, the washtubs, and the small things in the yards -----------------
+// The guards lie along x, with their heads at the front. Two of them: one fell on his back, the other was crawling
+const along = col => ({ c: [col.c[2], 0, 2], r: col.r, f: (folds, slope) => { const q = col.solid(folds, slope).f; return (x, y, z) => q(z, y, x); } });
+const facing = (up, side = [0, 0, 1]) => { const Z = unit(up), X = unit(plus(side, Z, -dot(side, Z))); return [X, cross(Z, X), Z]; };   // for place: which way its own up points, and about which way its front does
+const TORSO = new Column([[-22, 1, 2, 13.4, 14, .8, 0], [-15, 2.5, 2.4, 12.8, 12.6, 1.3, 0], [-7, 4.5, 2.6, 10.6, 10.6, 1.8, 0], [-1, 4.5, 2.6, 8.4, 8.4, 1.8, 0], [1.5, 4.7, 2.6, 8.6, 8.6, 1.9, 0], [6, 6, 2.6, 10, 10, 2, 0], [11, 6.7, 2.6, 10.8, 10.8, 2, 0], [15.5, 5.8, 2.6, 10.4, 10.4, 2, 0], [18.6, 3.6, 2.4, 6.4, 6.4, 2.3, 0], [21, 2.5, 2.2, 3.8, 3.8, 2.4, 0]]);
+const GUARDS = {
+  back: { face: [.2, .5, .84], top: [1, -.12, 0], head: [25.6, .6, 4.9], tears: [[[9.5, 3.6, 9], [5.4, 4, 4.6]], [[-9, -5, 7], [2.6, 1.3, 2.6]]],
+    arms: [{ s: 1, hang: [15, 9.2, 4.4], elbow: [11, 19.4, 2.9], wrist: [18.4, 26.6, 1.7], way: [.75, .66, .06], palm: [0, 0, 1], curl: [.55, .62, .5, .7], thumb: 1 }, { s: -1, hang: [15, -9.2, 4.4], elbow: [3.6, -15.4, 3.6], wrist: [3.2, -5.2, 8.6], way: [.12, 1, -.06], palm: [0, 0, -1], curl: [.3, .36, .32, .4], thumb: -1 }],
+    legs: [{ hip: [-6, 5, 3.4], knee: [-21, 8, 4.2], ankle: [-36, 11, 3.2], toe: [-.25, .5, .83], bare: false }, { hip: [-6, -5, 3.6], knee: [-18, -14.6, 6.8], ankle: [-32.6, -12, 3], toe: [-.2, -.86, .47], bare: true }] },
+  front: { face: [.34, -.93, .06], top: [.94, .34, .12], head: [25.4, -1, 3.9], tears: [[[10.5, -3.6, 9], [5.6, 1.15, 4]], [[9.5, -.4, 9.4], [6.4, 1.25, 4.3]], [[8.4, 3, 9], [5.2, 1.1, 4]], [[-10, 5, 6.6], [2.4, 1.5, 2.6]]],
+    arms: [{ s: 1, hang: [15, 9.2, 4], elbow: [24.6, 15.4, 3.2], wrist: [35.4, 11.6, 1.9], way: [1, -.14, .05], palm: [0, 0, -1], curl: [.34, .42, .36, .5], thumb: -1 }, { s: -1, hang: [15, -9.2, 4], elbow: [18.4, -20.4, 2.9], wrist: [29, -18.6, 1.8], way: [.96, .2, .05], palm: [0, 0, -1], curl: [.5, .44, .5, .62], thumb: 1 }],
+    legs: [{ hip: [-6, 5, 3.4], knee: [-12.4, 17, 3.6], ankle: [-26.6, 18.6, 2.8], toe: [-.42, .9, -.06], bare: true }, { hip: [-6, -5, 3.4], knee: [-21, -7, 3.6], ankle: [-36, -8, 2.8], toe: [-.5, -.86, -.04], bare: false }] },
+};
+function guardCloth(g, seed) {  // his red surcoat. It has fallen in over what's left of him
+  const c = new Lump({ stuff: 'surcoat', badge: g === GUARDS.back, seed, tears: g.tears }), body = along(TORSO);
+  const fall = (a, h) => { const k = ramp(1, -9, h), q = noise(Math.cos(a) * 1.5, Math.sin(a) * 1.5, h * .06 + seed), belt = Math.exp(-Math.abs(h - .2) / 3.4); return k * (1.05 * Math.sin(9 * a + 3.4 * q + h * .04) + .8 * noise(Math.cos(a) * 3.2, Math.sin(a) * 3.2, h * .07 + seed)) + belt * .62 * Math.sin(19 * a + 4 * q) + (1 - k) * (.85 * noise(Math.cos(a) * 2.6 + h * .09, Math.sin(a) * 2.6, h * .3 + seed) + .42 * Math.sin(h * 1.25 + 5 * noise(a * 1.3, h * .12, seed))) + .2 * noise(Math.cos(a) * 6, Math.sin(a) * 6, h * .6); };
+  const f = body.f(fall, .7); c.put({ c: body.c, r: body.r, f: (x, y, z) => Math.max(f(x, y, z), -z, (-16.6 - 3.4 * noise(y * .42, 3, seed) - 1.5 * Math.sin(y * 1.45 + 2 * noise(y * .2, 1, seed)) - x) * .6) });
+  c.put({ c: [-1, 0, 3], r: 6, f: () => 9 });
+  for (const s of [-1, 1]) { const A = g.arms.find(q => q.s === s), d = unit(less(A.elbow, A.hang)); c.chain([[14.6, s * 7, 5], plus(A.hang, d, 2.6)], [4.2, 3.7], 1.8); c.cut({ c: plus(A.hang, d, 7), r: 5.6, f: (x, y, z) => { const v = less([x, y, z], plus(A.hang, d, 3.9)); return -(dot(v, d) + .8 * noise(x * .7, y * .7, z * .7 + s)); } }, .2); }
+  for (const [at, r] of g.tears) { const e = egg(at, r); c.cut({ c: at, r: e.r + 1.4, f: (x, y, z) => e.f(x, y, z) + .95 * noise(x * .62 + seed, y * .62, z * .3) + .34 * noise(x * 1.9, y * 1.9, 4) }, .25); }
+  const rnd = lots(seed * 31); for (let i = 0; i < 9; i++) { const x = -13 + rnd() * 9, y = (rnd() - .5) * 17, p = c.land([x, y, 16], [0, 0, -1]); c.cut(egg(p, [1.1 + rnd() * 1.4, .4 + rnd() * .5, .7], spin(rnd() * 60 - 30)), .15); }   // moths
+  const hem = []; for (let i = 0; i <= 22; i++) hem.push(c.land([-14.2, -10.6 + i * .965, 15], [0, 0, -1])); stitches(c, hem, .7, .1); return c;
+}
+function guardMail(g, seed) {  // rings on his shoulders and arms, and a skirt of them under the red
+  const c = new Lump({ stuff: 'mail' }); const ruck = (x, y, z) => .5 * noise(x * .35 + seed, y * .35, z * .5) + .24 * noise(x * .9, y * .9, z * .9 + seed);
+  for (const A of g.arms) { const d = unit(less(A.wrist, A.elbow)), m = plus(A.hang, less(A.elbow, A.hang), .5); c.chain([plus(A.hang, [-1, -A.s, 0], 1), m, A.elbow, plus(A.elbow, d, 3.4)], [3.5, 3.1, 2.7, 3.1], .9); c.cut({ c: plus(A.elbow, d, 8), r: 6, f: (x, y, z) => { const v = less([x, y, z], plus(A.elbow, d, 3.1)); return -(dot(v, d) + .9 * noise(x * .8, y * .8, z * .8)); } }, .15); c.press(ruck, m, 11); }
+  c.put({ c: [21, 0, 2.6], r: 9, f: (x, y, z) => { const q = Math.hypot(x - 20.6, y * .82); return (Math.hypot(q - 4.1, z - 2.7) - 1.55 - .5 * noise(x * .5, y * .5, z + seed)) * .85; } }, .9); c.put(egg([24.6, 0, 1], [5.4, 6.2, 1.5]), 1);
+  c.put({ c: [-16, 0, 2], r: 17, f: (x, y, z) => Math.max(Math.abs(y) - 12.4 - 1.2 * Math.sin(x), Math.abs(x + 14.5) - 7.6 - .9 * noise(y * .5, 2, seed), z - 2.3 - .7 * Math.sin(y * .95 + seed) - .4 * noise(x * .5, y * .5, seed), .1 - z) * .6 }, .6); return c;
+}
+function guardBones(g) {
+  const c = new Lump({ stuff: 'bone', old: true }); for (let i = 0; i < 6; i++) { c.put(egg([17.6 + 1.2 * i, 0, 3.2 + .1 * i], [.55, 1.05, .95]), .12); c.put(stick([17.6 + 1.2 * i, 0, 3.7], [17.2 + 1.2 * i, 0, 4.9], .3, .2), .12); }
+  for (let k = 0; k < 6; k++) { const x = 15.2 - 2.15 * k, r = 4.7 + .22 * k; c.put({ c: [x, 0, 2.5], r: r + 2, f: (X, y, z) => { const a = Math.hypot(y * .74, z - 2.3) - r; return (Math.hypot(a, (X - x - .32 * Math.abs(y) * .5) * .82) - .38) * .85; } }, .08); } c.put(egg([11, 0, 7], [5, .8, .5]), .2); c.chain([[17, 0, 2.2], [6, 0, 2], [-4, 0, 2.2]], [.95, .95, 1.1], .2);
+  for (const A of g.arms) { const d = unit(less(A.wrist, A.elbow)), q = unit(cross(d, [0, 0, 1])), m = plus(A.elbow, less(A.wrist, A.elbow), .5); c.put(ball(A.elbow, 1), .3); for (const s of [-1, 1]) c.chain([plus(A.elbow, q, .5 * s), plus(plus(m, q, .78 * s), [0, 0, .12 * s]), plus(A.wrist, q, .42 * s)], [.52, .38, .44], .08); handBones(c, plus(A.wrist, A.way, .2), A.way, A.palm, A.curl, A.thumb); }
+  for (const L of g.legs) if (L.bare) { const q = unit(cross(less(L.ankle, L.knee), [0, 0, 1])), m = plus(L.knee, less(L.ankle, L.knee), .5); c.put(egg(L.knee, [1.5, 1.5, 1.35]), .3); c.chain([L.knee, m, L.ankle], [1.05, .68, .78], .2); c.chain([plus(L.knee, q, 1.1), plus(m, q, 1.35), plus(L.ankle, q, .9)], [.5, .34, .5], .1); } return c;
+}
+function guardLegs(g, seed) {  // grey hose, torn at one knee, with an iron cup on the other
+  const c = new Lump({ stuff: 'hose', seed }); for (const L of g.legs) { const d = unit(less(L.ankle, L.knee)), end = plus(L.knee, d, L.bare ? 1 : 10); c.chain([L.hip, plus(L.hip, less(L.knee, L.hip), .5), L.knee, end], [3.9, 3.3, 2.7, L.bare ? 2.4 : 2.2], 1); c.press((x, y, z) => .5 * noise(x * .5 + seed, y * .5, z * .5) + .34 * Math.sin((x * .8 + y * .5 + z) * 1.3 + 3 * noise(x * .2, y * .2, seed)), L.knee, 13); if (L.bare) c.cut({ c: plus(L.knee, d, 4.6), r: 5, f: (x, y, z) => -(dot(less([x, y, z], plus(L.knee, d, .4)), d) + 1.5 * noise(x * .7, y * .7, z * .7 + seed)) }, .15); } return c;
+}
+function guardGear(g) {  // belt, purse, scabbard, and boots
+  const c = new Lump({ stuff: 'leather' }), up = g === GUARDS.back; c.put({ c: [0, 0, 3], r: 12, f: (x, y, z) => { const [d] = TORSO.side(z, y, x); return Math.max(Math.abs(d - .5) - .42, Math.abs(x - .1 - .07 * y) - 1.25, -z) * .75; } }, .1);
+  c.chain([[1.5, -10.4, 3], [-7, -17, 1.9], [-19.5, -25.5, 1.3]], [1.55, 1.4, .95], .2); c.put(egg([-2.6, 6.4, 6.4], [2.3, 2.1, 1.5]), .25); c.put(egg([-1.6, 6.3, 7.4], [1.5, 1.9, .55]), .12);
+  for (const L of g.legs) { const d = unit(less(L.ankle, L.knee)), t = unit(plus(L.toe, d, -dot(L.toe, d))), q = cross(d, t), at = (a, b) => plus(plus(L.ankle, d, a), t, b); c.chain([at(-8.4, -.1), at(-4, 0), at(.4, 0)], [2.75, 2.35, 2.1], .5); c.put({ ...hoop(at(-8.6, -.1), d, 2.5, .45) }, .3); c.chain([at(1.2, -1.1), at(1.9, 2.6), at(2, 6.2), at(1.9, 8.6)], [1.95, 1.9, 1.7, 1.15], .7); c.press((x, y, z) => .26 * noise(x * .9, y * .9, z * .9) - .22 * ramp(.5, .2, Math.abs(Math.sin(dot(less([x, y, z], L.ankle), d) * .9 + .5))), L.ankle, 8); c.add({ ...brick(at(3.75, 3), [.34, 5.8, 1.9], .2, [d, t, q]) }, .15); c.put({ ...hoop(at(-.6, .3), plus(d, t, .5), 2.3, .36) }, .15); }
+  c.of({ stuff: 'brass' }); const b = c.land([.2, up ? 1 : -3, 15], [0, 0, -1]); c.put({ c: b, r: 2, f: (x, y, z) => Math.max(Math.abs(Math.max(Math.abs(x - b[0]) - 1.25, Math.abs(y - b[1]) - .95)) - .26, Math.abs(z - b[2] - .1) - .3) }, .05); c.put(stick(plus(b, [-1.2, 0, .3]), plus(b, [1.3, 0, .35]), .16), .05); c.of({ stuff: 'iron' }); c.put(stick([-16.4, -23.5, 1.5], [-20.4, -26.1, 1.25], 1.35, .7), .1); c.put({ ...hoop([.6, -11.1, 2.9], [-.8, -.6, -.1], 1.55, .34) }, .1); return c;
+}
+function guardKnee(g) { const c = new Lump({ stuff: 'iron' }), L = g.legs.find(q => !q.bare), n = unit([.05, 0, 1]); c.put({ c: L.knee, r: 4.6, f: (x, y, z) => { const v = less([x, y, z], plus(L.knee, n, -.3)); return Math.max(Math.abs(size([v[0], v[1] * .96, v[2]]) - 3.5) - .22, .5 - v[2]); } }); c.add(stick(plus(L.knee, [-3, 0, 2.2]), plus(L.knee, [3, 0, 2.2]), .3), .2); return c; }
+function snapped(tip) { const c = sword(), rough = (y, z) => 15 + .7 * Math.sin(y * 3.2) + .5 * noise(y * 3, 1, 2); c.cut({ c: [0, 0, tip ? 30 : 6], r: 20, f: (x, y, z) => tip ? rough(y) - z : z - rough(y) - 1 }, .03); return c; }
+const fallen = (pose, seed) => { const g = GUARDS[pose], hat = pose === 'back' ? [[34.5, -13.5, 7.5], facing([.7, -.5, -.52], [.6, .2, 1]), 1] : [[8, -33, 1.95], spin(40, 2, -3), 1]; return {
+  cloth: { clay: guardCloth(g, seed), box: [-26, -21, -.6, 24, 21, 12], step: .36, want: 3800, dense: 1.15 }, mail: { clay: guardMail(g, seed), box: [-25, -25, -.6, 33, 25, 9], step: .36, want: 2000, dense: 1.15 }, bones: { clay: guardBones(g), box: [-40, -28, -.8, 44, 36, 12], step: .24, want: 3600, dense: 1.15 },
+  legs: { clay: guardLegs(g, seed), box: [-34, -20, -1, 0, 22, 12], step: .36, want: 1500 }, gear: { clay: guardGear(g), box: [-46, -30, -1, 14, 32, 14], step: .32, want: 2300, dense: 1.05 }, knee: { clay: guardKnee(g), box: [-27, -14, 0, -15, 14, 10], step: .26, want: 420, metal: 'iron' },
+  skull: { clay: (() => { const c = skull(); for (const o of c.ops) if (o[8]?.stuff === 'bone') o[8] = { stuff: 'bone', old: true }; c.tag = { stuff: 'bone', old: true }; return c; })(), box: [-5.2, -4, -6.7, 4.6, 4, 4.5], step: .15, want: 2400, dense: 2.1, place: [g.head, facing(g.top, g.face), 1.12] }, hat: { clay: kettle(), box: [-11, -11, -3.4, 11, 11, 10], step: .3, want: 1200, dense: 1, metal: 'iron', place: hat },
+  hilt: { clay: snapped(false), box: [-3, -8, 13, 3, 8, 45], step: .2, want: 800, dense: 1.1, metal: 'iron', place: pose === 'back' ? [[-12.2, 42.6, .9], facing([.95, -.31, .02], [0, 0, 1]), 1] : [[-10, 31, .9], facing([.86, .5, .02], [0, 0, 1]), 1] },
+  tip: { clay: snapped(true), box: [-3, -3, -1, 3, 3, 17], step: .2, want: 160, dense: 1.1, metal: 'iron', place: pose === 'back' ? [[-22, 29, .5], facing([.7, .7, 0], [0, 0, 1]), 1] : [[30, 22, .5], facing([.3, .95, 0], [0, 0, 1]), 1] } }; };
+
+// He's the only one in the village who stayed at his post
+const COAT = new Column([[15, 9.6, 8.4, 14.6, 14.2, .3, 0], [22, 9, 7.8, 13.6, 13.4, .2, .2], [31, 7.2, 6.4, 11, 11, .1, .1], [37.4, 5.1, 4.9, 8.3, 8.3, 0, 0], [43, 6.6, 6, 10.2, 10.2, .2, 0], [50, 6.5, 5.8, 10.8, 10.8, .1, 0], [55.5, 5, 4.7, 10, 10, 0, 0], [58.6, 3.6, 3.5, 6, 6, 0, 0], [61, 2.9, 2.8, 3.5, 3.5, 0, 0]]);
+function coat() {
+  const c = new Lump({ stuff: 'rag', hue: [.25, .21, .12], patches: [[[1, -4.6, 27], 2.9, 3.3, [.33, .09, .06]], [[1, 4.4, 47], 2.2, 2.4, [.16, .22, .27]], [[1, 6.4, 22.4], 2, 2.3, [.45, .37, .22]], [[-1, 1, 44], 3.4, 2.8, [.33, .09, .06]]] }), seed = 21;
+  c.put(COAT.solid((a, z) => { const q = noise(Math.cos(a) * 1.5, Math.sin(a) * 1.5, z * .05 + 3), k = ramp(38, 26, z), b = Math.exp(-Math.abs(z - 37.4) / 3.2); return k * (1.15 * Math.sin(8 * a + 3.2 * q) + .7 * noise(Math.cos(a) * 3.2, Math.sin(a) * 3.2, z * .05)) + b * .7 * Math.sin(17 * a + 4 * q) + (1 - k) * (.8 * noise(Math.cos(a) * 2.2, Math.sin(a) * 2.2, z * .24) + .3 * noise(Math.cos(a) * 5, Math.sin(a) * 5, z * .5)); }, .7));
+  for (const s of [-1, 1]) { c.chain([[0, s * 7.4, 54.4], [.2, s * 15, 54.6], [.3, s * 23, 54.4], [.3, s * 29.4, 54.3]], [4.4, 3.9, 3.7, 4.1], 2.2); for (const [y, z, w, h] of [[13.5, 50.4, 4.4, 4.2], [19.6, 49, 4.6, 5], [26.4, 48.6, 4.2, 6]]) c.put(egg([.3, s * y, z], [1.9, w, h]), 1.8); c.press((x, y, z) => ramp(7, 11, Math.abs(y)) * (.55 * Math.sin(y * 1.15 + 3 * noise(y * .2, x * .3, z * .2)) + .5 * noise(x * .5, y * .4, z * .2 + s)), [0, s * 20, 52], 15);
+    c.cut({ c: [0, s * 20, 40], r: 12, f: (x, y, z) => z - 45 - 3.2 * noise(y * .5, 5, s) - 1.6 * Math.sin(y * 1.7 + 2 * noise(y * .3, 2, 2)) }, .15); c.cut({ c: [0, s * 35, 52], r: 9, f: (x, y, z) => 30.6 + .9 * noise(x, z * .8, s) - s * y }, .15); c.cut(stick([.3, s * 27, 54.6], [.3, s * 36, 54.6], 2.9, 3.2), .25); }
+  c.cut({ c: [0, 0, 8], r: 20, f: (x, y, z) => { const a = Math.atan2(y, x); return z - 18.5 - 3.6 * noise(Math.cos(a) * 3.6, Math.sin(a) * 3.6, 7) - 1.7 * Math.sin(13 * a + 3 * noise(Math.cos(a) * 2, Math.sin(a) * 2, 3)); } }, .15); c.cut(stick([.2, 0, 8], [.1, 0, 27], 9.4, 4.4), .4);
+  for (const [y, z, a, b] of [[3.6, 31, 1.5, 2.6], [-5.6, 44.5, 1.3, 2], [-7, 20.6, 1.6, 3]]) { const p = c.land([20, y, z], [-1, 0, 0]); c.cut({ ...egg(p, [2, a, b]), f: (X, Y, Z) => egg(p, [2, a, b]).f(X, Y, Z) + .5 * noise(Y * .9, Z * .9, y) }, .25); }
+  tie(c, loop([.1, 0, 37.4], [.04, .05, 1], 5.5, 8.7, 2, 1.5, seed), .52); tie(c, [[5.3, -1.6, 37.6], [6.9, -2, 36.2], [8, -2.4, 32], [8.6, -2, 27.5]], .44); tie(c, [[5.3, -1, 37], [7, -.6, 35.4], [8.2, 0, 31.4]], .44); c.put({ ...ball([5.9, -1.4, 37.4], 1), tag: { stuff: 'rope' } }, .3);
+  for (const [[s, y0, z0], a, b] of c.tag.patches) { const ring = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) { const E = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]; ring.push(c.land([s * 20, y0 + a * mix(E[i][0], E[i + 1][0], k / 6), z0 + b * mix(E[i][1], E[i + 1][1], k / 6)], [-s, 0, 0])); } stitches(c, [...ring, ring[0]], .8, .1); } return c;
+}
+function scarf() { const c = new Lump({ stuff: 'rag', hue: [.40, .055, .045] }); c.put({ c: [0, 0, 60], r: 8, f: (x, y, z) => { const a = Math.atan2(y, x); return (Math.hypot(Math.hypot(x, y * .92) - 3.7, (z - 60.2 + .09 * x) * .62) - 1.35 - .3 * Math.sin(5 * a + z * 1.6) - .25 * noise(x, y, z)) * .7; } }); const f = flatShape([[-2, 0], [2, 0], [2.7, -11], [1.5, -9.6], [.9, -12.8], [-.3, -10.2], [-1.2, -13.4], [-2.6, -10.4]]); c.put({ c: [6, 2.4, 54], r: 9, f: (x, y, z) => Math.max(f(y - 2.6, z - 60), Math.abs(x - 6.5 - .07 * (60 - z) - .4 * Math.sin(y * 1.5 + z * .3)) - .42) * .7 }, .7); c.put(egg([4.9, 2.2, 60], [1.5, 1.7, 1.5]), .5); return c; }
+function crossed() { const c = new Lump(); c.put(pole([0, 0, -2], [.3, .2, 74], 2.2, 1.8, { seed: 41 })); c.put(pole([-.4, -37, 54.4], [.6, 36, 55.2], 1.75, 1.5, { seed: 43 }), .2); tie(c, loop([0, 0, 54.8], [.2, .5, 1], 2.7, 2.7, 3, 2, 3, 16), .4); for (const [x, y, t] of [[5, 2, 7], [-4, 4, 6], [1, -5.4, 6.5]]) c.put(pole([x * 1.3, y * 1.3, -1], [x * .3, y * .3, t + 5], 1, .8, { seed: 44 + t })); return c; }
+function crow() { const c = pigeonShape(); for (const o of c.ops) if (o[8]) o[8] = { stuff: o[8].stuff === 'pigeon' ? 'crow' : 'claw' }; c.of({ stuff: 'claw' }); c.put(stick([4.9, 0, 7.6], [7.5, 0, 7.05], .62, .16), .1); return c; }
+
+// Tubs of staves and iron hoops. Somebody's washing is still in them
+const TUB = { low: 12.6, top: 14.4, high: 17.5 }, rimAt = z => mix(TUB.low, TUB.top, z / TUB.high);
+function tubWood(seed) {
+  const c = new Lump(), n = 15, rnd = lots(seed); for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n + .1, ear = i === 3 || i === 10 || i === 11 && false, o = [Math.cos(a), Math.sin(a), 0], up = [o[0], o[1], -.1]; const z = TUB.high - .3 * rnd() + (ear ? 5.4 : 0); c.put(wood([o[0] * TUB.low, o[1] * TUB.low, .2 * rnd()], [o[0] * rimAt(z), o[1] * rimAt(z), z], 2 * Math.PI * (TUB.top + .5) / n * .985, 1.5 + .2 * rnd(), { up, seed: seed * 20 + i, worn: .2, round: .4 }), .04); if (ear) c.cut(stick([o[0] * 10, o[1] * 10, z - 2.5], [o[0] * 20, o[1] * 20, z - 2.5], 1.1), .15); }
+  c.put({ c: [0, 0, 1.6], r: 13, tag: { stuff: 'wood', F: X3, seed: seed * 20 + 17 }, f: (x, y, z) => Math.max(Math.hypot(x, y) - 12.4, Math.abs(z - 1.7) - .7) }, .1); c.of({ stuff: 'iron' });
+  for (const [h, w] of [[3.6, 1], [12.6, 1.1]]) c.put({ c: [0, 0, h], r: 17, f: (x, y, z) => { const a = Math.atan2(y, x), o = Math.hypot(x, y) - rimAt(z) - 1.08; return Math.max(Math.abs(o) - .3, Math.abs(z - h - .22 * Math.sin(a * 2 + seed)) - w) * .85; } }, .05); for (const [h, a] of [[3.6, .8], [12.6, 2.3]]) for (const d of [-.05, .05]) c.add(ball([Math.cos(a + d) * (rimAt(h) + 1.5), Math.sin(a + d) * (rimAt(h) + 1.5), h], .38), .05); return c;
+}
+function tubWater(seed, dye) {  // water, suds or scum on it, and what's soaking
+  const c = new Lump({ stuff: 'tubwater', dye, seed }); c.put({ c: [0, 0, 8], r: 16, f: (x, y, z) => Math.max(Math.hypot(x, y) - rimAt(z) + .3, z - 13.4 - .16 * Math.sin(Math.hypot(x - 3, y + 2) * 1.7) - .1 * noise(x * .5, y * .5, seed), 9 - z) * .8 });
+  if (!dye) { const r = lots(seed), S = { stuff: 'suds' }; for (let i = 0; i < 120; i++) { const g = i % 5, a = [2.2, 2.9, 3.7, 4.5, 5][g] + (r() - .5) * .75, q = [11.6, 8.5, 11.8, 10.4, 12][g] + (r() - .5) * 3.2, k = .2 + r() * r() * .62; c.put({ ...egg([Math.cos(a) * q, Math.sin(a) * q, 13.35 + k * .2], [k * 1.25, k * 1.25, k * .85]), tag: S }, .22); } } return c;
+}
+function tubWash(seed, dye) {  // wrung, twisted, and hung over the edge
+  const c = new Lump({ stuff: 'wetcloth', dye, seed }), edge = rimAt(TUB.high), path = [[1, 12.6], [6.5, 15.6], [edge - 1.4, 18.7], [edge + .6, 19.3], [edge + 2, 17.6], [edge + 2.1, 12], [edge + 1.3, 5.6]];
+  c.put({ c: [edge - 4, 0, 13], r: 17, f: (x, y, z) => { let d = 9; const w = .55 * Math.sin(y * 1.5 + .22 * z + 2 * noise(y * .2, z * .1, seed)) + .35 * noise(y * .6, z * .3, seed), X = x + w * ramp(4, 9, x); for (let i = 0; i < path.length - 1; i++) { const [a, b] = path[i], [e, f] = path[i + 1], px = X - a, pz = z - b, ex = e - a, ez = f - b, t = clamp((px * ex + pz * ez) / (ex * ex + ez * ez)); d = Math.min(d, Math.hypot(px - ex * t, pz - ez * t)); } const half = 5.4 + .9 * noise(z * .3, 2, seed) + .12 * Math.max(0, 14 - z); return Math.max(d - .5, Math.abs(y - .6 * Math.sin(z * .3)) - half, 5.2 + 1.9 * noise(y * .7, 1, seed) + Math.sin(y * 1.9) - z) * .62; } });
+  const lump = (p, r, yaw) => c.put(egg(p, r, spin(yaw, 0, 0)), 1.5); lump([-1, .6, 13.3], [6.2, 3.6, 2.5], 24); lump([-4.4, 4.6, 12.8], [4.6, 2.8, 2], -38); lump([1.6, -4.4, 12.9], [4.4, 3, 2.1], 62); lump([-5.6, -3, 12.5], [3.6, 2.5, 1.7], 8);
+  c.press((x, y, z) => ramp(12, 7, x) * (.72 * Math.sin((x * .6 + y * .9) * 1.35 + 4 * noise(x * .18, y * .18, seed)) + .5 * noise(x * .6, y * .6, z * .6 + seed) + .22 * Math.sin((x * .9 - y * .5) * 2.6 + 3 * noise(x * .3, y * .3, 2))), [-1, 0, 13], 13); return c;
+}
+function tubStick(seed, dye) { const c = new Lump(); c.put(pole([-4, -7.4, 7], [-12.6, -16, 40], 1.15, 1, { seed: seed + 3 })); c.put(wood([-2.4, -5.8, 2], [-5.8, -9.2, 15], 4.4, 1.1, { up: [.7, -.7, .2], seed: seed + 4, round: .45 }), .5); if (dye) { c.of({ stuff: 'dye', dye }); c.put(stick([-4.6, -8, 9.4], [-6.9, -10.3, 18.4], 1.32, 1.18), .1); } return c; }
+function dyeRuns(seed, dye) { const c = new Lump({ stuff: 'dye', dye }), r = lots(seed * 7); for (let i = 0; i < 13; i++) { const a = r() * 6.283, L = 3 + r() * 10, z = TUB.high - .2, at = (h, o) => [Math.cos(a + .012 * h) * (rimAt(h) + o), Math.sin(a + .012 * h) * (rimAt(h) + o), h]; c.chain([at(z + .1, -.2), at(z - .4, .74), at(z - L, .78)], [.5 + .5 * r(), .42 + .3 * r(), .42], .2); } return c; }
+const tub = (seed, dye) => () => ({ wood: { clay: tubWood(seed), box: [-18, -18, -.6, 18, 18, 25], step: .36, want: 3400, dense: 1.1 }, water: { clay: tubWater(seed, dye), box: [-16, -16, 8, 16, 16, 16], step: .32, want: 1500, dense: 1.2 }, wash: { clay: tubWash(seed, dye), box: [-12, -11, 2.4, 19, 11, 22], step: .32, want: 2600, dense: 1.25 }, stick: { clay: tubStick(seed, dye), box: [-15, -19, 0, 0, -3, 42], step: .34, want: 420 }, ...(dye ? { runs: { clay: dyeRuns(seed, dye), box: [-17, -17, 2, 17, 17, 19], step: .26, want: 900 } } : {}) });
+
+function hen() {  // facing +x, 15 high
+  const c = new Lump({ stuff: 'hen' }); c.put(egg([-.6, 0, 7], [6, 3.9, 3.9], spin(0, -12, 0)), .4); c.put(egg([2.6, 0, 6.8], [3.6, 3.2, 3.5]), 1.6); c.chain([[3.4, 0, 8.6], [4.9, 0, 11.2], [5.5, 0, 13]], [2.8, 1.75, 1.4], 1.1); c.put(egg([5.9, 0, 13.3], [1.65, 1.25, 1.35]), .5);
+  for (let i = -3; i <= 3; i++) c.put(egg([-7 - .2 * Math.abs(i), i * .62, 10.6 - .28 * Math.abs(i)], [3.6, .55, 1.35], spin(-i * 5, 52, 0)), .5); for (const s of [-1, 1]) { c.put(egg([-1.2, s * 3.5, 7.2], [4.5, .95, 2.6], spin(-s * 5, -14, s * 10)), .25); for (let k = 0; k < 4; k++) c.add(stick([-1.5 - k * .9, s * 4.35, 8 - k * .75], [-5.6, s * 3.7, 7.4 - k * .9], .22), .2); }
+  c.press((x, y, z) => .17 * Math.abs(Math.sin(x * 1.7 + Math.sin(y * 2.2 + z * 2.4) * .8)) + .12 * noise(x * 1.4, y * 1.4, z * 1.4), [-1, 0, 7], 9); c.of({ stuff: 'comb' }); for (const [x, z, r] of [[4.9, 14.8, .62], [5.7, 15.2, .74], [6.6, 14.9, .6]]) c.put(egg([x, 0, z], [r, .26, r * 1.35]), .15); for (const s of [-1, 1]) c.put(egg([6.9, s * .42, 11.7], [.42, .3, .95]), .1);
+  c.of({ stuff: 'claw', hue: 1 }); c.put(stick([7, 0, 13.2], [8.7, 0, 12.8], .5, .1), .1); for (const s of [-1, 1]) { c.put(stick([.6, s * 1.6, 4.2], [.8, s * 1.7, .5], .5, .34), .25); for (const a of [-32, 0, 32]) c.put(stick([.8, s * 1.7, .36], [.8 + 2 * Math.cos(a * rad), s * 1.7 + 2 * Math.sin(a * rad), .22], .28, .15), .1); c.put(stick([.8, s * 1.7, .36], [-.5, s * 1.7, .2], .26, .14), .1); } return c;
+}
+function skepShape() {  // straw rope wound round and round, sewn with bramble
+  const c = new Lump({ stuff: 'coil' }), out = [[0, 24.6], [2.2, 24.3], [5.4, 22.7], [8.4, 19.3], [10.6, 14.6], [11.6, 9.4], [11.5, 4.6], [10.9, .3], [0, 0]]; c.put(lathe([0, 0, 0], out, .1, null, (a, h, r) => { const u = (h + .32 * a / Math.PI * .5 * 1.7) / 1.7; return .52 * Math.abs(Math.sin(Math.PI * u)) * ramp(25.5, 23, h) + .16 * noise(Math.cos(a) * 3, Math.sin(a) * 3, h * .5); })); c.ops[0][1] = (f => (x, y, z) => f(x, y, z) * .75)(c.ops[0][1]);
+  c.put(hoop([0, 0, 24.6], [.3, 0, 1], 1.15, .5), .3); c.cut({ c: [11, 0, 2.6], r: 4.6, f: (x, y, z) => Math.max(Math.hypot(y * .9, z - 2) - 2.5, 7 - x) }, .25); c.put(stick([6, 0, 2.6], [8.4, 0, 2.6], 2.9), .1); c.ops.at(-1)[8] = { stuff: 'hollow' }; for (let k = 0; k < 9; k++) { const a = 1 + k * 2.4, h = 4 + k * 1.7, p = c.land([Math.cos(a) * 20, Math.sin(a) * 20, h], [-Math.cos(a), -Math.sin(a), 0]); c.put({ ...egg(plus(p, [Math.cos(a), Math.sin(a), 0], .12), [.5, .36, .34], spin(a * 57 + 40)), tag: { stuff: 'bee' } }, .05); } return c;
+}
+function potShape() {  // thrown on a wheel, and not quite straight
+  const out = [[0, 1], [3.1, .7], [3.6, 0], [4.1, .2], [5.6, 2.8], [6.4, 5.8], [6.1, 8.8], [4.7, 11.2], [3.7, 12.4], [3.7, 13.2], [4.7, 14.4], [4.4, 14.9], [3.7, 14.5], [3, 13.2], [3, 12.2], [4.1, 10.8], [5.4, 8.6], [5.7, 5.8], [5, 3.2], [3, 1.8], [0, 1.7]], c = new Lump({ stuff: 'clay' }); c.put(lathe([0, 0, 0], out, .1, null, (a, h, r) => .07 * Math.sin(h * 7.5) * ramp(3.6, 5, r) + .13 * noise(Math.cos(a) * 1.4, Math.sin(a) * 1.4, h * .2))); for (const s of [-1, 1]) c.chain([[0, s * 4.3, 11.8], [0, s * 7, 12], [0, s * 7.7, 10], [0, s * 6.3, 7.8]], [.62, .6, .58, .66], .3); c.cut(egg([3.4, 3, 15.1], [1.3, 1.1, .9]), .15); const m = c.land([20, .5, 8.5], [-1, 0, 0]); c.nick({ c: m, r: 4, f: (x, y, z) => Math.max(Math.min(...[[-1.6, 2.4, -.2, .2], [-.2, .2, .6, -2], [.6, -2, 1.5, -3.2]].map(([a, b, d, e]) => stick([m[0], a + .5, 8.5 + b], [m[0], d + .5, 8.5 + e], .1).f(m[0], y, z))), 2 - x) }, .05); return c;
+}
+const PROPS6 = {
+  fallen: () => fallen('back', 3), fallen2: () => fallen('front', 8),
+  scarecrow: () => ({ coat: { clay: coat(), box: [-13, -34, 11, 14, 34, 63], step: .46, want: 5600, dense: 1.1 }, scarf: { clay: scarf(), box: [-7, -7, 44, 11, 9, 64], step: .32, want: 1200, dense: 1.1 }, cross: { clay: crossed(), box: [-9, -40, -1, 9, 39, 74], step: .46, want: 1100, dense: .85 }, head: { clay: sackHead(new Lump(SACK), 62, 12), box: [-9, -9, 56, 9, 9, 80], step: .36, want: 2300, dense: 1.35 },
+    hat: { clay: hat(), box: [-12, -12, -4, 12, 12, 8.4], step: .36, want: 1400, place: [[-.4, .3, 74.6], spin(18, -4, 8), 1.16] }, crow: { clay: crow(), box: [-10, -4, -.5, 8.5, 4, 9.8], step: .2, want: 1100, dense: 1.3, place: [[.4, 25.5, 57.8], spin(28, 0, 0), 1.2] },
+    straw: { skin: straw([[[.3, 30, 54.4], [.05, 1, -.12], 64, 9.5, .5, 2.4], [[.3, -30, 54.4], [.05, -1, -.2], 64, 9.5, .5, 2.4], [[.2, 0, 19.5], [0, 0, -1], 130, 12, .42, 7.4], [[1, 0, 60], [.5, 0, 1], 34, 5, 1.3, 3], [[.5, 0, 74.6], [.3, 0, -1], 70, 6.5, 1.2, 6], [[6.4, 3.6, 31], [1, .1, -.5], 22, 5, .8, 1.2], [[6, -5.6, 44.5], [1, -.2, -.5], 18, 4.5, .8, 1], [[7.4, -7, 21], [1, -.2, -.6], 22, 5, .8, 1.2]], 23), dense: 1 } }),
+  washtub: tub(3, null), dyetubred: tub(5, 'red'), dyetubgreen: tub(7, 'green'),
+  hen: () => ({ bird: { clay: hen(), box: [-13, -6, -.4, 10, 6, 17.4], step: .24, want: 1500, dense: 1.5 } }), whitehen: () => ({ bird: { clay: (() => { const c = hen(); for (const o of c.ops) if (o[8]?.stuff === 'hen') o[8] = { stuff: 'hen', white: 1 }; c.tag = { stuff: 'hen', white: 1 }; return c; })(), box: [-13, -6, -.4, 10, 6, 17.4], step: .24, want: 1500, dense: 1.5 } }),
+  skep: () => ({ straw: { clay: skepShape(), box: [-14, -14, -.6, 14, 14, 27], step: .34, want: 2600, dense: 1.2 } }), pot: () => ({ clay: { clay: potShape(), box: [-8, -10, -.6, 8, 10, 16.6], step: .26, want: 1500, dense: 1.3 } }),
+};
+
+const ATLAS_SETS = { props: PROPS, props2: PROPS2, props3: PROPS3, props4: PROPS4, props5: PROPS5, props6: PROPS6 };
+const ALL_PROPS = { ...PROPS, ...PROPS2, ...PROPS3, ...PROPS4, ...PROPS5, ...PROPS6 };

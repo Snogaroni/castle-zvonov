@@ -6,11 +6,12 @@ the way around the open middle, and marks the loop that has to stay clear.
 
 It works like tools/hall.py, which most of the bigger pieces come from. tools/layout.py calls make() once.
 """
+import random
 from math import cos, pi, radians, sin
 
 import castle as C
 from hall import E, N, S, W, at, bell_sign, books, castle_tapestry, fireplace, framed_painting, goblet, jug, lectern, little_bell, loaf, pelt, plate, shield, spears, throne, woven
-from village import PARTS, bench, candle_wheel, candles, chair, chest, four_poster, r2, table
+from village import PARTS, SHEETS, bench, candle_wheel, candles, chair, chest, four_poster, r2, table
 
 FLOOR, CEILING = 256, 176
 made = []
@@ -51,9 +52,38 @@ def wheel(a, d, w, z=112, r=24):
     a.rod("IRON", (d, w, 132), (d, w, CEILING), .9)
 
 
-def carpet(a, d1, d2, w1, w2, field="RED", edge="LINEN"):
-    for k, (stuff, k2) in enumerate(((field, 0), (edge, 4), (field, 7))):
-        PARTS.append(("prism", stuff, a.quad(d1 + k2, d2 - k2, w1 + k2, w2 - k2), a.z, a.z + 1 + .5 * k, (1, 0)))
+# Where each rug is in tools/pictures/gallery-rugs.png: left, top, wide, high (of 2048 by 4096). FLOORS in tools/props/brush.js paints them
+RUGS = {"runner1": (0, 0, 342, 4096), "runner2": (342, 0, 342, 4096), "solar": (684, 0, 1364, 1202), "library": (684, 1202, 1364, 1091),
+        "children": (684, 2293, 800, 800), "corner1": (1484, 2293, 342, 342), "corner2": (1484, 2635, 342, 342), "bed": (684, 3093, 1200, 750)}
+_dice = random.Random(31)
+RUCKS = [(_dice.uniform(-480, 480), _dice.uniform(-400, 400), _dice.uniform(9, 20), _dice.uniform(.5, 1.3)) for _ in range(190)]
+
+
+def _lie(x, y):
+    """How high a rug lies here. It's rucked up in places."""
+    return round(FLOOR + .35 + min(1.5, sum(h * max(0, 1 - ((x - a) ** 2 + (y - b) ** 2) / r ** 2 / 2) ** 2 for a, b, r, h in RUCKS if abs(x - a) < 30 and abs(y - b) < 30)), 2)
+
+
+def rug(tag, look, x1, y1, x2, y2, across=12, along=12, where=lambda s, t: (s, t)):
+    """A painted rug. where(s, t) says which part of its picture goes s of the way east and t of the way north (right and up, 0 to 1)."""
+    left, top, wide, high = RUGS[look]
+    nx, ny = max(2, round((x2 - x1) / across)), max(2, round((y2 - y1) / along))
+    rows = []
+    for i in range(nx + 1):
+        x, row = x1 + (x2 - x1) * i / nx, []
+        for j in range(ny + 1):
+            y = y1 + (y2 - y1) * j / ny
+            u, v = where(i / nx, j / ny)
+            row.append((round(x, 2), round(y, 2), _lie(x, y), (left + .7 + u * (wide - 1.4)) / 2048, (top + .7 + (1 - v) * (high - 1.4)) / 4096))
+        rows.append(row)
+    for i in range(0, nx, 16):
+        for j in range(0, ny, 16):
+            SHEETS.append((f"{tag} {i} {j}", "gallery_rugs", [row[j:j + 17] for row in rows[i:i + 17]]))
+
+
+def carpet(a, d1, d2, w1, w2, look):
+    (p, q), (r, s) = a.spot(d1, w1), a.spot(d2, w2)
+    rug(f"{a.tag} rug", look, min(p, r), min(q, s), max(p, r), max(q, s))
 
 
 def glaze(a, w, wide=72, cloth=None):
@@ -131,17 +161,22 @@ def cot(a, d1, d2, w1, w2, cloth):
 # --- The open floor ------------------------------------------------------------------------------
 
 def _runner():
-    """All the way around the open middle, along the loop L2 in tools/layout.py."""
-    a = on(0, 0, N, "Gallery")
-    strip = lambda d1, d2, w1, w2, along: [PARTS.append(("prism", stuff, a.quad(*((d1 + lo, d1 + hi, w1, w2) if along else (d1, d2, w1 + lo, w1 + hi))), a.z, a.z + 1.3, (1, 0) if along else (0, 1)))
-                                           for stuff, lo, hi in (("RED", 0, 4), ("GOLD", 4, 6), ("RED", 6, 30), ("GOLD", 30, 32), ("RED", 32, 36))]
-    for d in (-386, 350):
-        strip(d, d + 36, -430, 430, True)
-        for w in (-466, 430):
-            a.box("GREEN", d, d + 36, w, w + 36, 0, 1.3)
-            PARTS.append(("prism", "GOLD", [a.spot(d + 18 + p, w + 18 + q) for p, q in ((-14, 0), (0, 14), (14, 0), (0, -14))], a.z + 1.3, a.z + 1.9, (1, 0)))
-    for w in (-466, 430):
-        strip(-350, 350, w, w + 36, False)
+    """All the way around the open middle, along the loop L2 in tools/layout.py. Each side is two lengths that meet in the middle."""
+    k = 0
+    for side in (-1, 1):
+        for half in (-1, 1):
+            flip, look = k // 2 % 2, f"runner{1 + (k + k // 2) % 2}"
+            lo, hi = sorted((0, half * 430))
+            part = lambda s, t, h=half, f=flip: ((1 - t if f else t), (s if h < 0 else 1 - s))
+            y1, y2 = sorted((side * 350, side * 386))
+            rug(f"Runner {k}", look, lo, y1, hi, y2, 13.5, 9, part)
+            lo, hi = sorted((0, half * 350))
+            x1, x2 = sorted((side * 430, side * 466))
+            other = f"runner{1 + (k + k // 2 + 1) % 2}"
+            rug(f"Runner {k + 4}", other, x1, lo, x2, hi, 9, 11, lambda s, t, h=half, f=flip: ((1 - s if f else s), (t if h < 0 else 1 - t) * .8))
+            x, y = sorted((half * 430, half * 466)), (y1, y2)
+            rug(f"Runner corner {k}", "corner1" if half == side else "corner2", x[0], y[0], x[1], y[1], 9, 9, lambda s, t, h=half, v=side: ((s if h < 0 else 1 - s), (t if v < 0 else 1 - t)))
+            k += 1
 
 
 def _south():
@@ -225,7 +260,7 @@ def _bedchamber():
     t = on(-378, 470, W, "Bedchamber")
     throne(t, 0)
     t.block("chair", 0, 25, -19, 19, 60)
-    PARTS.append(("picture", "rug", [(*p, a.z + 1.9) for p in C.rect(-398, 512, -318, 562)]))
+    rug("Bedside rug", "bed", -398, 512, -318, 562, 10, 10)
     # Two screens make a room of it. The first thing he saw every morning was himself
     s = on(-350, 420, N, "Bedchamber screen")
     screen(s, -50, 50)
@@ -295,7 +330,7 @@ def _library():
     # A reading table
     t = on(318, 522, N, "Library")
     table(t, -17, 17, -48, 48)
-    carpet(t, -56, 56, -70, 70, "GREEN", "GOLD")
+    carpet(t, -56, 56, -70, 70, "library")
     chair(t, -28, -12, -1)
     chair(t, 29, 16, 1)
     t.model("p7_book_vintage_open_02", -4, -14, 31, 180)
@@ -352,7 +387,7 @@ def _stars():
 
 def _solar():
     """The lady's sitting room. Her tapestry of the bell stops halfway up."""
-    carpet(on(0, 720, N, "Solar"), -74, 74, -84, 84, "GREEN", "GOLD")
+    carpet(on(0, 720, N, "Solar"), -74, 74, -84, 84, "solar")
     for s, out in ((-1, E), (1, W)):
         a = on(s * 224, 700, out, f"Solar {'east' if s > 0 else 'west'}")
         glaze(a, 0, 55, "RED")
@@ -421,7 +456,7 @@ def _children():
     b = on(-768, -637, N, "Children")
     cot(b, 5, 70, -19, 19, "RED")
     c = on(-768, -512, N, "Children")
-    carpet(c, -40, 34, -40, 34, "HERB", "LINEN")
+    carpet(c, -40, 34, -40, 34, "children")
     # A horse on wheels
     h = on(-742, -530, (cos(radians(35)), sin(radians(35))), "Toy horse")
     h.box("PLANK", -11, 11, -5, 5, 3, 4.4)

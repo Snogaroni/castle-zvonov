@@ -159,10 +159,10 @@ def sheet(name, texture, rows, scale=1, contents="nonColliding", smooth=False):
     (x, y, z, how solid 0 to 255, across, down). Across and down are inches along the picture, which starts again after
     every 64 (COPY). For one whole picture, such as a sign, send the rows through whole() first. It faces the side
     you get by turning from the way the rows are stacked to the way each row runs, so east then north is up.
-    Everything passes through it, bullets too, unless contents says otherwise. smooth is for round things: the light flows
+    Everything passes through it, bullets too, unless contents says otherwise: with none at all, it's ground to walk on. smooth is for round things: the light flows
     over the whole sheet and on to the next one."""
     k = 16 / scale
-    out = f'{{\n guid "{new_id(name)}"\n mesh\n {{\n contents {contents};\n toolFlags;\n  {texture}\n  lightmap_gray\n{'  smoothing smoothing_smooth_other' + chr(10) if smooth else ''}  {len(rows)} {len(rows[0])} 0 8\n'
+    out = f'{{\n guid "{new_id(name)}"\n mesh\n {{\n{f' contents {contents};' + chr(10) if contents else ''} toolFlags;\n  {texture}\n  lightmap_gray\n{'  smoothing smoothing_smooth_other' + chr(10) if smooth else ''}  {len(rows)} {len(rows[0])} 0 8\n'
     for row in rows:
         out += "  (\n"
         for x, y, z, solid, u, v, *light in row:

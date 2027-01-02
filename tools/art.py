@@ -68,6 +68,14 @@ SIGNS = {
     "zvonov_signs": ("t7_decal_signage_54i_graffiti_01", dict(glossRangeMin=1, glossRangeMax=3, surfaceType="wood")),
     "zvonov_signs_cut": ("t7_decal_signage_letters_upper_stencil", dict(glossRangeMin=1, glossRangeMax=3, surfaceType="cloth")),
 }
+# The painted things that are laid on or hung up as bendy sheets, one picture each: the altar, the rug, the ivy, the stains, and the washing
+LAID = {f"zvonov_{name}": (name.replace("_", "-"), kind) for name, kind in V.LAID.items()}
+LAID_LOOK = {  # what each kind is made from. "see" is for wet stains that soak into what's under them
+    "cut": ("t7_decal_signage_letters_upper_stencil", dict(glossRangeMin=1, glossRangeMax=3, surfaceType="cloth")),
+    "see": ("t7_decal_signage_54i_graffiti_01", dict(glossRangeMin=6, glossRangeMax=10, surfaceType="rock")),
+}
+PICTURES = Path(__file__).parent / "pictures"
+CUT_IMG = "i_t7_decal_signage_letters_upper_c"
 # The King's statue: what each part of it shines like. Stone with faded paint, worn gold, and a rusty blade all share one picture
 STATUE = "zvonov_king_statue"
 STATUE_LOOK = {
@@ -104,6 +112,15 @@ PROP_ATLASES = [
         "brass": ("zvonov_prop5_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
         "iron": ("zvonov_prop5_iron", dict(glossRangeMin=6, glossRangeMax=8)),
     }),
+    ("props6", {"c": "props6", "n": "props6-shape"}, {
+        "matte": ("zvonov_prop6_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "iron": ("zvonov_prop6_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }),
+    *[(f"props{n}", {"c": f"props{n}", "n": f"props{n}-shape"}, {
+        "matte": (f"zvonov_prop{n}_matte", dict(glossRangeMin=1, glossRangeMax=3)),
+        "brass": (f"zvonov_prop{n}_brass", dict(glossRangeMin=7, glossRangeMax=9, specColorTint="0.80 0.62 0.34 1")),
+        "iron": (f"zvonov_prop{n}_iron", dict(glossRangeMin=6, glossRangeMax=8)),
+    }) for n in (7, 8)],
 ]
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
@@ -479,6 +496,16 @@ def tiff(png):
     return b"II*\0" + struct.pack("<IH", 8, len(tags)) + b"".join(struct.pack("<HHII", *t) for t in tags) + bytes(4) + struct.pack(f"<{n}H", *[8] * n) + out
 
 
+def up_to_date(file, folder):
+    """Whether this picture's TIFF is already there, whole, and newer than the PNGs and this script."""
+    made, png, see = folder / f"{file}.tif", PICTURES / f"{file}.png", PICTURES / f"{file}-see.png"
+    if not made.exists():
+        return False
+    wide, high = struct.unpack(">II", png.read_bytes()[16:24])
+    whole = made.stat().st_size > wide * high * (4 if see.exists() else 3)
+    return whole and made.stat().st_mtime > max(p.stat().st_mtime for p in (png, see, Path(__file__)) if p.exists())
+
+
 # --- The list the Mod Tools read ----------------------------------------------------------
 
 HEAD, SETTING = re.compile(r'\s*"([^"]+)"\s*([(\[])\s*"([^"]+)"'), re.compile(r'\s*"([^"]+)"\s+"([^"]*)"')
@@ -515,7 +542,12 @@ def listing(tools, wears, statue_wears, prop_wears):
     for kind, group in (("ssi", light.SUN), ("fog", light.FOG), ("material", {**light.SKY, **PAINTS, **CLOTHS, **GROUND}), ("xmodel", light.SKYBOX)):
         for name, (base, changes) in group.items():
             entry_for(name, kind, base, changes)
-    for name, file in PAINTINGS.items():
+    for name, (file, kind) in LAID.items():
+        if kind != "solid":
+            entry_for(f"i_{name}", "image", CUT_IMG, dict(baseImage=rf"texture_assets\\{NAME}\\{file}.tif", clampU=1, clampV=1))
+            base, changes = LAID_LOOK[kind]
+            entry_for(name, "material", base, dict(colorMap=f"i_{name}", colorTint="1 1 1 1", cosinePowerMap="$white_gloss", glossSurfaceType="<custom>", **changes))
+    for name, file in {**PAINTINGS, **{name: file for name, (file, kind) in LAID.items() if kind == "solid"}}.items():
         entry_for(f"i_{name}", "image", PAINTED_IMG, dict(baseImage=rf"texture_assets\\{NAME}\\{file}.tif", clampU=1, clampV=1))
         entry_for(name, "material", PAINTED, dict(
             colorMap=f"i_{name}", colorTint="1 1 1 1", glossSurfaceType="<custom>",
@@ -528,7 +560,7 @@ def listing(tools, wears, statue_wears, prop_wears):
         entry_for(f"i_{STATUE}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{STATUE_PICTURES[kind]}.tif", clampU=1, clampV=1))
         for atlas, pics, _ in PROP_ATLASES:
             entry_for(f"i_zvonov_{atlas}_{kind}", "image", base, dict(baseImage=rf"texture_assets\\{NAME}\\{pics[kind]}.tif", clampU=1, clampV=1))
-    entry_for("i_zvonov_signs", "image", "i_t7_decal_signage_letters_upper_c", dict(baseImage=rf"texture_assets\\{NAME}\\signs.tif", clampU=1, clampV=1))
+    entry_for("i_zvonov_signs", "image", CUT_IMG, dict(baseImage=rf"texture_assets\\{NAME}\\signs.tif", clampU=1, clampV=1))
     for name, (base, changes) in SIGNS.items():
         entry_for(name, "material", base, dict(colorMap="i_zvonov_signs", colorTint="1 1 1 1", cosinePowerMap="$white_gloss", glossSurfaceType="<custom>", **changes))
     for name, shine in STATUE_LOOK.values():
@@ -566,13 +598,14 @@ def main():
     convert_batch(tools, batch, shapes)
     (lists / f"{NAME}.gdt").write_text(listing(tools, wears, statue_wears, prop_wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    files = ["signs", *(p for _, pics, _ in PROP_ATLASES for p in pics.values()), *STATUE_PICTURES.values(), *PAINTINGS.values()]  # the big ones first
+    files = ["signs", *(p for _, pics, _ in PROP_ATLASES for p in pics.values()), *STATUE_PICTURES.values(), *(file for file, _ in LAID.values()), *PAINTINGS.values()]  # the big ones first
+    files = [file for file in files if not up_to_date(file, pictures)]  # each one takes a while, and most of them stay the same
     with ProcessPoolExecutor(4) as hands:
-        for file, data in zip(files, hands.map(tiff, [Path(__file__).parent / "pictures" / f"{file}.png" for file in files])):
+        for file, data in zip(files, hands.map(tiff, [PICTURES / f"{file}.png" for file in files])):
             (pictures / f"{file}.tif").write_bytes(data)
     prop_tris = sum(len(t) for t in props.values())
     prop_mats = sum(len(look) for _, _, look in PROP_ATLASES)
-    print(f"Our own art: {len(PAINTINGS)} paintings, the signs, the King's statue ({len(king)} tris), {len(props)} sculpted props ({prop_tris} tris), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(SIGNS) + len(STATUE_LOOK) + prop_mats + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    print(f"Our own art: {len(PAINTINGS)} paintings, {len(LAID)} painted sheets, the signs, the King's statue ({len(king)} tris), {len(props)} sculpted props ({prop_tris} tris), the torch ({len(tris)}), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(SIGNS) + len(STATUE_LOOK) + prop_mats + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

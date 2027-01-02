@@ -17,7 +17,7 @@ from hall import E, N, S, W, bell_sign
 from rooftop import sign, slab
 from stables import goose
 from tombs import rubble, turned
-from village import MODELS, WALLS
+from village import MODELS, WALLS, SHEETS
 
 made = []
 
@@ -110,55 +110,49 @@ def outhouse(a, d, w, lines=(), turn=0, size=6.0):
     b.block("outhouse", -2, deep + 4, -half - 3, half + 3, 110)
 
 
+WASHING = ("gown", "habit", "shirt", "hose", "sheet", "tunic", "cloak", "frock")  # in the order they're painted in tools/props/brush.js, four to a row
+
+
 def clothesline(a, long, washing, high=84, d=14):
-    """Posts with a rope between them. washing is [(what, where along it, what it's made of)]."""
+    """Posts with a rope between them. washing is [(what, where along it)], and a minus in front of what turns it round."""
     half, gaps = long / 2, max(1, round(long / 105))
     spots = [-half + long * k / gaps for k in range(gaps + 1)]
     for w in spots:
         a.rod("LOG", (d, w, 0), (d, w, high + 5), 2.4)
         a.rod("LOG", (d - 9, w, high), (d + 9, w, high), 1.6)
+    sag = lambda w: high - 4.5 * (1 - (2 * ((w + half) % (long / gaps)) / (long / gaps) - 1) ** 2)
     for p, q in zip(spots, spots[1:]):
-        m = (p + q) / 2
-        a.rod("LINEN", (d, p, high), (d, m, high - 3.5), .5)
-        a.rod("LINEN", (d, m, high - 3.5), (d, q, high), .5)
-    top = high - 2
-    hang = lambda stuff, shape, near=0.0: flat(a, stuff, shape, d - .5 + near, d + .5 + near)
-    for what, w, stuff in washing:
-        if what == "sheet":
-            hang(stuff, [(w - 20, 26), (w + 20, 23.5), (w + 20, top), (w - 20, top)])
-        elif what == "cloth":  # a long one, fresh from the dye
-            hang(stuff, [(w - 13, 12), (w + 13, 14), (w + 13, top), (w - 13, top)])
-        elif what == "robe":  # a monk's, with its hood
-            hang(stuff, [(w - 15, 22), (w + 15, 22), (w + 9, top - 6), (w - 9, top - 6)])
-            hang(stuff, [(w - 7, top - 6), (w + 7, top - 6), (w + 4, top + 1), (w - 4, top + 1)])
-            for s in (-1, 1):
-                hang(stuff, [(w + s * 9, top - 7), (w + s * 10, top - 20), (w + s * 21, top - 33), (w + s * 24, top - 25)])
-            a.rod("LINEN", (d + .8, w - 11.5, 50), (d + .8, w + 11.5, 50), .9)
-        elif what == "shirt":
-            hang(stuff, [(w - 11, 46), (w + 11, 46), (w + 11, top), (w - 11, top)])
-            for s in (-1, 1):
-                hang(stuff, [(w + s * 11, 46), (w + s * 11, 55), (w + s * 21, 38), (w + s * 15, 34)])
-        else:  # stockings
-            for s in (-1, 1):
-                hang(stuff, [(w + s * 5 - 2.4, 52), (w + s * 5 + 2.4, 52), (w + s * 5 + 2.8, top), (w + s * 5 - 2.8, top)])
-                hang(stuff, [(w + s * 5 - 2.4, 48), (w + s * 5 + 7, 48), (w + s * 5 + 7, 51), (w + s * 5 - 2.4, 54)], .8)
+        for k in range(6):
+            u, v = p + (q - p) * k / 6, p + (q - p) * (k + 1) / 6
+            a.rod("LINEN", (d, u, sag(u + .01) if k else high), (d, v, sag(v - .01) if k < 5 else high), .45)
+    for n, (what, w) in enumerate(washing):
+        rng, k, back = random.Random(f"{a.tag} {n}"), WASHING.index(what.strip("-")), what[0] == "-"
+        blow, turn, seed = rng.uniform(2.5, 6), rng.uniform(-.06, .06), rng.uniform(0, 6)
+        rows = []
+        for i in range(13):  # it hangs in folds, and the wind has hold of the bottom of it
+            u = i / 12
+            across = (u - .5) * 45
+            row = []
+            for j in range(13):
+                v = j / 12  # from the bottom up
+                loose = 1 - v
+                off = loose * (blow * sin(loose * 2.6 + seed) + across * turn) + (.35 + 1.5 * loose) * sin(across * .62 + seed + 1.2 * loose) + .8 * loose * sin(across * .27 + seed * 2)
+                x, y = a.spot(d + off, w - across * (1 - .05 * loose * sin(seed)))
+                row.append((x, y, round(a.z + sag(w - across) - 88 + 90 * v, 2), (k % 4 + (1 - u if back else u)) / 4, (k // 4 + 1 - v) / 2))
+            rows.append(row)
+        SHEETS.append((f"{a.tag} {n}", "washing", rows))
     a.block("clothesline", d - 9, d + 9, -half - 3, half + 3, high)
 
 
-def washtub(a, d, w):
-    tun(a, d, w, 14, 17, "WATER")
-    a.loft("LINEN", (d - 7, d + 9, w - 9, w + 6), (d - 4, d + 7, w - 5, w + 4), 16, 19.5)
-    a.rod("PLANK", (d + 4, w + 2, 12), (d + 15, w + 13, 36), 1.3)
-    a.block("washtub", d - 16, d + 18, w - 16, w + 16, 40)
+def washtub(a, d, w, dye="", turn=0):
+    """Somebody's washing, still in the water. dye is red or green."""
+    a.model(f"zvonov_{'dyetub' if dye else 'washtub'}{dye}", d, w, 0, turn)
+    a.block(f"{dye or 'wash'} tub", d - 17, d + 17, w - 17, w + 17, 40)
 
 
 def skep(a, d, w, z):
     """A beehive made of straw rope."""
-    for r1, r2_, lo, hi in ((10.5, 12, 0, 6), (12, 11.4, 6, 12), (11.4, 9, 12, 18), (9, 4.6, 18, 22.5), (4.6, 1.5, 22.5, 25)):
-        a.round("STRAW", d, w, r1, z + lo, z + hi, r2_, 10)
-    for lo, r in ((5.6, 12.3), (11.7, 11.9), (17.6, 9.6)):
-        a.round("FUR", d, w, r, z + lo, z + lo + 1, r, 10)
-    flat(a, "SOOT", [(w - 2.6, z + .6), (w + 2.6, z + .6), (w + 1.6, z + 4.4), (w - 1.6, z + 4.4)], d + 10.4, d + 11.6)
+    a.model("zvonov_skep", d, w, z, 20 * (w % 3 - 1))
 
 
 def barrow(a, d, w, turn=0, load="DIRT"):
@@ -233,15 +227,7 @@ def sawhorse(a, d, w, turn=0):
 
 
 def hen(a, d, w, z=0.0, turn=0, stuff="FUR"):
-    b = turned(a, d, w, turn)
-    b.loft(stuff, (-5, 4, -2.6, 2.6), (-8, 5, -3.8, 3.8), z + 3.4, z + 7.5)
-    b.loft(stuff, (-8, 5, -3.8, 3.8), (-5, 3, -1.4, 1.4), z + 7.5, z + 10.5)
-    b.rod(stuff, (4, 0, z + 9), (6, 0, z + 14), 1.3)
-    b.rod("RED", (5.2, 0, z + 15), (7, 0, z + 15.6), .8)
-    b.rod("GOLD", (7, 0, z + 13.6), (9.4, 0, z + 13), .6)
-    b.rod(stuff, (-7, 0, z + 9), (-11, 0, z + 14), 1.3)
-    for s in (-1, 1):
-        b.rod("GOLD", (0, s * 1.5, z), (0, s * 1.5, z + 4), .5)
+    a.model("zvonov_whitehen" if stuff == "LIME" else "zvonov_hen", d, w, z, turn)
 
 
 def coop(a, d, w, turn=0):
@@ -275,26 +261,11 @@ def coop(a, d, w, turn=0):
 def scarecrow(a, d, w, turn=0):
     """He's the only one in the Village who stayed at his post."""
     b = turned(a, d, w, turn)
-    b.rod("LOG", (0, 0, 0), (0, 0, 74), 2)
-    b.rod("LOG", (0, -33, 54), (0, 33, 56), 1.7)
-    flat(b, "FUR", [(-15, 20), (15, 23), (9, 58), (-9, 58)], -3, 3)
-    for s in (-1, 1):
-        flat(b, "FUR", [(s * 8, 59), (s * 8, 48), (s * 27, 46), (s * 28, 59)], -2.4, 2.4)
-        b.round("STRAW", 0, s * 32, 1.6, 47, 55, 3.4, 6)
-    b.rod("RED", (0, -9, 57), (0, 9, 57), 3.4)
-    b.round("STRAW", 0, 0, 5, 60, 66, 6.6, 8)
-    b.round("STRAW", 0, 0, 6.6, 66, 73, 4.6, 8)
-    b.round("DOOR_WOOD", 0, 0, 12, 71.6, 73, 11, 10)
-    b.round("DOOR_WOOD", 0, 0, 6.2, 73, 81, 3.4, 8)
-    for s in (-1, 1):
-        b.round("SOOT", 6.2, s * 2.4, 1, 66.6, 68.8, 1, 5)
-    flat(b, "SOOT", [(-3, 62.6), (3, 63.4), (3, 64.4), (-3, 63.6)], 5.6, 6.6)
+    b.model("zvonov_scarecrow", 0, 0, 0)
 
 
-def pot(a, d, w, z, k=1.0, sides=9):
-    for r1, r2_, lo, hi in ((3.4, 6.2, 0, 5), (6.2, 5.8, 5, 9), (5.8, 3.4, 9, 12), (3.4, 4.2, 12, 14)):
-        a.round("PLASTER", d, w, r1 * k, z + lo * k, z + hi * k, r2_ * k, sides)
-    a.round("SOOT", d, w, 3.3 * k, z + 14 * k, z + 14 * k + .7, 3.2 * k, sides)
+def pot(a, d, w, z, k=1.0):
+    a.model("zvonov_pot", d, w, z, round(w * 37) % 360, k)
 
 
 # --- West Herbary Yard ------------------------------------------------------------------------
@@ -307,8 +278,7 @@ def _herb_garden():
         edging(a, d - 38, d + 38, w - 66, w + 66)
         grow(a, d - 33, d + 33, w - 60, w + 60, herbs[k], 60 + k, 22 if k == 1 else 19)
         for q in range(4 if k in (1, 3) else 0):
-            a.round("HERB", d + (-14, 14)[q % 2], w - 44 + 29 * q, 6, 4, 11, 8, 7)
-            a.round("HERB", d + (-14, 14)[q % 2], w - 44 + 29 * q, 8, 11, 17, 3, 7)
+            a.model("zvonov_cabbage", d + (-14, 14)[q % 2], w - 44 + 29 * q, 4, 83 * q + k, 1.35 + .15 * (q % 3))
     for d, w, line in ((98, -84, "CURES"), (98, 84, "POISON"), (-10, 84, "NOT SURE")):
         b = up(a, d, w, 0)
         b.rod("BEAM", (0, 0, 0), (0, 0, 24), 1.1)
@@ -385,7 +355,7 @@ def _abbey():
 
 def _graveyard():
     a = on(-1534, 704, N, "Monks' washing")
-    clothesline(a, 176, [("robe", -62, "DOOR_WOOD"), ("robe", -14, "FUR"), ("stockings", 22, "LINEN"), ("sheet", 60, "LINEN")], d=18)
+    clothesline(a, 176, [("habit", -63), ("-habit", -19), ("hose", 20), ("sheet", 62)], d=18)
     washtub(a, 62, 24)
     a = on(*LODGE[0], LODGE[1], "Lodge beds")
     bed(a, 4, 26, 36, 96, MIXED, 87)
@@ -416,11 +386,9 @@ def _tavern():
 def _weaver():
     """It was dyeing day. Nobody will say what the red is."""
     a = on(930, -2470, (.97815, .20791), "Weaver's line", 0)
-    clothesline(a, 230, [("cloth", -94, "RED"), ("cloth", -62, "GREEN"), ("cloth", -28, "GOLD"), ("cloth", 20, "LINEN"), ("cloth", 52, "RED"), ("cloth", 88, "GREEN")], 92, 74)
-    for k, (d, w, dye) in enumerate(((112, -72, "RED"), (116, -32, "GREEN"))):
-        tun(a, d, w, 15, 20, dye)
-        a.rod("PLANK", (d + 2, w, 14), (d + 12 - 20 * k, w + 9, 42), 1.3)
-        a.block(f"dye tub {k}", d - 17, d + 17, w - 17, w + 17, 42)
+    clothesline(a, 230, [("gown", -90), ("shirt", -52), ("tunic", -24), ("frock", 24), ("-cloak", 62), ("hose", 92)], 92, 74)
+    washtub(a, 112, -74, "red", 20)
+    washtub(a, 117, -32, "green", 200)
     a = on(930, -2470, (-.97815, -.20791), "Weaver's beds", 0)
     bed(a, 275, 297, -150, -66, SPRING, 92)
     bed(a, 275, 297, 66, 150, WARM, 93)

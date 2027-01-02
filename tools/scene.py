@@ -12,6 +12,7 @@ import atmosphere as ATM
 import belltower as B
 import castle as C
 import ground as G
+import hills as HL
 import layout as L
 import light
 import village as V
@@ -112,7 +113,9 @@ STATUE = "zvonov_king_statue"  # made by tools/statue. tools/art.py makes the sa
 
 def _picture(name):
     """A small copy of one of our pictures, to go inside the page."""
-    return "data:image/jpeg;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / f"{name}-small.jpg").read_bytes()).decode()
+    path = L.ROOT / "tools" / "pictures" / f"{name}-small.webp"
+    kind = "webp" if path.exists() else "jpeg"
+    return f"data:image/{kind};base64," + base64.b64encode((path if path.exists() else path.with_suffix(".jpg")).read_bytes()).decode()
 
 
 def model(name, foot=None):
@@ -438,7 +441,7 @@ def scene():
     rng = random.Random(1388)
     world, solids, place, boards, labels, statues = Shapes(), [], [], [], [], []
     prop_atlases = []
-    for atlas in ("props", "props2", "props3", "props4", "props5"):
+    for atlas in ("props", "props2", "props3", "props4", "props5", "props6", "props7", "props8"):
         pfile = L.ROOT / "tools" / "props" / f"{atlas}.json"
         if pfile.exists():
             prop_atlases.append((atlas, json.loads(pfile.read_text()), []))
@@ -577,14 +580,14 @@ def scene():
         else:
             _village_part(world, part)
     for _, poly, z1, z2, stuff in ATM.SWELLS:
-        world.slab(2, z1, z2, poly, *STUFF[stuff])
-        x1, y1, x2, y2 = L.poly_bbox(poly)
+        x1, y1, x2, y2 = L.poly_bbox(poly)  # loose boards lie on it
         poly_floors.append([x1, y1, z1, x2, y2, z2, poly])
     for _, poly, z1, z2, stuff in V.DECKS:
         if stuff != "CLIP":
             world.slab(2, z1, z2, poly, *STUFF[stuff])
     for k in V.DITCH_WALLS:
         world.slab(2, V.BED - 16, -32, [L.OVAL_MID_OUT[k], L.OVAL_OUT[k], L.OVAL_OUT[k + 1], L.OVAL_MID_OUT[k + 1]], LIMESTONE, STONE)
+    HL.settle()
     for name, x, y, z, turn, size in V.MODELS:
         if name == STATUE:
             statues.append([x, y, z, turn])  # the real thing, drawn with its own pictures
@@ -881,11 +884,13 @@ def scene():
         "gravel": gravel,
         "worn": worn,
         "puddles": puddles,
+        "hills": _hills(zone_cols),
+        "sheets": [{"name": name, "cut": kind != "see", "look": _picture(name.replace("_", "-")), "at": [rows for _, picture, rows in HL.laid() if picture == name]} for name, kind in V.LAID.items()],
         "decals": [
-            [0 if "blood" in tex else 1 if "puddle" in tex else 2 if "scorch" in tex else 4 if "footprints" in tex else 3, 0, x, y, z, w, h, yaw]
+            [1 if "puddle" in tex else 3, 0, x, y, z + HL.lift(x, y, z), w, h, yaw]
             for _, tex, x, y, z, w, h, yaw in ATM.DECALS
         ] + [
-            [0 if "blood" in tex else 2 if "scorch" in tex else 3, 1, x, y, z, w, h, yaw]
+            [3, 1, x, y, z, w, h, yaw]
             for _, tex, x, y, z, w, h, yaw in ATM.WALL_DECALS
         ],
         "rays": ATM.GODRAYS,
@@ -901,6 +906,19 @@ def scene():
         "size": [L.GX, L.GY, L.GW * L.STEP, L.GH * L.STEP],
         "routes": [[r.key, r.name, bool(r.closed), r.points] for r in L.ROUTES],
     }
+
+
+def _hills(colours):
+    """The rolling ground: how high it is at every corner of a grid, in sixteenths of an inch, and the sheets made from them."""
+    nx, ny = (HL.X1 - HL.X0) // HL.CELL + 1, (HL.Y1 - HL.Y0) // HL.CELL + 1
+    high = bytes(round(min(255, 16 * HL.corner(i, j))) for j in range(ny) for i in range(nx))
+    level, out = HL.field()[1], []
+    for z, rows in HL.sheets():
+        x, y = next((p[0], p[1]) for row in rows for p in row if p[2] > z)
+        zone = next(fs.zone for fs in L.FLOOR_SLABS if fs.z == z and fs.zone in HL.YARDS and L.point_in_poly(x, y, fs.poly))
+        out.append([z, (rows[0][0][0] - HL.X0) // HL.CELL, (rows[0][0][1] - HL.Y0) // HL.CELL, len(rows) - 1, len(rows[0]) - 1, colours[zone]])
+    earth = [[rows, "#6a5a45"] for _, rows in V.EARTH] + [[HL.drift(*drift, 40 + k), "#6a5b46" if drift[2] == 0 else "#6f5f4b"] for k, (_, *drift) in enumerate(ATM.DRIFTS)]
+    return {"at": [HL.X0, HL.Y0, HL.CELL, nx, ny], "high": base64.b64encode(high).decode(), "sunk": HL.SUNK, "sheets": out, "earth": earth}
 
 
 def _turned_room(name, room, z1, z2, reach=3.5):

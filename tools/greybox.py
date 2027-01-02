@@ -11,14 +11,17 @@ Uses 100% pure weathered stock BO3 stone/wood/plaster materials (zero brick!) an
   - Solid buildings along the wall, and everything in tools/village.py: main gate, drawbridge, village, walk-in houses
   - The Charnel Tower and covered walks (tools/walks.py), the bell tower (tools/belltower.py) and the cobbled paths (tools/ground.py)
 """
+import base64
 import json
 import sys
+from array import array
 from itertools import combinations
 from math import atan2, cos, degrees, hypot, radians, sin
 
 import atmosphere as ATM
 import castle as C
 import ground as G
+import hills as HL
 import holes
 import layout as L
 import light
@@ -78,6 +81,7 @@ TEXTURES = {
     "PATH": ("zvonov_cobble_path", 96),                               # ours: the paths, which fade out into the dirt
 }
 SIGN_PAINT = {"whitewash": "zvonov_signs", None: "zvonov_signs"}  # what's behind shows through the worn parts. Sheets, paper, and brass are cut out: tools/art.py
+LAID = {name: f"zvonov_{name}" for name in V.LAID}
 PICTURES = {"rug": "t7_cloth_cai_rug", **{name: f"zvonov_{name}" for name in V.PAINTINGS}}   # the paintings are ours: tools/art.py
 SWAPS = L.ROOT / "tools" / "textures.json"
 if SWAPS.exists():
@@ -330,7 +334,8 @@ def _skin(name, part, turn=7.5, most=9):
 def _path(path):
     """A curved path of cobbles. The stones lie still while the edges curve, so the picture is laid flat from above."""
     texture, size = TEXTURES["PATH"]
-    for k, rows in enumerate(G.sheets(path)):
+    hilly = any(HL.lift(x, y, path.z) for x, y, *_ in G.centre(path, 20))
+    for k, rows in enumerate(HL.over(rows) for rows in (G.sheets(path, 16, 24, fine=True) if hilly else G.sheets(path))):
         yield M.sheet(f"path {path.name} {k}", texture, [[(x, y, z, solid, x * M.COPY / size, y * M.COPY / size, x, y) for x, y, z, solid in row] for row in rows])
 
 
@@ -440,6 +445,7 @@ def _wall_building_brushes(world, solid_polys, idx, b):
 
 
 def build():
+    HL.settle()
     world, things = [], []
     solid_polys = []
 
@@ -523,23 +529,26 @@ def build():
         for k, (poly, z) in enumerate(st.treads()):
             add_solid_poly(f"stair {st.name} {k}", poly, st.z_bot, z, FLAGSTONE, side, HIDDEN)
     texture, size = TEXTURES["GRASS_PATCH"]
-    for n, rows in enumerate(L.YD.grass(L.floor_at)):
+    for n, rows in enumerate(L.YD.grass(L.floor_at, 18)):
+        rows = HL.over([list(line) for line in zip(*rows)])  # stacked to the east. The other way up, the game never showed them
         if any(spot[3] for row in rows for spot in row):
             world.append(M.sheet(f"grass {n}", texture, [[(x, y, z, solid, x * M.COPY / size, y * M.COPY / size, x, y) for x, y, z, solid in row] for row in rows]))
     for path in G.PATHS:
         world.extend(_path(path))
-    for name, poly, z1, z2, stuff in ATM.SWELLS:
-        paint = STUFF[stuff] if stuff in STUFF else TEXTURES[stuff]
-        add_solid_poly(name, poly, z1, z2, paint, paint, paint)
+    texture, size = TEXTURES["DIRT"]  # the rises and hollows, which you walk on
+    dirt = lambda rows: [[(x, y, z, 255, x * M.COPY / size, -y * M.COPY / size, x, y) for x, y, z in row] for row in rows]
+    for k, (_, rows) in enumerate(HL.sheets()):
+        world.append(M.sheet(f"rolling ground {k}", texture, dirt(rows), contents="", smooth=True))
+    for k, (name, *drift) in enumerate(ATM.DRIFTS):
+        world.append(M.sheet(name, texture, dirt(HL.drift(*drift, 40 + k)), contents="", smooth=True))
+    for name, poly, z1, z2, _ in ATM.SWELLS:  # under loose boards
+        world.append(_poly_prism(name, poly, z1, z2, CLIP, CLIP, CLIP))
+    for name, rows in V.EARTH:
+        world.append(M.sheet(name, texture, dirt(rows), smooth=True))
+    for name, picture, rows in HL.laid():
+        world.append(M.sheet(name, LAID[picture], M.whole([[(x, y, z, 255, u, v) for x, y, z, u, v in row] for row in rows]), smooth=picture in ("ivy", "washing")))
     for name, tex, x, y, z, w, h, yaw in ATM.DECALS:
-        a = radians(yaw)
-        ux, uy = cos(a) * w / 2, sin(a) * w / 2
-        vx, vy = -sin(a) * h / 2, cos(a) * h / 2
-        p00 = (round(x - ux - vx, 2), round(y - uy - vy, 2), round(z + 0.45, 2))
-        p10 = (round(x + ux - vx, 2), round(y + uy - vy, 2), round(z + 0.45, 2))
-        p01 = (round(x - ux + vx, 2), round(y - uy + vy, 2), round(z + 0.45, 2))
-        p11 = (round(x + ux + vx, 2), round(y + uy + vy, 2), round(z + 0.45, 2))
-        world.append(M.sheet(name, tex, M.whole([[(*p00, 255, 0, 1), (*p01, 255, 0, 0)], [(*p10, 255, 1, 1), (*p11, 255, 1, 0)]])))
+        world.append(M.sheet(name, tex, M.whole([[(*p[:3], 255, *p[3:]) for p in row] for row in HL.flat_stain(x, y, z, w, h, yaw)])))
     for name, tex, x, y, z, w, h, yaw in ATM.WALL_DECALS:
         a = radians(yaw)
         nx, ny = cos(a), sin(a)
@@ -895,8 +904,82 @@ def check_buttons(entities, keys):
     return problems
 
 
+HUNG = {"zvonov_drape": (23, -88, -1), "zvonov_breach": (44, 2, 76)}  # half as wide, from, to
+
+
+def hung_wrong():
+    """Drapes, boards, ivy, and wall stains that hang in the air, stick into other stone, or cover a torch."""
+    stone = [(w.poly, w.z1, w.z2, L.poly_bbox(w.poly)) for w in L.WALLS if w.kind != "unseen"]
+    stone += [(L.rect_poly(d.x1, d.y1, d.x2, d.y2), d.z, L.door_arch(d)[1], (d.x1, d.y1, d.x2, d.y2)) for d in L.DOORS]
+    hung = [(m[0], *m[1:5], *(v * m[5] for v in HUNG[m[0]])) for m in V.MODELS if m[0] in HUNG]
+    hung += [(name, x, y, z, yaw, w / 2, -h / 2, h / 2) for name, _, x, y, z, w, h, yaw in ATM.WALL_DECALS] + [(name, x, y, z, yaw, w / 2, -h / 2, h / 2) for name, x, y, z, w, h, yaw in ATM.SPLASHED]
+    wrong = []
+    for name, x, y, z, yaw, half, low, high in hung:
+        nx, ny = cos(radians(yaw)), sin(radians(yaw))
+        near = [p for p in stone if p[1] <= z + high and p[2] >= z + low and p[3][0] - 90 < x < p[3][2] + 90 and p[3][1] - 90 < y < p[3][3] + 90]
+        solid = lambda d, w, up: any(z1 <= up <= z2 and L.point_in_poly(x + nx * d - ny * w, y + ny * d + nx * w, poly) for poly, z1, z2, _ in near)
+        spots = [(half * a, z + low + (high - low) * b) for a in (-.95, -.5, 0, .5, .95) for b in (.05, .35, .65, .95)]
+        where = f"{name} at ({x:g}, {y:g})"
+        if not all(solid(-1.5, *s) for s in spots):
+            wrong.append(f"{where} isn't flat against a wall")
+        if any(solid(d, *s) for d in (1, 5, 10) for s in spots):
+            wrong.append(f"{where} sticks into other stone")
+        if name in HUNG and any(abs((tx - x) * nx + (ty - y) * ny) < 16 and abs((ty - y) * nx - (tx - x) * ny) < half + 6 and z + low < tz < z + high for _, tx, ty, tz, _ in light.TORCHES):
+            wrong.append(f"{where} covers a torch")
+    for name, x, y, z, yaw, size, kind, flip, out in ATM.IVY:  # every patch of leaves needs bare wall behind it
+        nx, ny = cos(radians(yaw)), sin(radians(yaw))
+        near = [p for p in stone if p[1] <= z + 170 and p[2] >= z and p[3][0] - 90 < x < p[3][2] + 90 and p[3][1] - 90 < y < p[3][3] + 90]
+        solid = lambda d, w, up: any(z1 <= up <= z2 and L.point_in_poly(x + nx * d - ny * w, y + ny * d + nx * w, poly) for poly, z1, z2, _ in near)
+        bad = 0
+        for r, row in enumerate(ATM.IVY_LEAVES[kind]):
+            for c, leaf in enumerate(row):
+                w, up = ((12.5 - c if flip else c + .5) / 13 - .5) * 130 * size, z + (16.5 - r) / 17 * 170 * size
+                bad += leaf == "#" and (not solid(-1.5, w, up) or solid(out + 1.5, w, up) or solid(out + 5, w, up))
+        if bad > 3:
+            wrong.append(f"{name} at ({x:g}, {y:g}) has {bad} patches of leaves with no bare wall behind them")
+        if any(abs((tx - x) * nx + (ty - y) * ny) < 16 and abs((ty - y) * nx - (tx - x) * ny) < 50 * size and z < tz < z + 150 * size for _, tx, ty, tz, _ in light.TORCHES):
+            wrong.append(f"{name} at ({x:g}, {y:g}) covers a torch")
+    return wrong
+
+
+GROUNDED = ("debris", "scatter", "burnpile", "barricade", "fallen", "fallen2", "scarecrow", "washtub", "dyetubred", "dyetubgreen", "fence", "scaffold")
+
+
+def feet():
+    """Where the bottom of each of our own models touches the ground, out of the shapes in tools/props."""
+    found = {}
+    for path in sorted((L.ROOT / "tools" / "props").glob("props*.json")):
+        for name, parts in json.loads(path.read_text()).items():
+            spots = {(round(x / 1000) * 4, round(y / 1000) * 4) for o in parts.values() for x, y, z in zip(*[iter(array("h", base64.b64decode(o["at"])))] * 3) if z < 500}
+            found[name] = sorted(spots)
+    return found
+
+
+def lying_wrong():
+    """Stains, puddles, and heaps with no floor under them: over steps, a ditch, or a hole. They'd hang in the air."""
+    floors = [(fs.poly, fs.z, L.poly_bbox(fs.poly)) for fs in L.FLOOR_SLABS if not fs.is_stair] + [(poly, z2, L.poly_bbox(poly)) for _, poly, _, z2, _ in V.DECKS]
+    walls = [(w.poly, w.z1, w.z2, L.poly_bbox(w.poly)) for w in L.WALLS]
+    on = lambda x, y, z: any(abs(fz - z) < 1.6 and b[0] <= x <= b[2] and b[1] <= y <= b[3] and L.point_in_poly(x, y, p) for p, fz, b in floors) or \
+        any(z1 <= z + 1 < z2 and b[0] <= x <= b[2] and b[1] <= y <= b[3] and L.point_in_poly(x, y, p) for p, z1, z2, b in walls)
+    wrong, soles = [], feet()
+    for name, x, y, z, w, h, yaw in ATM.LAIN + [(n, x, y, z, w * .8, h * .8, yaw) for n, _, x, y, z, w, h, yaw in ATM.DECALS]:
+        c, s = cos(radians(yaw)), sin(radians(yaw))
+        spots = [(x + c * a * w / 2 - s * b * h / 2, y + s * a * w / 2 + c * b * h / 2) for a in (-.9, -.45, 0, .45, .9) for b in (-.9, -.45, 0, .45, .9) if abs(a) + abs(b) < 1.5]
+        off = sum(not on(*p, z) for p in spots)
+        if off:
+            wrong.append(f"{name} at ({x:g}, {y:g}, {z:g}): {off} of {len(spots)} spots have no floor under them")
+    for name, x, y, z, turn, size in V.MODELS:
+        if name[7:] in GROUNDED and name.startswith("zvonov_"):
+            z = next((g for g in (0, 32, 64) if 0 <= z - g < HL.HIGH + 1 and abs(z - g - HL.lift(x, y, g)) < .5), z)
+            t = radians(turn[1] if isinstance(turn, tuple) else turn)
+            off = sum(not on(x + (cos(t) * a - sin(t) * b) * size, y + (sin(t) * a + cos(t) * b) * size, z) for a, b in soles[name[7:]])
+            if off > len(soles[name[7:]]) * .06:
+                wrong.append(f"{name} at ({x:g}, {y:g}, {z:g}): {off} of {len(soles[name[7:]])} spots under it have no floor")
+    return wrong
+
+
 def check(text, solid_polys):
-    problems = []
+    problems = hung_wrong() + lying_wrong()
     _, entities = M.split(text)
     keys = [M.keys_of(e) for e in entities]
     brush_count, blocks = 0, []

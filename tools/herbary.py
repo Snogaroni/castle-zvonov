@@ -60,6 +60,9 @@ def label(a, lines, w, z, size, d=2.0, seed=1, half=None):
     """A whitewashed board on the wall, in Brother Havel's handwriting."""
     half = half or max(sum(.7 if c in "I.! " else .9 for c in line) for line in lines) * size / 2 + 3
     high = len(lines) * size * 1.4 + 3.4
+    if d == 2:  # strips behind it, so that it doesn't hang in front of the wall
+        for s in (-1, 1):
+            a.box("BEAM", 0, 2, *sorted((w + s * (half - 1.5), w + s * (half - 4))), z + .6, z + high - .6)
     a.box("PLANK", d, d + 1.3, w - half, w + half, z, z + high)
     board(a, d + 1.3, w - half + 1.1, w + half - 1.1, z + 1, z + high - 1)
     for k, line in enumerate(lines):

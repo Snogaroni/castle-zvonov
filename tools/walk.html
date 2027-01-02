@@ -231,6 +231,13 @@ function goTo(x, y, yaw = p.yaw ?? Math.PI / 2, explicitZ = null) {
   const fz = explicitZ !== null ? explicitZ : Math.max(-128, floorAt(x, y));
   Object.assign(p, { x, y, z: fz, vx: 0, vy: 0, vz: 0, yaw, pitch: 0.04, grounded: true, eye: fz + EYE });
 }
+// The rolling ground outdoors. Your feet stay on the flat, and only what you see rises with the ground
+const HILL = D.hills, hillHigh = Uint8Array.from(atob(HILL.high), c => c.charCodeAt(0)), hillAt = (i, j) => i < 0 || j < 0 || i >= HILL.at[3] || j >= HILL.at[4] ? 0 : hillHigh[j * HILL.at[3] + i] / 16;
+function rise(x, y, z = 0) {
+  if (z < -10 || z > 120) return 0;
+  const u = (x - HILL.at[0]) / HILL.at[2], v = (y - HILL.at[1]) / HILL.at[2], i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j;
+  return (hillAt(i, j) * (1 - s) + hillAt(i + 1, j) * s) * (1 - t) + (hillAt(i, j + 1) * (1 - s) + hillAt(i + 1, j + 1) * s) * t;
+}
 const toStart = () => goTo(D.start[0], D.start[1], D.start[2], D.start[3] ?? null);
 
 function slide(dx, dy) {
@@ -755,7 +762,7 @@ function growGrass(ground) {
       if (m[0] > 90 || m[1] > 90 || covered(x, y)) continue;
       const zBase = floorAt(x, y);
       if (zBase < -500 || zBase > 100 || inTheWay(x, y, zBase + 20, 40, 10) > -5000) continue;
-      tuft(x, y, zBase, 5 + rnd() * 6, 0);
+      tuft(x, y, zBase + rise(x, y, zBase), 5 + rnd() * 6, 0);
     }
   }
   return new Float32Array(v);
@@ -783,7 +790,7 @@ function setUpDrawing() {
       bool indoors = false;
       for (int i = 0; i < ROOMS; i++) {
         vec2 q = vPos.xy - uIn[i].xy, t = uInZ[i].zw;
-        if (abs(q.x * t.x + q.y * t.y) < uIn[i].z - 2. && abs(q.y * t.x - q.x * t.y) < uIn[i].w - 2. && vPos.z >= uInZ[i].x && vPos.z < uInZ[i].y) indoors = true;
+        if (abs(q.x * t.x + q.y * t.y) < uIn[i].z - 2. && abs(q.y * t.x - q.x * t.y) < uIn[i].w - 2. && vPos.z > uInZ[i].x - 1. && vPos.z < uInZ[i].y) indoors = true;
       }
       if (vPat == 13) {
         vec2 w = vPos.xy / 44.; float t = uTime * .35;
@@ -1017,6 +1024,13 @@ function setUpDrawing() {
   all.add(D.world);
   for (const [name, x, y, z, yaw, tilt, size] of D.place) { all.place(x, y, z, yaw, tilt, size); all.add(D.models[name]); }
   all.m = null;
+  const [hx, hy, hc] = HILL.at, slope = (i, j) => norm([(hillAt(i - 1, j) - hillAt(i + 1, j)) / 2 / hc, (hillAt(i, j - 1) - hillAt(i, j + 1)) / 2 / hc, 1]);
+  for (const [z, i0, j0, wide, tall, colour] of HILL.sheets) {
+    all.paint(colour, 5); const q = (i, j) => { const h = hillAt(i, j); return [hx + i * hc, hy + j * hc, z + (h > .05 ? h : -HILL.sunk)]; };
+    for (let i = i0; i < i0 + wide; i++) for (let j = j0; j < j0 + tall; j++) all.quad(q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1), slope(i, j), slope(i + 1, j), slope(i + 1, j + 1), slope(i, j + 1));
+  }
+  const bent = (rows, i, j) => { const a = rows[Math.max(0, i - 1)][j], b = rows[Math.min(rows.length - 1, i + 1)][j], c = rows[i][Math.max(0, j - 1)], d = rows[i][Math.min(rows[i].length - 1, j + 1)]; return norm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - c[0], d[1] - c[1], d[2] - c[2]])); };
+  for (const [rows, colour] of HILL.earth) { all.paint(colour, 5); for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[i].length - 1; j++) all.quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], bent(rows, i, j), bent(rows, i + 1, j), bent(rows, i + 1, j + 1), bent(rows, i, j + 1)); }
   const world = upload(all);
   const doorMesh = D.doors.map(d => {  // those with an open shape are already where they belong on the map
     const m = new Mesh(4096);
@@ -1103,6 +1117,19 @@ function setUpDrawing() {
     for (const k of [0, 1, 2, 0, 2, 3]) writing.push(...q[k], ...face, ...uv[k], cut, inside);
   }
   const lettering = buffer(new Float32Array(writing), [[3, 0], [3, 3], [2, 6], [2, 8]], 10), signPic = texture(paper(4, 4)), signImage = new Image();
+  const cloths = D.sheets.map(({ cut, look, at }) => {  // the altar's pictures, the rug, ivy, washing, and stains
+    const arr = [];
+    for (const rows of at) {
+      const a = rows[0][0], b = rows.at(-1).at(-1), m = [0, 1, 2].map(k => (a[k] + b[k]) / 2), inside = +D.inside.some(([x, y, w, h, z1, z2, c, d]) => Math.abs((m[0] - x) * c + (m[1] - y) * d) < w - 2 && Math.abs((m[1] - y) * c - (m[0] - x) * d) < h - 2 && m[2] >= z1 - 1 && m[2] < z2);
+      const put = (i, j) => { const q = rows[i][j]; arr.push(q[0], q[1], q[2], ...bent(rows, i, j), q[3], q[4], +cut, inside); };
+      for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < rows[i].length - 1; j++) { put(i, j); put(i + 1, j); put(i + 1, j + 1); put(i, j); put(i + 1, j + 1); put(i, j + 1); }
+    }
+    if (!arr.length) return null;
+    const tex = texture(paper(4, 4)), im = new Image();
+    im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+    im.src = look;
+    return { cut: +cut, tex, buf: buffer(new Float32Array(arr), [[3, 0], [3, 3], [2, 6], [2, 8]], 10) };
+  }).filter(Boolean);
   const grimeArr = [];
   for (const [kind, wall, x, y, z, w, h, yaw] of D.decals || []) {
     const a = yaw * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
@@ -1199,7 +1226,7 @@ function setUpDrawing() {
     gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shade); gl.activeTexture(gl.TEXTURE0);
     const eyes = orbit.on ? orbit : p, cy = Math.cos(eyes.yaw), sy2 = Math.sin(eyes.yaw), cp = Math.cos(eyes.pitch), sp = Math.sin(eyes.pitch);
-    const e = orbit.on ? [-cy * cp * orbit.far, 64 - sy2 * cp * orbit.far, 330 - sp * orbit.far] : [p.x, p.y, p.eye];
+    const e = orbit.on ? [-cy * cp * orbit.far, 64 - sy2 * cp * orbit.far, 330 - sp * orbit.far] : [p.x, p.y, p.eye + rise(p.x, p.y, p.z)];
     const f = [cy * cp, sy2 * cp, sp], rt = [sy2, -cy, 0], u = [-cy * sp, -sy2 * sp, cp];
     const tan = Math.min(1.5, Math.max(0.55, 0.62 * h / w)), near = 3, far = 16000;
     const look = [rt[0], u[0], -f[0], 0, rt[1], u[1], -f[1], 0, rt[2], u[2], -f[2], 0, -dot(rt, e), -dot(u, e), dot(f, e), 1];
@@ -1220,7 +1247,7 @@ function setUpDrawing() {
     drawDoors();
     const part = (m, matrix) => { gl.uniformMatrix4fv(solid.u.uModel, false, matrix); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
     for (const z of zombies) {
-      const s = Math.sin(z.swing), c = Math.cos(z.yaw), q = Math.sin(z.yaw), bob = Math.abs(Math.cos(z.swing)) * 1.6, sway = 0.12 + s * 0.04, base = z.z + 2 + bob;
+      const s = Math.sin(z.swing), c = Math.cos(z.yaw), q = Math.sin(z.yaw), bob = Math.abs(Math.cos(z.swing)) * 1.6, sway = 0.12 + s * 0.04, base = z.z + 2 + bob + rise(z.x, z.y, z.z);
       gl.uniform3fv(solid.u.uCloth, CLOTH[z.look]);
       part(torso, pose(z.x, z.y, base, z.yaw + s * 0.07, sway));
       for (const k of [-1, 1]) {
@@ -1238,7 +1265,8 @@ function setUpDrawing() {
       gl.bindVertexArray(s.buf.vao); gl.drawArrays(gl.TRIANGLES, 0, s.buf.n);
     }
     const write = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, signPic); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.bindVertexArray(lettering.vao); gl.drawArrays(gl.TRIANGLES, 0, lettering.n); gl.disable(gl.POLYGON_OFFSET_FILL); };
-    write(1);
+    const drape = cut => { common(inked, cam, e, time); gl.uniform1i(inked.u.uLook, 0); gl.uniform1f(inked.u.uCut, cut); gl.activeTexture(gl.TEXTURE0); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); for (const c of cloths) if (c.cut === cut) { gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.bindVertexArray(c.buf.vao); gl.drawArrays(gl.TRIANGLES, 0, c.buf.n); } gl.disable(gl.POLYGON_OFFSET_FILL); };
+    write(1); drape(1);
     common(lawn, cam, e, time);
     gl.bindVertexArray(grass.vao); gl.drawArrays(gl.TRIANGLES, 0, grass.n);
     gl.depthFunc(gl.LEQUAL);
@@ -1254,7 +1282,7 @@ function setUpDrawing() {
       gl.bindVertexArray(grimeBuf.vao); gl.drawArrays(gl.TRIANGLES, 0, grimeBuf.n);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    write(0);
+    write(0); drape(0);
     if (rayBuf) {
       gl.blendFunc(gl.ONE, gl.ONE);
       common(shaft, cam, e, time);
@@ -1263,7 +1291,7 @@ function setUpDrawing() {
     }
     gl.bindVertexArray(square.vao);
     common(blot, cam, e, time);
-    for (const z of zombies) if (z.z > z.baseZ - 30) { gl.uniform4f(blot.u.uAt, z.x, z.y, z.z + 1, 52); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    for (const z of zombies) if (z.z > z.baseZ - 30) { gl.uniform4f(blot.u.uAt, z.x, z.y, z.z + 1 + rise(z.x, z.y, z.z), 52); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     common(card, cam, e, time);
     gl.uniform1i(card.u.uTex, 0); gl.uniform1f(card.u.uLit, 1); gl.uniform1f(card.u.uFade, 1);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);

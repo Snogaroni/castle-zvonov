@@ -367,6 +367,7 @@ def _mule():
     """It points at the Brewhouse, where Mule Kick is."""
     a = MULE
     sign(a, 0, 0, ("THE MULE", "STAYED"), 8, 30, 34)
+    a.box("BEAM", -2.6, 0, -2.4, 2.4, 50, 76)  # what holds the arrow up
     flat(a, "PLANK", [(-26, 64), (20, 64), (36, 71), (20, 78), (-26, 78)], 0, 1.4)
     flat(a, "RED", [(-20, 69), (18, 69), (18, 73), (-20, 73)], 1.4, 2)
     flat(a, "RED", [(16, 66), (30, 71), (16, 76)], 1.4, 2)
@@ -426,6 +427,8 @@ def _boys():
         a.loft("STRAW", (4, 64, w - 13, w + 13), (6, 62, w - 11, w + 11), 0, 7)
         a.loft(stuff, (22, 65, w - 13.6, w + 13.6), (24, 63, w - 11.6, w + 11.6), 4, 9)
         pillow(a, 13, w, 7, 0, .7)
+    for w in (-26, 26):
+        a.box("BEAM", 0, 2, w - 1.5, w + 1.5, 34, 61)
     a.box("PLANK", 2, 3.4, -32, 32, 33, 62)  # under the torch, and over the foot of the wall
     board(a, 3.4, -30.8, 30.8, 34.2, 60.8)
     words(a, "HORSES  0", 0, 53.4, 5.2, 4, "SOOT", 44)

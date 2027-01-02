@@ -294,6 +294,7 @@ function parcelRows(modelMap, items) {
 }
 
 function renderSheet(modelMap, fileName, cells, cols, w, h) {
+  if (window.JUST) { cells = cells.map(([t, items, ...r]) => [t, items.filter(i => modelMap[i[0]]), ...r]).filter(c => c[1].length); fileName = 'draft-' + fileName; if (!cells.length) return; }
   const { cv, gl, pr, vb, vao } = PREV;
   cv.width = w; cv.height = h;
   gl.viewport(0, 0, w, h); gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
@@ -330,7 +331,7 @@ function renderSheet(modelMap, fileName, cells, cols, w, h) {
 
 async function buildAtlas(atlasName, propSet, side, say) {
   const t0 = performance.now();
-  const propNames = Object.keys(propSet);
+  const propNames = Object.keys(propSet).filter(n => !window.JUST || JUST.includes(n));   // ?just=boots,mirror makes a quick draft of those
   const sculptJobs = [];
   for (const prop of propNames) {
     const lumps = propSet[prop]();
@@ -379,13 +380,13 @@ async function buildAtlas(atlasName, propSet, side, say) {
   const t2 = performance.now();
 
   say(`[${atlasName}] Packing & sealing ${propNames.length} models...`);
-  const SKIP_SEAL = new Set(['awningred', 'awninggreen', 'strawpile', 'cabbage', 'inkwell', 'bannerredbell', 'bannerredcross', 'bannergreenbell', 'bannergreencross', 'flagred', 'flaggold', 'flaggreen', 'flaglinen', 'drape']);
+  const SKIP_SEAL = new Set(['awningred', 'awninggreen', 'strawpile', 'cabbage', 'inkwell', 'bannerredbell', 'bannerredcross', 'bannergreenbell', 'bannergreencross', 'flagred', 'flaggold', 'flaggreen', 'flaglinen', 'drape', 'scarecrow']);
   const modelMap = {}, triCounts = {};
   let totalSealed = 0;
   for (const prop of propNames) {
     const items = sculpted.filter(s => s.prop === prop);
     const parcel = parcelProp(items, side, swatchMap);
-    if (!SKIP_SEAL.has(prop)) totalSealed += sealProp(parcel);
+    if (!SKIP_SEAL.has(prop) && !items.some(s => s.both)) totalSealed += sealProp(parcel);
     modelMap[prop] = parcel;
     const rawLen = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).byteLength;
     triCounts[prop] = Object.values(parcel).reduce((sum, o) => sum + rawLen(o.tri) / 6, 0);
@@ -394,7 +395,7 @@ async function buildAtlas(atlasName, propSet, side, say) {
   say(`[${atlasName}] Saving ${atlasName}.json & textures...`);
   const post = (n, d) => fetch('/' + n, { method: 'POST', body: d }).then(r => r.text());
   const half = c => { const s = document.createElement('canvas'); s.width = s.height = side / 2; const g = s.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, side / 2, side / 2); return s; };
-  await Promise.all([
+  if (!window.JUST) await Promise.all([
     post(`${atlasName}.json`, 'x,' + btoa(JSON.stringify(modelMap))),
     post(`${atlasName}.png`, look.toDataURL('image/png')),
     post(`${atlasName}-shape.png`, bend.toDataURL('image/png')),
@@ -539,12 +540,57 @@ async function makeProps(side = 4096, say = () => {}, only = null) {
       ['Failed Medieval Furniture Barricade', [['barricade']], [118, -76, 56], [0, 0, 24], 94],
       ['Overhanging Timber Scaffold Frame', [['scaffold']], [175, -135, 86], [20, 0, 62], 145],
       ['Broken Palisade Chokepoint Fence', [['fence']], [115, -72, 46], [0, 0, 26], 84],
-      ['Creeping Castle Wall Ivy & Vines', [['vines']], [115, -45, 58], [4, 0, 52], 116],
       ['Smoldering Charred Burn Pile & Embers', [['burnpile']], [78, -56, 44], [0, 0, 7], 58],
       ['Splintered Boarded Zombie Breach', [['breach']], [105, -55, 42], [4, 0, 38], 92],
       ['Torn Soot-Stained Castle Drapery', [['drape']], [102, -48, -42], [2, 0, -45], 102],
-      ['Fallen Armored Guard & Kettle Helm', [['fallen']], [68, -46, 46], [2, -1, 4], 54],
     ], 5, 420, 440);
+  }
+
+  if (want('props6')) {
+    const a6 = await buildAtlas('props6', PROPS6, side, say);
+    stats.props6 = a6.stats;
+    say('Taking pictures of atlas 6...');
+    initPreview(a6.look, a6.bend);
+    await renderSheet(a6.modelMap, 'preview-village.jpg', [
+      ['Fallen guard', [['fallen']], [30, -78, 74], [0, 3, 3], 78],
+      ['Fallen guard, close', [['fallen']], [48, 30, 34], [12, 2, 5], 40],
+      ['Crawling guard', [['fallen2']], [44, -78, 66], [0, -2, 3], 84],
+      ['Crawling guard, close', [['fallen2']], [60, -34, 34], [16, -2, 4], 44],
+      ['Scarecrow', [['scarecrow']], [150, -62, 62], [0, 0, 42], 98],
+      ['Scarecrow, close', [['scarecrow']], [66, 26, 62], [0, 2, 62], 46],
+      ['Washtub', [['washtub']], [46, -36, 44], [0, -2, 15], 48],
+      ['Dye tubs', [['dyetubred', [0, -20, 0]], ['dyetubgreen', [0, 20, 0], [0, 200, 0]]], [74, -40, 58], [0, 0, 13], 82],
+      ['Hens', [['hen', [0, -9, 0], [0, 20, 0]], ['whitehen', [0, 10, 0], [0, -40, 0]]], [36, -20, 20], [0, 0, 8], 34],
+      ['Beehive and pot', [['skep', [0, -12, 0]], ['pot', [0, 12, 0], [0, 20, 0], 1.2]], [52, -18, 30], [0, 0, 11], 46],
+    ], 4, 520, 480);
+  }
+
+  if (want('props7')) {
+    const a7 = await buildAtlas('props7', PROPS7, side, say);
+    stats.props7 = a7.stats; say('Taking pictures of atlas 7...'); initPreview(a7.look, a7.bend);
+    await renderSheet(a7.modelMap, 'preview-wardrobe.jpg', [
+      ['The rail', [['robestand'], ['robeking', [0, -17, 66], [0, 8, 0]], ['robegreen', [0, 5, 66], [0, -48, 0]], ['robecloak', [0, 17, 66], [0, -58, 0]], ['nightshirt', [0, 28, 66], [0, -62, 0]]], [120, -24, 62], [0, 0, 38], 92],
+      ['Robe', [['robeking']], [80, -22, -14], [0, 0, -28], 64], ['Green robe', [['robegreen']], [80, 24, -14], [0, 0, -28], 64], ['Cloak', [['robecloak']], [80, -22, -14], [0, 0, -28], 64], ['Nightshirt', [['nightshirt']], [80, 22, -10], [0, 0, -22], 54],
+      ['Boots', [['boots', [0, -18, 0]], ['redboots', [0, 0, 0]], ['pointyshoes', [0, 17, 0]]], [52, -20, 30], [2, 0, 6], 44], ['Hats', [['kinghat', [0, -11, 0]], ['hoodhat', [0, 11, 0]]], [44, -12, 24], [0, 0, 3], 38], ['Mirror', [['mirror']], [95, -34, 62], [0, 0, 42], 92],
+    ], 4, 520, 520);
+    await renderSheet(a7.modelMap, 'preview-solar.jpg', [
+      ['Tapestry frame', [['loom']], [105, -48, 60], [0, 0, 42], 100], ['Spinning wheel', [['spinwheel']], [20, 72, 44], [-1, 0, 25], 60], ['Harp', [['harp']], [16, 76, 40], [10, 0, 31], 68], ['Cradle', [['cradle']], [46, -36, 40], [0, 0, 15], 46], ['Yarn', [['yarnbasket']], [34, -18, 24], [3, 0, 7], 32], ['Stool', [['stool']], [36, -18, 26], [0, 0, 9], 30],
+      ['Window seat', [['windowseat'], ['seatred', [0, 0, 17]]], [90, -34, 46], [8, 0, 16], 62], ['Curtain', [['curtainred', [0, -12, 130]], ['curtaingreen', [0, 12, 130]]], [150, -20, 80], [0, 0, 65], 145], ['Chandelier', [['candlewheel'], ['chain', [0, 0, 32]]], [70, -20, -24], [0, 0, 14], 66], ['Chandelier, above', [['candlewheel']], [44, -40, 38], [0, 0, 5], 62], ['Screen', [['screen']], [150, -50, 66], [0, 0, 50], 125],
+    ], 4, 520, 520);
+  }
+
+  if (want('props8')) {
+    const a8 = await buildAtlas('props8', PROPS8, side, say);
+    stats.props8 = a8.stats; say('Taking pictures of atlas 8...'); initPreview(a8.look, a8.bend);
+    const rows = [1, 2, 3, 4, 5, 2, 4, 1, 3, 5, 1, 4, 3, 2, 5].map((k, i) => ['books' + k, [1.6, 17 - 17 * (i % 3), 7 + 20 * Math.floor(i / 3)]]);
+    await renderSheet(a8.modelMap, 'preview-library.jpg', [
+      ['Bookcase', [['bookcase'], ...rows, ['ladder']], [170, -56, 74], [6, 0, 58], 136], ['Books', [['bookcase'], ...rows], [62, -18, 60], [6, 2, 52], 52], ['Low bookcase', [['bookcaselow'], ...rows.slice(0, 12)], [140, 46, 60], [6, 0, 50], 112],
+      ['Council table', [['counciltable'], ['valley', [0, 14, 31]]], [170, -130, 120], [0, 0, 22], 150], ['The valley', [['valley']], [62, -30, 50], [-3, 2, 4], 64], ['The valley, castle', [['valley']], [34, 30, 24], [-4, 14, 6], 32],
+    ], 3, 640, 560);
+    await renderSheet(a8.modelMap, 'preview-beds.jpg', [
+      ['The King\'s bed', [['fourposter']], [150, -120, 96], [0, 0, 44], 128], ['Bed, close', [['fourposter']], [60, -70, 58], [-10, 0, 32], 66], ['Cots', [['cotred', [0, -24, 0]], ['cotgreen', [0, 24, 0]]], [92, -40, 74], [0, 0, 12], 92], ['Bearskin', [['pelt']], [84, -40, 62], [2, 0, 0], 86],
+      ['Bath', [['bathtub'], ['bathtent', [0, 0, 60]]], [150, -90, 100], [0, 0, 70], 165], ['Bath, close', [['bathtub']], [66, -40, 66], [0, 0, 14], 74], ['Towels', [['towelrail']], [72, -28, 44], [0, 0, 20], 58], ['Basin and fur', [['basin', [0, 0, 24]], ['furthrow', [-10, 0, 0]]], [60, -24, 50], [0, 0, 17], 54],
+    ], 4, 520, 520);
   }
 
   return stats;
