@@ -2,6 +2,7 @@
 
 tools/layout.py runs this when building docs/castle-3d.html.
 """
+import base64
 import json
 import random
 import sys
@@ -192,6 +193,16 @@ def make_village_props():
     model("v_bucket").tube(0, 0, 0, 15, 6, 7.5, OAK, PLANKS, 9).tube(0, 0, 10, 12, 7.3, 7.5, IRON, METAL, 9)
     model("v_basket").tube(0, 0, 0, 13, 7, 8.5, basket, CLOTH, 9)
     model("v_tall").tube(0, 0, 0, 26, 7, 9, basket, CLOTH, 9)
+    m = model("v_frame")  # a wooden picture frame with a thin gold inner edge. It faces its own -y, like the game's
+    m.box(-44, -.5, 0, 0, 0, 60.3, "#24120f")  # solid wooden back
+    def _ring(ox1, oz1, ox2, oz2, ix1, iz1, ix2, iz2, y1, y2, wood, pat=FLAT):
+        for x1, z1, x2, z2 in ((ox1, oz1, ox2, iz1), (ox1, iz2, ox2, oz2), (ox1, iz1, ix1, iz2), (ix2, iz1, ox2, iz2)):
+            m.box(x1 - 44, y1, z1, x2 - 44, y2, z2, wood, pat)
+    _ring(0, 0, 44, 60.3, 5.05, 5.25, 38.95, 55.55, -1.3, -.5, "#2b1714")        # outer frame body
+    _ring(.75, .78, 43.25, 59.53, 2.5, 2.6, 41.5, 57.7, -2, -1.3, "#3d211a")     # outer raised molding
+    _ring(2.5, 2.6, 41.5, 57.7, 3.9, 4.0, 40.1, 56.3, -1.65, -1.3, "#22110e")    # recessed dark groove
+    _ring(3.9, 4.0, 40.1, 56.3, 5.05, 5.25, 38.95, 55.55, -2, -1.3, "#3d211a")   # inner raised molding
+    _ring(5.05, 5.25, 38.95, 55.55, 6.0, 6.23, 38.0, 54.6, -1.75, -.5, "#d4a644", METAL)  # thin gold inner edge
     model("v_candle").tube(0, 0, 0, 6, 1.5, 1.5, "#e8dcc0", FLAT, 6).ball(0, 0, 8, 1.3, 1.3, 2.4, TORCH_GLOW, GLOW)
     model("v_book").box(-5, -7, 0, 5, 7, 2.5, "#5d2a22", CLOTH)
     model("v_open").box(-8, -12, 0, 8, 12, 1.5, "#d8cba6", FLAT)
@@ -286,7 +297,7 @@ def _village_prop(name):
     for plant, model_name in L.YD.PLANTS.items():
         if name == model_name:
             return {"straw": "v_strawgrass", "tall daisy": "v_daisy"}.get(plant, "v_" + plant), 1.35 if plant == "tall daisy" else 1
-    for word, what in (("rubble_pile", "v_rubble"), ("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_hand", "v_hand"), ("bones_skeleton", "v_skeleton"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
+    for word, what in (("picture_frame", "v_frame"), ("rubble_pile", "v_rubble"), ("gravestone", "v_grave"), ("bones_head", "v_skull"), ("bones_hand", "v_hand"), ("bones_skeleton", "v_skeleton"), ("bones_", "v_bone"), ("trough", "v_trough"), ("saddle", "v_saddle"), ("pitchfork", "v_fork"), ("rope", "v_rope")):
         if word in name:
             return what, 1
     for word, what in (("stool", "v_stool"), ("bucket", "v_bucket"), ("round_tall", "v_tall"), ("basket", "v_basket"), ("candle", "v_candle"), ("book_vintage_open", "v_open"), ("book", "v_book"),
@@ -547,6 +558,9 @@ def scene():
     for part in V.PARTS:
         if part[:2] == ("prism", "GRASS"):  # tools/walk.html draws the fields, and more beyond them
             fields.append(part[2])
+        elif part[1] in V.PAINTINGS:
+            (bx, by, z1), (ax, ay, _), (_, _, z2) = part[2][:3]
+            boards.append([part[1], round((ax + bx) / 2, 2), round((ay + by) / 2, 2), round((z1 + z2) / 2, 2), round(degrees(atan2(bx - ax, ay - by)), 2), round(hypot(ax - bx, ay - by), 2), round(z2 - z1, 2)])
         else:
             _village_part(world, part)
     for _, poly, z1, z2, stuff in V.DECKS:
@@ -559,7 +573,7 @@ def scene():
         tilt, yaw = (turn[0], turn[1]) if isinstance(turn, tuple) else (0, turn)
         if what == "v_bone" and isinstance(turn, tuple) and turn[2]:
             yaw += 90  # rolled over, the game's bones point sideways
-        put(what, x, y, z, yaw, tilt, bump=False, size=round(size * k, 2))
+        put(what, x, y, z, yaw, tilt, bump=False, size=round(size * k, 3))
     for _, x, y, z, _ in V.FIRES:
         world.tube(x, y, z - 4, z + 8, 9, 7, FORGE_GLOW, GLOW, 7)
         world.tube(x, y, z + 8, z + 26, 7, .6, TORCH_GLOW, GLOW, 7)
@@ -821,6 +835,7 @@ def scene():
         "ovalMidIn": L.OVAL_MID_IN,
         "ovalOut": L.OVAL_OUT,
         "boards": boards,
+        "paintings": {name: "data:image/jpeg;base64," + base64.b64encode((L.ROOT / "tools" / "pictures" / f"{name.replace('_', '-')}-small.jpg").read_bytes()).decode() for name in V.PAINTINGS},
         "labels": labels,
         "doors": doors,
         "spawns": spawns,

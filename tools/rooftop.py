@@ -1,6 +1,6 @@
 """The top of the castle: the feast for the bell's first ringing, still laid out, and what everybody tried afterwards.
 
-Lord Slavomil wanted the whole valley to hear his bell. So there's a feast at the north end, with strings of little flags from
+Lord Snogomir wanted the whole valley to hear his bell. So there's a feast at the north end, with strings of little flags from
 the bell tower to the corners of the castle. Then the dead came. Around the edge stand all the things people used to make the
 bell stop: a giant crossbow that missed, the crane that should have taken it down, and a beacon that nobody answered.
 
@@ -191,7 +191,7 @@ def _feast():
         e.rod("BEAM", (1, s * 20, 0), (-5, s * 9, 92), 1.5)
     e.rod("BEAM", (-26, 0, 0), (-5, 0, 88), 1.5)
     e.box("BEAM", -2, 4, -22, 22, 27, 30)
-    portrait(e, 0, 30, 52, "crown", "RED", True, 0.0)
+    portrait(e, 0, 30, 52, "king_torn")
     a.block("easel", 84, 120, 50, 98, 90)
     # Two long tables against the sides, with benches on the inside
     rng = random.Random(1388)
@@ -401,7 +401,7 @@ def _archery():
             if not face or k < 1:
                 disc(a, stuff, w, 46, r, 25 + .6 * k, 25.6 + .6 * k, 12)
         if face:
-            portrait(a, w, 28, 38, "bell", "GREEN", False, 25.6)
+            portrait(a, w, 27, 38, "king", 25.6)
         rng = random.Random(face + 3)
         for k in range(7 if face else 3):
             p, q = rng.uniform(-10, 10), rng.uniform(-13, 13)

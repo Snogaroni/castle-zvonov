@@ -2,7 +2,7 @@
 
 Only two animals are still here. The mule stayed, because it's a mule (that's why Mule Kick is in the Brewhouse). And Turnip
 came back. He's been dead for twelve years, and he wants his silver shoes, which went into the bell with everything else.
-Lord Slavomil's golden carriage is packed and ready, and there's nobody to pull it.
+Lord Snogomir's golden carriage is packed and ready, and there's nobody to pull it.
 
 It works like tools/gateyard.py. tools/layout.py calls make() once. Everything is measured from the wall behind it.
 """
@@ -10,7 +10,7 @@ import random
 from math import cos, pi, sin
 
 from forge import disc, horseshoe, tun
-from gallery import flat, hoop
+from gallery import flat, hoop, portrait
 from gateyard import cart_wheel, fire_basket, on, up, words
 from hall import E, W, bell_sign, little_bell, shield, spears
 from rooftop import arrow, pillow, sign, slab
@@ -329,11 +329,7 @@ def _carriage():
     little_bell(a, 0, 0, 97, .9, "GOLD")
     # A window on the yard's side, and who's in it
     a.box("SOOT", 22.6, 23.4, -15, 15, 54, 80)
-    a.box("GREEN", 23.4, 23.9, -8, 8, 55, 79)
-    a.round("LIME", 21.4, 0, 3.6, 65, 74, 3, 9)
-    a.box("SOOT", 24, 25, -3.4, 3.4, 67.4, 68.6)  # his moustache. It's only a picture of him
-    a.loft("RED", (22.8, 24.2, -7, 7), (22.8, 24.2, -3, 3), 55, 64.6)
-    a.round("GOLD", 21.6, 0, 3.6, 74, 77, 4, 7)
+    a.hanging("king", 23.7, -9.4, 9.4, 53.6, 80.4)  # it's only a picture of him
     for s in (-1, 1):
         flat(a, "LINEN", [(s * 15, 54), (s * 9, 54), (s * 5.4, 80), (s * 15, 80)], 24, 24.7)
         a.box("GOLD", 23, 25, *sorted((s * 15, s * 17)), 52, 82)
@@ -348,13 +344,7 @@ def _carriage():
     a.box("DOOR_WOOD", -17, 17, -60, -39, 32, 52)
     for d in (-10, 7):
         a.box("IRON", d, d + 3, -60.6, -39, 32, 52.6)
-    a.box("GOLD", -14, 14, -58, -55.6, 52, 80)  # one more portrait, tied on at the back
-    b = turned(a, 0, -58, 90)
-    b.box("GREEN", 0, .6, -12, 12, 54, 78)
-    flat(b, "RED", [(-9, 54), (9, 54), (4, 64), (-4, 64)], .6, 1.2)
-    disc(b, "LIME", 0, 68.5, 4.4, .6, 1.3, 9)
-    b.box("SOOT", 1.3, 1.9, -4, 4, 66.4, 67.6)
-    flat(b, "GOLD", [(-4, 72), (4, 72), (5, 76), (-5, 76)], .6, 1.4)
+    portrait(turned(a, 0, -58, 90), 0, 52, 36, "king_saint")  # one more portrait, tied on at the back
     # The servants pulled it this far, and then they left their shoes
     a.rod("BEAM", (0, 30, 25.5), (0, 132, 10), 2.3)
     for w in (82, 122):

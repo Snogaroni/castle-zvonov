@@ -1,6 +1,6 @@
 """The South Gate Yard: the night everybody tried to leave at once, and the toll-keeper still wanted his money.
 
-Lord Slavomil had himself put up in stone in the middle of the yard. When the bell rang and the dead came up, people loaded
+Lord Snogomir had himself put up in stone in the middle of the yard. When the bell rang and the dead came up, people loaded
 their carts and ran for the gate. Matous the toll-keeper has been dead for years. He opened his booth anyway. Nobody could
 pay, so the carts are still here, and so is everything he took instead.
 
@@ -110,7 +110,7 @@ def fire_basket(a, d, w, tag):
 # --- The middle -------------------------------------------------------------------------------
 
 def _statue():
-    """Lord Slavomil, twice as big as he was. Somebody has tied pillows over his ears."""
+    """Lord Snogomir, twice as big as he was. Somebody has tied pillows over his ears."""
     a = STATUE
     a.round("PLINTH", 0, 0, 66, 0, 8, 65, 12)
     a.round("PLINTH", 0, 0, 53, 8, 16, 52, 12)
@@ -118,7 +118,7 @@ def _statue():
         a.box("STONE" if half == 31 else "PLINTH", -half, half, -half, half, z1, z2)
     flat(a, "BRASS", [(-27, 44), (27, 44), (27, 66), (-27, 66)], 31, 31.8)
     words(a, "LORD", 0, 56.5, 7.5, 31.8, "SOOT", 1)
-    words(a, "SLAVOMIL", 0, 46, 7.5, 31.8, "SOOT", 2)
+    words(a, "SNOGOMIR", 0, 46, 7.5, 31.8, "SOOT", 2)
     flat(a, "LINEN", [(-29, 21), (28, 20), (29, 42), (-28, 43)], 31, 31.6)  # an old sheet, nailed up
     words(a, "HE WOKE", 0, 33, 7.5, 31.6, "RED", 3)
     words(a, "THEM", 0, 23, 7.5, 31.6, "RED", 4)

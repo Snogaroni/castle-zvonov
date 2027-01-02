@@ -1,6 +1,6 @@
 """The West Herbary Yard: where Brother Havel brewed the tonics, and the people he tried them on.
 
-It started as cough syrup. Then Lord Slavomil asked for guards who don't get tired. Every perk barrel in the castle was
+It started as cough syrup. Then Lord Snogomir asked for guards who don't get tired. Every perk barrel in the castle was
 made here, and every one had a tester. They're still at the table. The still is on its forty-first batch, and it's hot.
 
 It works like tools/stables.py. tools/layout.py calls make() once. His herb beds, the beehives, the outhouse and the roof
@@ -322,7 +322,7 @@ def _signpost():
 # --- Under the balcony ----------------------------------------------------------------------------
 
 def _desk():
-    """Where he wrote the labels. These ones didn't get past Lord Slavomil."""
+    """Where he wrote the labels. These ones didn't get past Lord Snogomir."""
     a = DESK
     table(a, 8, 36, -34, 34)
     a.model("p7_stool_round_wood", 50, 4, 0, 30)

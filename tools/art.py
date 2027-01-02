@@ -5,18 +5,22 @@
 sync.ps1 to-game runs this. It writes new files of ours next to Treyarch's, and never touches theirs:
   source_data/zm_zvonov.gdt            the list of everything below, which is how the Mod Tools find it
   model_export/zm_zvonov/              the torch, modelled here from scratch
+  texture_assets/zm_zvonov/            the paintings of the Mad King, from tools/pictures
   share/raw/fx/zm_zvonov/torch.efx     its flame: Treyarch's barrel fire made torch-sized, with embers and a light that flickers
 The flame and the settings are made from the Mod Tools' own files on this PC, so nothing of Treyarch's is in this project.
 """
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from math import cos, hypot, pi, sin
 from pathlib import Path
 
 import light
+import village as V
 
 NAME = "zm_zvonov"
 
@@ -46,6 +50,9 @@ GROUND = {
     "zvonov_cobble_path": ("t7_rock_cobblestone_round", dict(materialType="lit_decal_reveal_plus", materialCategory="Decal", layerSortDecal="Gravel", alphaRevealMap="i_t7_rock_cobblestone_round_r",
                                                              alphaRevealRamp="0.5", alphaRevealSoftEdge="0.2", filterReveal="aniso2x (mip linear)")),
 }
+# The paintings in tools/pictures, painted for this map: ours in every way, except that the settings start from Treyarch's own framed picture
+PAINTINGS = {f"zvonov_{name}": name.replace("_", "-") for name in V.PAINTINGS}
+PAINTED = "mtl_p7_picture_frame_art_modern_01"
 FOOT, NECK = (3.9, 0.0, -15.5), (10.6, 0.0, 6.8)  # the two ends of the stick: out from the wall, sideways, up
 
 
@@ -332,6 +339,47 @@ def flame(tools):
     return head + "".join(out) + p
 
 
+# --- The paintings ------------------------------------------------------------------------
+
+def tiff(png):
+    """A PNG (8 bits, no see-through parts needed) as the plain kind of TIFF the Mod Tools read."""
+    data, at, packed = png.read_bytes(), 8, b""
+    while at < len(data):
+        long, kind = struct.unpack(">I4s", data[at:at + 8])
+        if kind == b"IHDR":
+            wide, high, bits, colour, _, _, woven = struct.unpack(">IIBBBBB", data[at + 8:at + 21])
+        elif kind == b"IDAT":
+            packed += data[at + 8:at + 8 + long]
+        at += 12 + long
+    if bits != 8 or colour not in (2, 6) or woven:
+        sys.exit(f"{png.name} isn't a plain 8-bit colour PNG")
+    n = 4 if colour == 6 else 3
+    raw, row, out = zlib.decompress(packed), bytearray(wide * n), bytearray()
+    for y in range(high):
+        start = y * (wide * n + 1)
+        how, line = raw[start], bytearray(raw[start + 1:start + 1 + wide * n])
+        if how == 1:
+            for k in range(n, len(line)):
+                line[k] = line[k] + line[k - n] & 255
+        elif how == 2:
+            line = bytearray(p + q & 255 for p, q in zip(line, row))
+        elif how == 3:
+            for k in range(len(line)):
+                line[k] = line[k] + ((line[k - n] if k >= n else 0) + row[k] >> 1) & 255
+        elif how == 4:
+            for k in range(len(line)):
+                a, b, c = (line[k - n], row[k], row[k - n]) if k >= n else (0, row[k], 0)
+                p, q, r = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[k] = line[k] + (a if p <= q and p <= r else b if q <= r else c) & 255
+        row = line
+        if n == 4:
+            line = bytearray(line)
+            del line[3::4]
+        out += line
+    tags = ((254, 4, 1, 0), (256, 4, 1, wide), (257, 4, 1, high), (258, 3, 3, 134), (259, 3, 1, 1), (262, 3, 1, 2), (273, 4, 1, 140), (277, 3, 1, 3), (278, 4, 1, high), (279, 4, 1, len(out)))
+    return b"II*\0" + struct.pack("<IH", 8, len(tags)) + b"".join(struct.pack("<HHII", *t) for t in tags) + bytes(4) + struct.pack("<3H", 8, 8, 8) + out
+
+
 # --- The list the Mod Tools read ----------------------------------------------------------
 
 HEAD, SETTING = re.compile(r'\s*"([^"]+)"\s*([(\[])\s*"([^"]+)"'), re.compile(r'\s*"([^"]+)"\s+"([^"]*)"')
@@ -339,7 +387,8 @@ HEAD, SETTING = re.compile(r'\s*"([^"]+)"\s*([(\[])\s*"([^"]+)"'), re.compile(r'
 
 def stock(tools):
     """Read some of the Mod Tools' own lists. Returns a function that gives an entry with all its settings filled in."""
-    files = [*sorted((tools / "texture_assets").glob("*.gdt")), tools / "model_export" / "t7_techart_props.gdt", tools / "model_export" / "t6_mp_nuketown_2020_props.gdt", tools / "source_data" / "ssi.gdt"]
+    files = [*sorted((tools / "texture_assets").glob("*.gdt")), tools / "model_export" / "t7_techart_props.gdt", tools / "model_export" / "t6_mp_nuketown_2020_props.gdt", tools / "source_data" / "ssi.gdt",
+             tools / "model_export" / "t7_props" / "p7_picture_frame_set" / "p7_picture_frame_set.gdt"]
     found = {}
     for path in files:
         here = None
@@ -367,6 +416,9 @@ def listing(tools, wears):
     for kind, group in (("ssi", light.SUN), ("material", {**light.SKY, **PAINTS, **CLOTHS, **GROUND}), ("xmodel", light.SKYBOX)):
         for name, (base, changes) in group.items():
             entry_for(name, kind, base, changes)
+    for name, file in PAINTINGS.items():
+        entry_for(f"i_{name}", "image", f"i_{PAINTED}_c", dict(baseImage=rf"texture_assets\\{NAME}\\{file}.tif", clampU=1, clampV=1))
+        entry_for(name, "material", PAINTED, dict(colorMap=f"i_{name}", surfaceType="cloth", glossRangeMax=9, glossRangeMin=3, usage="interior wall"))
     entry_for(light.TORCH, "xmodel", "nt_2020_cardboardbox", dict(
         filename=rf"{NAME}\\{light.TORCH}.xmodel_bin", materials="".join(rf"{m}\r\n" for m in wears), physicsPreset="", BulletCollisionLOD="None",
         autogenMediumLod=1, autogenMediumLodPercent=45, autogenLowLod=1, autogenLowLodPercent=18, highLodDist=380, mediumLodDist=900, lowLodDist=0))
@@ -376,15 +428,17 @@ def listing(tools, wears):
 def main():
     tools = Path(sys.argv[1])
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else tools
-    shapes, lists, flames = out / "model_export" / NAME, out / "source_data", out / "share" / "raw" / "fx" / NAME
-    for folder in (shapes, lists, flames):
+    shapes, lists, flames, pictures = out / "model_export" / NAME, out / "source_data", out / "share" / "raw" / "fx" / NAME, out / "texture_assets" / NAME
+    for folder in (shapes, lists, flames, pictures):
         folder.mkdir(parents=True, exist_ok=True)
     tris = fix(torch())
     text, wears = export(light.TORCH, tris)
     convert(tools, light.TORCH, text, shapes)
     (lists / f"{NAME}.gdt").write_text(listing(tools, wears), encoding="latin-1", newline="\r\n")
     (flames / f"{light.FLAME.split('/')[1]}.efx").write_text(flame(tools), encoding="latin-1", newline="\r\n")
-    print(f"Our own art: the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
+    for file in PAINTINGS.values():
+        (pictures / f"{file}.tif").write_bytes(tiff(Path(__file__).parent / "pictures" / f"{file}.png"))
+    print(f"Our own art: {len(PAINTINGS)} paintings, the torch ({len(tris)} triangles), its flame, {len(PAINTS) + len(CLOTHS) + len(GROUND) + len(light.SKY)} materials and {len(light.SUN)} sun settings")
 
 
 if __name__ == "__main__":

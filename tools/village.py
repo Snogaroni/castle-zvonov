@@ -56,6 +56,9 @@ def r2(p):
     return round(p[0], 2), round(p[1], 2)
 
 
+PAINTINGS = ("king", "king_saint", "king_torn")   # in tools/pictures: a big one for the game and a small one for the browser
+
+
 class At:
     """A house's own ruler: d is out from its back wall towards the door, w is along it. Heights are from its floor."""
 
@@ -109,7 +112,7 @@ class At:
         PARTS.append(("picture", name, [(*p, self.z + z) for p in self.quad(d1, d2, w1, w2)]))
 
     def hanging(self, name, d, w1, w2, z1, z2):
-        """The same on a wall, facing the door."""
+        """The same on a wall, facing the door. name is a rug, or a painting from tools/pictures."""
         a, b = self.spot(d, w1), self.spot(d, w2)
         PARTS.append(("picture", name, [(*b, self.z + z1), (*a, self.z + z1), (*a, self.z + z2), (*b, self.z + z2)]))
 

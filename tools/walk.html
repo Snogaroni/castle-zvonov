@@ -932,13 +932,20 @@ function setUpDrawing() {
   const pictures = new Map();
   const signs = D.boards.map(([art, x, y, z, yaw, wide, high]) => {
     const id = art + wide + 'x' + high;
-    if (!pictures.has(id)) {
+    if (D.paintings[art]) {
+      if (!pictures.has(art)) {
+        const t = texture(paper(4, 4)), im = new Image();
+        im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); };
+        im.src = D.paintings[art];
+        pictures.set(art, t);
+      }
+    } else if (!pictures.has(id)) {
       const k = Math.min(7, 1000 / wide), c = paper(wide * k, high * k);
       (art.startsWith('perk:') ? perkArt(art.slice(5)) : ART[art])(c.getContext('2d'), c.width, c.height);
       pictures.set(id, texture(c));
     }
     const a = yaw * Math.PI / 180;
-    return { at: [x, y, z], side: [-Math.sin(a) * wide, Math.cos(a) * wide, 0], up: [0, 0, high], face: [Math.cos(a), Math.sin(a)], tex: pictures.get(id) };
+    return { at: [x, y, z], side: [-Math.sin(a) * wide, Math.cos(a) * wide, 0], up: [0, 0, high], face: [Math.cos(a), Math.sin(a)], tex: pictures.get(D.paintings[art] ? art : id) };
   });
   const tag = (text, x, y, z, size, colour, extra = {}) => {
     const c = paper(10, 10), g = c.getContext('2d'), font = `600 52px ${PLAIN}`;

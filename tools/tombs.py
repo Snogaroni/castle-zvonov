@@ -441,7 +441,7 @@ def _lords():
 # --- The north side ----------------------------------------------------------------------------
 
 def _monument():
-    """Lord Slavomil's own tomb. He isn't dead, but he didn't trust anybody else to make it big enough."""
+    """Lord Snogomir's own tomb. He isn't dead, but he didn't trust anybody else to make it big enough."""
     a = on(0, 608, S, "Monument")
     a.box("PLINTH", 0, 142, -66, 66, 0, 4)
     a.box("STONE", 0, 132, -56, 56, 4, 9)
@@ -478,7 +478,7 @@ def _monument():
     little_bell(a, 66, 0, 149, .9, "GOLD")
     for w in (-34, -17, 0, 17, 34):
         flat(a, "GOLD", [(w - 8, 113), (w, 104), (w + 8, 113)], 122, 123)
-    portrait(a, 0, 58, 54, "halo", "RED")
+    portrait(a, 0, 58, 54, "king_saint")
     for w in (-27, 27):
         a.model("p7_candle_tall_on", 127, w, 9)
     a.block("monument", 0, 142, -66, 66)

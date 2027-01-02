@@ -10,7 +10,7 @@ Every version of Castle Zvonov, newest first.
 
 *Being made*
 
-- **The story in the yard:** Brother Havel started with cough syrup. Then Lord Slavomil asked for guards who don't get tired. Every perk in the castle was brewed here, and every one had a tester.
+- **The story in the yard:** Brother Havel started with cough syrup. Then Lord Snogomir asked for guards who don't get tired. Every perk in the castle was brewed here, and every one had a tester.
 - **The still:** A big copper still in the middle of the yard, under an eight-sided roof like the Bell Tower's. It's on batch 41, and most lived. The fire is still burning, because nobody will go near it.
 - **The testers:** Five of them sat down for a free drink. One felt nothing. One finished eating before the food came. One has two of everything, and one has three hands. The last one is still running, and you can see his footprints around the table.
 - **The goat:** He's the only tester who liked it. He stands on the barrels and eats the labels.
@@ -26,7 +26,9 @@ Every version of Castle Zvonov, newest first.
 - **Bell tower walkway:** Its supports now reach the walkway. There's a new beam under each of the eight corners, and every brace runs right up into the wood.
 - **Towers at the top of the castle:** The columns in the two round towers stand at the sides of the way in now, so you can walk between them. The two towers at the top of the stairs have a stone archway instead of a beam that nothing held up.
 - **Other loose beams:** The braces under both covered walks, a few on the round towers, the stables' hoist, and the rubbish piles all touch what they lean on.
-- **BO3 map:** 25,978 brushes, 0 problems. Not built for the game yet.
+- **Snogomir, the Mad King:** The lord is renamed from Lord Slavomil everywhere players see him, including the sign on his statue.
+- **His portraits:** Replaced the old layered portraits in all 15 spots with a painted portrait (three versions: regular, haloed, and ripped with curling canvas) in a dark wooden frame with a thin gold edge. They're flat from the side now, with the canvas tucked into the frame.
+- **BO3 map:** 25,803 brushes, 0 problems. Not built for the game yet.
 
 ## 0.23: New roofs, greener yards, and the East Stables
 

@@ -76,7 +76,7 @@ TEXTURES = {
     "ROUND_COBBLE": ("t7_rock_cobblestone_round", 96),                # inside the main gate. The same stones as the paths
     "PATH": ("zvonov_cobble_path", 96),                               # ours: the paths, which fade out into the dirt
 }
-PICTURES = {"rug": "t7_cloth_cai_rug"}
+PICTURES = {"rug": "t7_cloth_cai_rug", **{name: f"zvonov_{name}" for name in V.PAINTINGS}}   # the paintings are ours: tools/art.py
 SWAPS = L.ROOT / "tools" / "textures.json"
 if SWAPS.exists():
     for _role, _paint in json.loads(SWAPS.read_text(encoding="utf-8")).items():
@@ -277,6 +277,8 @@ def _part(name, part):
     kind, stuff, *rest = part
     if kind == "picture":
         a, b, c, d = rest[0]
+        if stuff in V.PAINTINGS:  # the top of a picture is 0, so this way he isn't upside down
+            return M.sheet(name, PICTURES[stuff], M.whole([[(*a, 255, 0, 1), (*d, 255, 0, 0)], [(*b, 255, 1, 1), (*c, 255, 1, 0)]]))
         return M.sheet(name, PICTURES[stuff], M.whole([[(*a, 255, 0, 0), (*d, 255, 0, 1)], [(*b, 255, 1, 0), (*c, 255, 1, 1)]]))
     paint = STUFF[stuff]
     if kind == "hill":  # a three-cornered piece of sloping ground

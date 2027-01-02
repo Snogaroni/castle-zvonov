@@ -36,7 +36,7 @@ Modelled on Alex's workflow in [zm-dead-end-acres](https://github.com/AlexSteveT
 
 ## The castle (first draft)
 
-**Castle Zvonov, Bohemia, autumn 1388.** Lord Slavomil wanted a bell so loud the next valley would hear it. The silver ran out halfway through, so bell founder Zdislava was ordered to melt down grave goods from the crypt. The bell rang once, the dead came up to ask for their things back, and now the bell rings by itself to start every round.
+**Castle Zvonov, Bohemia, autumn 1388.** Lord Snogomir wanted a bell so loud the next valley would hear it. The silver ran out halfway through, so bell founder Zdislava was ordered to melt down grave goods from the crypt. The bell rang once, the dead came up to ask for their things back, and now the bell rings by itself to start every round.
 
 | Who | Role |
 |---|---|
@@ -44,7 +44,7 @@ Modelled on Alex's workflow in [zm-dead-end-acres](https://github.com/AlexSteveT
 | Matous, the toll-keeper | Dead, still charges for every gate (why doors cost points) |
 | Brother Havel, the herbalist | Brews the perk barrels with terrible labels |
 | Dorota, the cook | Kept the kitchen open as the menu got worse |
-| Lord Slavomil of Zvonov | Paid for the bell; vain portraits everywhere |
+| Lord Snogomir of Zvonov | Paid for the bell; vain portraits everywhere |
 
 Dark, dry humour played straight. Keep names checked against Kingdom Come: Deliverance characters before finalizing.
 

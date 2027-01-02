@@ -1,4 +1,4 @@
-"""What's in the gallery, the floor above the Great Chapel Hall: Lord Slavomil's own rooms.
+"""What's in the gallery, the floor above the Great Chapel Hall: Lord Snogomir's own rooms.
 
 Carved screens divide the open floor into a bedchamber, a library and a solar, and every tower has a small room. The lord
 was a vain man, so his portrait hangs everywhere, even by the bath. The dead have crossed out a few. A red runner goes all
@@ -102,40 +102,16 @@ def screen(a, w1, w2, high=92):
     a.block("screen", -4, 4, w1, w2, 84)
 
 
-def portrait(a, w, z, high, sign="bell", field="GREEN", crossed=False, d=0.0):
-    """Lord Slavomil of Zvonov, by a painter who was paid well. z is the bottom of the frame."""
-    k = high / 60
-    put = lambda stuff, layer, *shape: flat(a, stuff, [(w + p * k, z + q * k) for p, q in shape], d + 1.6 + layer * .6, d + 2.2 + layer * .6)
-    rect = lambda p1, p2, q1, q2: ((p1, q1), (p2, q1), (p2, q2), (p1, q2))
-    circle = lambda p, q, r, n=8: [(p + r * cos(2 * pi * (j + .5) / n), q + r * sin(2 * pi * (j + .5) / n)) for j in range(n)]
-    flat(a, "GOLD", [(w + p * k, z + q * k) for p, q in rect(-22, 22, 0, 60)], d, d + 1.6)
-    put(field, 0, *rect(-18, 18, 4, 56))
-    if sign == "halo":
-        put("GOLD", 1, *circle(0, 37, 12))
-    put("RED" if field != "RED" else "GREEN", 1, (-16, 4), (16, 4), (9, 27), (-9, 27))
-    put("FUR", 2, (-10, 22), (10, 22), (6, 29), (-6, 29))
-    put("GOLD", 3, *circle(0, 17, 2.6, 6))
-    put("RIDGE", 3, *[(p * .82, 36 + (q - 36) * 1.1) for p, q in circle(0, 36, 7)])
-    put("DOOR_WOOD", 4, (-7.5, 31), (7.5, 31), (3, 34), (-3, 34))  # the moustache he was so proud of
-    for s in (-1, 1):
-        put("CRYPT", 4, *rect(s * 2.6 - .9, s * 2.6 + .9, 37.2, 39))
-    if sign == "crown":  # he never was a king
-        for s in (-5, 0, 5):
-            put("GOLD", 4, (s - 2.5, 42), (s + 2.5, 42), (s, 51))
-    elif sign != "halo":
-        put("DOOR_WOOD", 4, (-10, 42), (10, 42), (7, 49), (-7, 49))
-        put("LINEN", 5, (3, 45), (6, 44), (13, 53), (10, 54.5))
-    if sign == "bell":
-        bell_sign(a, d + 4, w + 9 * k, z + 7 * k, .55 * k, thick=.8)
-    elif sign == "sword":
-        put("SILVER", 4, *rect(-12.5, -10.5, 6, 44))
-        put("GOLD", 5, *rect(-15.5, -7.5, 14, 16))
-    elif sign == "book":
-        put("LINEN", 4, (-9, 8), (0, 6), (0, 15), (-9, 17))
-        put("LINEN", 4, (0, 6), (9, 8), (9, 17), (0, 15))
-    if crossed:
-        for p, q in (((-12, 28), (12, 45)), ((-11, 46), (11, 29)), ((-13, 37), (13, 34))):
-            a.rod("CRYPT", (d + 5.6, w + p[0] * k, z + p[1] * k), (d + 5.6, w + q[0] * k, z + q[1] * k), .7)
+FRAME = "p7_picture_frame_fancy_05"   # the Mod Tools' dark wooden frame. It stands 60.3 high and 44 wide, and faces its own -y
+
+
+def portrait(a, w, z, high, look="king", d=0.0):
+    """Snogomir, the Mad King, by a painter who was paid well: one flat picture in a wooden frame. z is the bottom of the
+    frame, and d is where its back is. look is a picture from tools/pictures: king, king_saint, or king_torn."""
+    k = high / 60.3
+    a.model(FRAME, d, w - 22 * k, z, 90, round(k, 3))
+    # Just in front of the frame's own picture, with its edges tucked into the slanting inside of the wood
+    a.hanging(look, d + .82 * k, w - 16.45 * k, w + 16.45 * k, z + 5.75 * k, z + 55.05 * k)
 
 
 def cot(a, d1, d2, w1, w2, cloth):
@@ -171,8 +147,8 @@ def _runner():
 def _south():
     """Along the south wall: more of his face, and benches for looking down into the hall."""
     a = on(0, -480, N, "Gallery south")
-    for w, sign, field, crossed in ((-606, "sword", "GREEN", False), (-378, "halo", "RED", True), (378, "crown", "GREEN", False), (606, "bell", "RED", False)):
-        portrait(a, w, 46, 62, sign, field, crossed)
+    for w, look in ((-606, "king"), (-378, "king_torn"), (378, "king_saint"), (606, "king")):
+        portrait(a, w, 46, 62, look)
     for w in (-492, 492):
         glaze(a, w, cloth="GREEN")
     for s in (-1, 1):
@@ -212,7 +188,7 @@ def _stair_tapestries():
         face("GOLD", [(w, z - 3), (w + 3, z), (w, z + 3), (w - 3, z)], 1)
 
     castle_tapestry(on(736, -218, W, "Tapestry"), -62, 62, 38, 138)
-    portrait(on(736, -45, W, "Tapestry"), 0, 34, 106, "crown", "GREEN")
+    portrait(on(736, -45, W, "Tapestry"), 0, 34, 106)
 
 
 def _council():
@@ -277,10 +253,10 @@ def _bedchamber():
     # Two screens make a room of it. The first thing he saw every morning was himself
     s = on(-350, 420, N, "Bedchamber screen")
     screen(s, -50, 50)
-    portrait(s, 0, 34, 54, "halo", "RED", d=2.6)
+    portrait(s, 0, 34, 54, "king_saint", 2.6)
     s = on(-219, 550, E, "Bedchamber screen")
     screen(s, -52, 52)
-    portrait(s, 0, 32, 56, "bell", "GREEN", True, d=2.6)
+    portrait(s, 0, 32, 56, "king_torn", 2.6)
     # Supper from Dorota, the cook. He never came out for it
     t = on(-318, 402, S, "Supper")
     t.box("PLANK", -8, 8, -13, 13, 0, 1.6)
@@ -306,7 +282,7 @@ def _bath():
     a.model("p7_stool_round_wood", 48, -14)
     a.model("p7_ven_old_wood_bucket_01", 36, 34, 0, 20)
     a.model("p7_ven_old_wood_bucket_01", 50, 30, 0, 80, .9)
-    portrait(on(-767, 517, N, "Bath"), 0, 56, 38, "halo", "RED")
+    portrait(on(-767, 517, N, "Bath"), 0, 56, 38, "king_saint")
     # Towels on a rail
     c = on(-891, 640, E, "Bath")
     for w in (-26, 22):
@@ -339,7 +315,7 @@ def _library():
     glaze(w, -345, cloth="GREEN")
     glaze(w, -524, cloth="GREEN")
     window_seat(w, -380, -310, "GREEN")
-    portrait(w, -266, 46, 64, "book", "RED")
+    portrait(w, -266, 46, 64)
     # A reading table
     t = on(318, 522, N, "Library")
     table(t, -17, 17, -48, 48)
@@ -629,7 +605,7 @@ def _armour(a, d, w, cloth, sign):
 def _wings():
     """West: the armoury. East, around Juggernog: what he shot."""
     a = on(-768, 280, W, "Armoury")
-    portrait(a, 0, 44, 78, "sword", "RED")
+    portrait(a, 0, 44, 78)
     for w, field, sign in ((-50, "GREEN", "cross"), (50, "GREEN", "band")):
         shield(a, 0, w, 84, field, sign)
     spears(a, 34, 74, 3)
